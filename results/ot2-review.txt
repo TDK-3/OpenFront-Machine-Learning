@@ -1,0 +1,69 @@
+games: 16
+
+== per-game ==
+   source       seed    outcome        min      lobby    atk/min        mFR     1stHit       dgl2      stall    maxGold       reqs     reqHit     boatPk      nukes
+ot2_0--20      ot2_0       dead       4.79       None       17.7          2       3.19          2          2     120000         35         31          5          0
+ot2_1--20      ot2_1       lost      23.57       None       26.3          5       4.09          0          8    7096373        105         63          7          0
+ot2_10--2     ot2_10       lost      42.05       None       20.2          3       2.19          0         13  360047726         98         89          7          9
+ot2_11--2     ot2_11       dead      10.15       None       23.5          5       1.04          7          8    1826066        132         71          8          0
+ot2_12--2     ot2_12       dead       4.07       None       18.9          2       3.24          3          2     120000         32         23          4          0
+ot2_13--2     ot2_13       dead       4.58       None        8.1          1       2.19          1          2     240000         52         43          0          0
+ot2_14--2     ot2_14       dead       9.69       None       32.2          7       4.74         11          3     518145        222        183          5          1
+ot2_15--2     ot2_15       dead       3.23       None       22.3          3       1.89          2          1      70350         42         26          1          0
+ot2_2--20      ot2_2       dead      11.67       None       19.4          5       2.89          3          5    1497395        202        106          5          1
+ot2_3--20      ot2_3       dead       9.31       None       20.2          2       7.39          3          7     194700         65         46          4          0
+ot2_4--20      ot2_4       dead       9.36       None       18.1          6       1.94          4          7    1451730        106         73          5          0
+ot2_5--20      ot2_5       dead       23.3       None       19.7          2      21.04          1         20    2540135         48         34          8          0
+ot2_6--20      ot2_6       lost      35.55       None       21.0          4       4.89          0         17  777011044         16          2          7          3
+ot2_7--20      ot2_7       dead      10.75       None       18.0          3       3.34          1          8    4222479         83         52          6          0
+ot2_8--20      ot2_8       dead      14.53       None       23.1          6       4.29          2          4     812663        145        117          5          2
+ot2_9--20      ot2_9       lost      34.02       None       18.8          4       4.24          0         25   68784832        150         97          6          7
+
+== outcome buckets (medians) ==
+            metric      win     lost  timeout     dead
+     attacksPerMin        —     20.6        —     19.5
+   medianSendRatio        —    0.051        —    0.026
+      maxSendRatio        —     0.48        —     0.47
+    multiFrontPeak        —      4.0        —      3.0
+       firstHitMin        —      4.2        —      3.2
+ attackersLast2Min        —      0.0        —      2.5
+          stallMin        —     15.0        —      4.5
+           maxGold        —214416279        —   665404
+      allyRequests        —    101.5        —     74.0
+requestsToAttackers        —     76.0        —     49.0
+ boatPeakPerTarget        —      7.0        —      5.0
+         nukeCount        —      5.0        —      0.0
+   distinctTargets        —     10.5        —      5.5
+                 n        0        4        0       12
+
+== nukes ==
+     ot2_10  10.54m     atom -> sbp2b56j share2m=0.0118
+     ot2_10  16.94m     atom -> fr0j12yc share2m=-0.008
+     ot2_10  29.14m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.19m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.24m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.29m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.34m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.39m hydrogen -> qe6joivk share2m=0.0501
+     ot2_10  29.54m hydrogen -> qe6joivk share2m=0.0076
+     ot2_14   8.64m     atom -> 6imlbuc9 share2m=0.0
+      ot2_2   8.14m     atom -> k4sj741o share2m=-0.0073
+      ot2_6  12.39m     atom -> d94cz4mh share2m=0.1365
+      ot2_6  13.14m     atom -> r8qiwo7b share2m=0.1319
+      ot2_6  33.39m     mirv -> x7ciiph3 share2m=0.0167
+      ot2_8  11.84m     atom -> 8mpyo9zn share2m=-0.0119
+      ot2_8  12.49m     atom -> 8mpyo9zn share2m=-0.0119
+      ot2_9   8.64m     atom -> 0r3l5sdf share2m=-0.0151
+      ot2_9  15.04m hydrogen -> lyqas332 share2m=0.0034
+      ot2_9  22.24m     mirv -> sp0xlcqp share2m=0.0003
+      ot2_9  24.14m hydrogen -> sp0xlcqp share2m=-0.0018
+      ot2_9  24.19m hydrogen -> sp0xlcqp share2m=-0.0018
+      ot2_9  24.24m hydrogen -> sp0xlcqp share2m=-0.0018
+      ot2_9  24.29m hydrogen -> sp0xlcqp share2m=-0.0018
+
+== findings ==
+  dogpiled (>=3 attackers in last 2m): 6/16 — outcomes Counter({'dead': 6})
+  stalled (>=4m plateau, from 2m): 11/16 — median maxGold 2540135 vs 120000 elsewhere
+  multi-front peaks (>=3 targets/min): 11/16 — outcomes Counter({'dead': 7, 'lost': 4})
+  alliance requests aimed at attackers: 16/16 (total 1056)
+  boat peaks >2/target/min (legacy chain cadence): 14/16

@@ -315,3 +315,54 @@ describe("atomPush (offensive atoms when stalled)", () => {
     assert.equal(decideNukes(v, mergeParams({ atomPush: 2 })).length, 0);
   });
 });
+
+describe("freeStall and frontCap (overtime failure modes)", () => {
+  const actionsFor = (v: GameView, over: Partial<Parameters<typeof mergeParams>[0]>) =>
+    new BotPolicy(mergeParams(over as never)).decide(v);
+  const freeAttacks = (out: ReturnType<BotPolicy["decide"]>) =>
+    out.filter((a) => a.type === "attack" && a.targetId === "terra-nullius");
+
+  it("freeStall skips free-land attacks while recent gain is flat", () => {
+    const v = view({ minute: 20, players: [], freeLandBorderTiles: 10, recentGainShare: 0 });
+    assert.ok(freeAttacks(actionsFor(v, {})).length > 0, "default (off): free-land still sent");
+    assert.equal(freeAttacks(actionsFor(v, { freeStall: 1 })).length, 0, "flat gain: stalled");
+  });
+
+  it("freeStall keeps free-land when gain is healthy or history is missing", () => {
+    const grow = view({ minute: 20, players: [], freeLandBorderTiles: 10, recentGainShare: 0.01 });
+    const young = view({ minute: 2, players: [], freeLandBorderTiles: 10 }); // recentGainShare undefined
+    assert.ok(freeAttacks(actionsFor(grow, { freeStall: 1 })).length > 0);
+    assert.ok(freeAttacks(actionsFor(young, { freeStall: 1 })).length > 0);
+  });
+
+  it("frontCap limits the main attack to in-flight fronts from frontMin", () => {
+    const A = player({ id: "A", tiles: 900, troops: 5000, effectiveTroops: 5000, borderTiles: 6, outgoingTroops: 500 });
+    const B = player({ id: "B", tiles: 50, troops: 100, effectiveTroops: 100, borderTiles: 6 });
+    const C = player({ id: "C", tiles: 60, troops: 100, effectiveTroops: 100, borderTiles: 6 });
+    const late = view({ minute: 12, players: [A, B, C], freeLandBorderTiles: 0 });
+    const mainTargets = (v: GameView, over: Record<string, number>) =>
+      actionsFor(v, over).filter((a) => a.type === "attack").map((a) => (a as { targetId: string }).targetId);
+    // Cap of 1 with A in flight: no new front (B or C) may be opened.
+    const capped = mainTargets(late, { frontCap: 1, frontMin: 10 });
+    assert.ok(capped.every((t) => t === "A"), `capped targets: ${capped.join(",")}`);
+    // Before frontMin the cap is inert.
+    const early = view({ ...late, minute: 5 });
+    assert.ok(mainTargets(early, { frontCap: 1, frontMin: 10 }).some((t) => t !== "A") || mainTargets(early, {}).some((t) => t !== "A"));
+    // Cap off: unchanged (no scoping).
+    assert.deepEqual(mainTargets(late, {}), mainTargets(late, { frontCap: 0 }));
+  });
+
+  it("frontCap is inert while fewer fronts than the cap are open", () => {
+    const A = player({ id: "A", tiles: 900, troops: 5000, effectiveTroops: 5000, borderTiles: 6, outgoingTroops: 500 });
+    const B = player({ id: "B", tiles: 50, troops: 100, effectiveTroops: 100, borderTiles: 6 });
+    const v = view({ minute: 12, players: [A, B], freeLandBorderTiles: 0 });
+    const base = actionsFor(v, {}).filter((a) => a.type === "attack");
+    const capped = actionsFor(v, { frontCap: 2, frontMin: 10 }).filter((a) => a.type === "attack");
+    assert.deepEqual(capped, base);
+  });
+
+  it("validates the new keys", () => {
+    assert.throws(() => mergeParams({ frontCap: 2.5 }), /integer/);
+    assert.equal(mergeParams({}).frontCap, 0);
+  });
+});

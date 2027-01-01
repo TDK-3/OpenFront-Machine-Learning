@@ -150,7 +150,7 @@ function hasWaterNeighbor(mg: Game, ref: TileRef): boolean {
 export function buildGameView(
   game: Game,
   me: Player,
-  opts: { spawnCandidates?: SpawnCandidate[]; allianceMax?: number } = {},
+  opts: { spawnCandidates?: SpawnCandidate[]; allianceMax?: number; recentGainShare?: number } = {},
 ): GameView {
   const cfg = game.config();
   const gc = (cfg.gameConfig?.() ?? {}) as Record<string, unknown>;
@@ -341,6 +341,7 @@ export function buildGameView(
     },
     players,
     freeLandBorderTiles,
+    recentGainShare: opts.recentGainShare,
     leader: leader ? { id: leader.id, share: leader.share, tiles: leader.tiles } : null,
     incomingNukes,
     spawnCandidates: opts.spawnCandidates ?? [],
@@ -533,7 +534,20 @@ export class BotExecution extends NationExecution {
   private recordView: ViewRecorder | null;
   private recordEveryTicks: number;
   private lastRecordTick = -Infinity;
+  // (tick, tiles) samples for recentGainShare; pruned to a 2-minute window.
+  private tileHist: { tick: number; tiles: number }[] = [];
 
+
+  /** Tiles gained over the last 2 min (share of land). Undefined until 2 min of history exist. */
+  private recentGainShare(mg: Game, me: Player, now: number): number | undefined {
+    const tiles = me.numTilesOwned();
+    this.tileHist.push({ tick: now, tiles });
+    const cutoff = now - 1200; // 10 ticks/s x 120 s
+    while (this.tileHist.length > 1 && this.tileHist[1].tick <= cutoff) this.tileHist.shift();
+    const base = this.tileHist[0];
+    if (!base || base.tick > cutoff) return undefined;
+    return (tiles - base.tiles) / Math.max(1, mg.totalLandTiles());
+  }
   constructor(gameID: string, nation: Nation, params: BotParams = AUTOPLAY_PARAMS, opts: BotExecutionOptions = {}) {
     super(gameID, nation);
     this.myGameID = gameID;
@@ -689,7 +703,7 @@ export class BotExecution extends NationExecution {
     let view: GameView;
     let actions: Action[];
     try {
-      view = buildGameView(mg, me, { allianceMax: this.params.allyMax });
+      view = buildGameView(mg, me, { allianceMax: this.params.allyMax, recentGainShare: this.recentGainShare(mg, me, ticks) });
       actions = this.policy.decide(view);
     } catch {
       return;

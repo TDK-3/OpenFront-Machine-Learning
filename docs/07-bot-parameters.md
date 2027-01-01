@@ -86,6 +86,10 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `earlySilo` | 0 | >0 = first missile silo from this minute |
 | `counterNuke` | 0 | 1 = enemy nuke aimed near our land gets a nuke back within 30 s |
 | `atomPush` | 0 | 0–5 | >0 = offensive atoms: with gold ≥ atomBomb × atomPush, bomb the biggest bordering non-ally (garrison break + land push behind it); the multiple is the gold reserve, so income paces the fire rate. 0 = off |
+| `freeStall` | 0 | 0/1 | 1 = skip free-land (terra nullius) attacks while the last 2 min gained less than `freeStallMin` of the land (needs the adapter's `recentGainShare`; inert until 2 min of history exist). Targets the overtime stall where troops fed flat free land. |
+| `freeStallMin` | 0.002 | 0–0.05 | Recent tile gain (share of land per 2 min) below which free land counts as stalled. |
+| `frontCap` | 0 | 0–8 | >0 = from `frontMin`, once this many player fronts are in flight (`outgoingTroops > 0`), the main land attack may only continue one of them — no new front opens. Targets the multi-front dogpile. 0 = off. |
+| `frontMin` | 10 | 0–60 | Minute from which `frontCap` applies. |
 | `nukeRisk` | 0 | >0 = attacks on a nuke-armed player need a bigger edge |
 | `samSave` | 0 | >0 = while a SAM is due but gold is short, other builds wait |
 

@@ -27,6 +27,11 @@ import { decideBoats } from "./navy.js";
 import { decideNukes, shouldBankForMirv } from "./nukes.js";
 import { FREE_LAND_TARGET, borderingPlayers, kinIdsOf } from "./types.js";
 
+/** freeStall gate: free-land attacks are pointless while tiles are flat. */
+export function freeLandStalled(view: GameView, p: BotParams): boolean {
+  return p.freeStall > 0 && view.recentGainShare !== undefined && view.recentGainShare < p.freeStallMin;
+}
+
 export class BotPolicy {
   private readonly params: BotParams;
 
@@ -109,17 +114,26 @@ export class BotPolicy {
     const hold = p.holdWin > 0 && view.minute < p.holdWin && nearWin;
     // Undefined = pickTarget not computed this tick; null = computed, none.
     let mainTarget: ReturnType<typeof pickTarget> | undefined;
+    // frontCap: once `frontCap` player fronts are in flight (from frontMin), the
+    // main attack may only continue one of them — no new front is opened.
+    let landView = view;
+    if (p.frontCap > 0 && view.minute >= p.frontMin) {
+      const inFlight = view.players.filter((q) => q.outgoingTroops > 0);
+      if (inFlight.length >= p.frontCap) landView = { ...view, players: inFlight };
+    }
     if (!hold) {
-      const target = (mainTarget = pickTarget(view, p));
+      const target = (mainTarget = pickTarget(landView, p));
       if (target) {
         const troops = spend(target.troops);
         if (troops > 0) {
           actions.push({ type: "attack", targetId: target.target.id, ratio: ratioOf(troops), troops });
         }
-      } else if (view.freeLandBorderTiles > 0) {
+      } else if (view.freeLandBorderTiles > 0 && !freeLandStalled(view, p)) {
         // Free-land expansion: nations grow into terra nullius every
         // attack tick; a policy that only fights players stalls and
-        // gets eaten. Send a bounded slice of spare troops.
+        // gets eaten. Send a bounded slice of spare troops. (freeStall:
+        // skipped while the last 2 min gained no land — free land that
+        // yields nothing is a sink for troops.)
         const want = Math.min(spareTroops(view, p), Math.max(200, me.troops * 0.3));
         const troops = spend(want);
         if (troops > 0) {
