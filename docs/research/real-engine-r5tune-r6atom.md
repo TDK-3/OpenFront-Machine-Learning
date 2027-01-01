@@ -66,8 +66,12 @@ Medium AI snowballs to 80% by 16.5m. Two counter-atom bombs fired at
 The atom+push pattern is the proven closing lever; the policy simply
 had no offensive atom branch (only counter-nuke / MIRV-bank / a
 stalemate-hydrogen branch that requires SAMs, which are only built
-when an *enemy* has silos — hence **zero nuke events in the entire
-pre-r6atom cache**, atom bombs cost only 200k + silo 250k).
+when an *enemy* has silos). (Correction from the later review-tools
+pass, `docs/research/review-tools1.md`: "zero nuke events in the
+cache" was an artifact — cache rows carry no events; event logs show
+counter-nuke exchanges were already routine, e.g. 3 episodes → 5
+counter-atoms in the s1 r3fix replay, all with **zero share
+conversion** — atoms without a committed push convert nothing.)
 
 Knob: `atomPush` (nukes.ts branch 1.5, params.ts, PARAM_RANGES
 [0,5], Tune RANGES mirrored, docs/07). Semantics: with a silo and

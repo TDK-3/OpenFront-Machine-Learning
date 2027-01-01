@@ -165,6 +165,12 @@ worked top-down; each notes its blockers/feed-ins.
       into per-minute value checkpoints (`pwin15` metric already
       consumed by Eval). Full RL/policy net only after params settle
       (roadmap non-goal: no net before tuning).
+      *Related, roadmap #5 first increment (done 2027-01-01):*
+      `tools/analysis/review_tools.py` mines `results/logs/*.events.jsonl`
+      into outcome-bucketed tactic checks (stall/idle-gold, dogpile,
+      multi-front provocation, nuke conversions, diplomacy waste, boat
+      cadence) — see `docs/research/review-tools1.md`. Grow its corpus
+      with `Eval.mjs --events` batches; spawn atlas next.
 6. [ ] **Local dev-server browser bots.** Run the local OpenFront dev
       server and drive 2+ browser tabs/userscripts (one param set per
       tab). Pros: exercises the real client path. Cons: slowest,

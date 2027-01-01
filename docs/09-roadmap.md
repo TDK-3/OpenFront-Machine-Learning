@@ -54,7 +54,15 @@
 5. **Replay-driven knowledge:** port the reference `review-tools/`
    pattern (spawn atlas, expansion sim, tactic checks) to study real
    replays and extract new params (e.g. Big Mama feints, boat
-   stacking, navyFreeze tuning).
+   stacking, navyFreeze tuning). **First increment done 2027-01-01:**
+   `tools/analysis/review_tools.py` mines `results/logs/*.events.jsonl`
+   into per-game features + outcome-bucket comparisons + findings
+   (stall/idle-gold, dogpile census, multi-front provocation, nuke
+   conversion deltas, diplomacy waste, boat cadence); first pass
+   validated the hand forensics and found routine zero-conversion
+   counter-nuke exchanges — see `docs/research/review-tools1.md`.
+   Spawn atlas + expansion sim need a bigger `--events` corpus
+   (reference repo itself was unreachable: API 404).
 6. **Value net / RL:** replace the logistic proxy with a learned
    value function over richer state (borders, income, nuke armament);
    consider a small policy net over the same `GameView`. The
