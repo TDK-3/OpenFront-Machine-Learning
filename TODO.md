@@ -108,6 +108,17 @@ worked top-down; each notes its blockers/feed-ins.
       32 (+0.029, CI open, W5/L1/T26) → stays implemented, **off**
       until atoms pair with a pushable force. Record:
       `docs/research/real-engine-r5tune-r6atom.md`.
+      *Win accumulation (in progress)*: `winacc1` (24 games, adopted
+      set, 30m) = 0 wins (20D/3T/1L); measured lobby-size split:
+      ≤100-player lobbies survive 2× longer (median death 9.6m vs
+      4.8m in >100p) and carry the only win (56p). `winacc2` chained
+      automatically. Next batches 3+: consider a small-lobby-skewed
+      draw (`--maxPlayers 100`, harness-side, labelled) implemented
+      BETWEEN batches (never mid-run — Eval spawns fresh processes
+      per game and reads current code), to raise wins/game while the
+      proxy's `log players/50` feature absorbs the mix shift.
+      Proxy refit dry-run on the current cache: games 221, alive@15m
+      44 (floor 10 ✓), **wins_alive 1** (floor 3), CV AUC 0.884/0.977.
       Proxy refit **still blocked, precisely**: two fresh
       Medium-roulette batches with the adopted params (`audit15`:
       16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10
