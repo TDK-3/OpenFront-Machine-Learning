@@ -8,9 +8,13 @@
  * (tools/game/resources/maps/<dir>/manifest.json + bin presence):
  *   - every map with a Normal-size map.bin gets Normal cells,
  *   - every map with map4x.bin + map16x.bin gets Compact cells,
- *   - player tiers: Normal [30, 50, 100, 200, 500] (the historical
- *     inline roulette tiers), Compact [30, 50, 100].
- * The Tutorial map is excluded (not an FFA lobby). The result is a
+ *   - player tiers scaled by manifest land tiles (Normal map.land /
+ *     Compact map4x land): >=300k [30,50,100,200,500], >=100k
+ *     [30,50,100,200], >=30k [30,50,100], else [30,50]; Compact caps
+ *     at 100. (Uniform tiers put 500 nations on tiny maps — nothing
+ *     like a real lobby.)
+ * Tutorial and tournament-category maps are excluded (not FFA
+ * lobbies). The result is a
  * coverage mix over real maps/sizes, NOT a reproduction of the live
  * playlist's popularity weights — labelled as such in the file.
  *
@@ -27,8 +31,12 @@ if (!fs.existsSync(mapsDir)) {
   process.exit(2);
 }
 
-const NORMAL_TIERS = [30, 50, 100, 200, 500];
-const COMPACT_TIERS = [30, 50, 100];
+const tiersFor = (landTiles, compact) => {
+  if (compact) return landTiles >= 100_000 ? [30, 50, 100] : landTiles >= 30_000 ? [30, 50] : [30];
+  return landTiles >= 300_000 ? [30, 50, 100, 200, 500]
+    : landTiles >= 100_000 ? [30, 50, 100, 200]
+    : landTiles >= 30_000 ? [30, 50, 100] : [30, 50];
+};
 const EXCLUDE_IDS = new Set(["Tutorial"]);
 
 const cells = [];
@@ -40,12 +48,15 @@ for (const dir of fs.readdirSync(mapsDir).sort()) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const id = manifest.id ?? dir;
   if (EXCLUDE_IDS.has(id)) continue;
+  if ((manifest.categories ?? []).includes("tournament")) continue;
   const hasNormal = fs.existsSync(path.join(base, "map.bin"));
   const hasCompact = fs.existsSync(path.join(base, "map4x.bin")) && fs.existsSync(path.join(base, "map16x.bin"));
   if (!hasNormal && !hasCompact) continue;
   maps.push(id);
-  if (hasNormal) for (const players of NORMAL_TIERS) cells.push({ map: id, players, compact: false });
-  if (hasCompact) for (const players of COMPACT_TIERS) cells.push({ map: id, players, compact: true });
+  const normalLand = manifest.map?.num_land_tiles ?? 100_000;
+  const compactLand = manifest.map4x?.num_land_tiles ?? normalLand / 4;
+  if (hasNormal) for (const players of tiersFor(normalLand, false)) cells.push({ map: id, players, compact: false });
+  if (hasCompact) for (const players of tiersFor(compactLand, true)) cells.push({ map: id, players, compact: true });
 }
 maps.sort();
 cells.sort((a, b) => a.map.localeCompare(b.map) || Number(a.compact) - Number(b.compact) || a.players - b.players);

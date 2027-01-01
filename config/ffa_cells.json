@@ -1,8 +1,8 @@
 {
   "_comment": "SYNTHETIC roulette mix (roadmap #3): generated from the v0.38.2 engine's own map list by scripts/generate-ffa-cells.mjs. NOT the reference v0.35 live-playlist weights (ffa_cells_v035.json is absent from this repo). Cells cover real maps/sizes/player tiers uniformly; treat as coverage, not popularity.",
   "generatedBy": "scripts/generate-ffa-cells.mjs",
-  "mapCount": 154,
-  "cellCount": 1232,
+  "mapCount": 150,
+  "cellCount": 1193,
   "cells": [
     {
       "map": "Achiran",
@@ -306,11 +306,6 @@
     },
     {
       "map": "ArchipelagoSea",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "ArchipelagoSea",
       "players": 30,
       "compact": true
     },
@@ -320,11 +315,6 @@
       "compact": true
     },
     {
-      "map": "ArchipelagoSea",
-      "players": 100,
-      "compact": true
-    },
-    {
       "map": "Arctic",
       "players": 30,
       "compact": false
@@ -957,11 +947,6 @@
     {
       "map": "BosphorusStraits",
       "players": 50,
-      "compact": true
-    },
-    {
-      "map": "BosphorusStraits",
-      "players": 100,
       "compact": true
     },
     {
@@ -4106,11 +4091,6 @@
     },
     {
       "map": "Oceania",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Oceania",
       "players": 30,
       "compact": true
     },
@@ -4120,11 +4100,6 @@
       "compact": true
     },
     {
-      "map": "Oceania",
-      "players": 100,
-      "compact": true
-    },
-    {
       "map": "Ommatrypta",
       "players": 30,
       "compact": false
@@ -4186,22 +4161,12 @@
     },
     {
       "map": "Onion",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Onion",
       "players": 30,
       "compact": true
     },
     {
       "map": "Onion",
       "players": 50,
-      "compact": true
-    },
-    {
-      "map": "Onion",
-      "players": 100,
       "compact": true
     },
     {
@@ -5241,166 +5206,6 @@
     },
     {
       "map": "Torngat",
-      "players": 100,
-      "compact": true
-    },
-    {
-      "map": "Tourney1",
-      "players": 30,
-      "compact": false
-    },
-    {
-      "map": "Tourney1",
-      "players": 50,
-      "compact": false
-    },
-    {
-      "map": "Tourney1",
-      "players": 100,
-      "compact": false
-    },
-    {
-      "map": "Tourney1",
-      "players": 200,
-      "compact": false
-    },
-    {
-      "map": "Tourney1",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Tourney1",
-      "players": 30,
-      "compact": true
-    },
-    {
-      "map": "Tourney1",
-      "players": 50,
-      "compact": true
-    },
-    {
-      "map": "Tourney1",
-      "players": 100,
-      "compact": true
-    },
-    {
-      "map": "Tourney2",
-      "players": 30,
-      "compact": false
-    },
-    {
-      "map": "Tourney2",
-      "players": 50,
-      "compact": false
-    },
-    {
-      "map": "Tourney2",
-      "players": 100,
-      "compact": false
-    },
-    {
-      "map": "Tourney2",
-      "players": 200,
-      "compact": false
-    },
-    {
-      "map": "Tourney2",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Tourney2",
-      "players": 30,
-      "compact": true
-    },
-    {
-      "map": "Tourney2",
-      "players": 50,
-      "compact": true
-    },
-    {
-      "map": "Tourney2",
-      "players": 100,
-      "compact": true
-    },
-    {
-      "map": "Tourney3",
-      "players": 30,
-      "compact": false
-    },
-    {
-      "map": "Tourney3",
-      "players": 50,
-      "compact": false
-    },
-    {
-      "map": "Tourney3",
-      "players": 100,
-      "compact": false
-    },
-    {
-      "map": "Tourney3",
-      "players": 200,
-      "compact": false
-    },
-    {
-      "map": "Tourney3",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Tourney3",
-      "players": 30,
-      "compact": true
-    },
-    {
-      "map": "Tourney3",
-      "players": 50,
-      "compact": true
-    },
-    {
-      "map": "Tourney3",
-      "players": 100,
-      "compact": true
-    },
-    {
-      "map": "Tourney4",
-      "players": 30,
-      "compact": false
-    },
-    {
-      "map": "Tourney4",
-      "players": 50,
-      "compact": false
-    },
-    {
-      "map": "Tourney4",
-      "players": 100,
-      "compact": false
-    },
-    {
-      "map": "Tourney4",
-      "players": 200,
-      "compact": false
-    },
-    {
-      "map": "Tourney4",
-      "players": 500,
-      "compact": false
-    },
-    {
-      "map": "Tourney4",
-      "players": 30,
-      "compact": true
-    },
-    {
-      "map": "Tourney4",
-      "players": 50,
-      "compact": true
-    },
-    {
-      "map": "Tourney4",
       "players": 100,
       "compact": true
     },
