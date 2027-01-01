@@ -1,0 +1,13 @@
+{
+  "name": "openfront-ml-temp-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hand-off kit driver + browser probe (see README.md in this folder). Deps are installed by temp/run.ps1 into temp/node_modules (gitignored).",
+  "scripts": {
+    "probe": "node browser/probe.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  }
+}

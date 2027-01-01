@@ -1,0 +1,6 @@
+# Installed by the driver on the Windows machine — never commit these.
+node_modules/
+.playwright/
+playwright-report/
+test-results/
+*.zip

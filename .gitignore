@@ -9,7 +9,7 @@ results/live/
 !results/.gitkeep
 !results/README.md
 bot_runs/
-logs/
+/logs/
 *.snap
 *.snap.gz
 .DS_Store
