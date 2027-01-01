@@ -11,6 +11,7 @@ export class NationExecution {
   constructor(_gameID: string, _nation: unknown) {}
   init(_mg: unknown): void {}
   tick(_ticks: number): void {}
+  restoreSnapshot(_state: unknown, _reader: unknown): void {}
   playerID(): string {
     return "";
   }

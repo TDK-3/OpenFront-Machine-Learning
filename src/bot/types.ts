@@ -157,6 +157,17 @@ export function strongestHostile(view: GameView): PlayerView | null {
   return h.reduce((a, b) => (b.troops > a.troops ? b : a));
 }
 
+/**
+ * Team-mode kin set from the `teamIds` param (comma-separated player
+ * ids). Kin are never attacked (land/boat/nuke/counter), never
+ * betrayed, and are allied at spawn. Pure helper shared by attack,
+ * diplomacy, navy, nukes and the policy counters.
+ */
+export function kinIdsOf(teamIds: string): Set<string> {
+  if (!teamIds) return new Set();
+  return new Set(teamIds.split(",").map((s) => s.trim()).filter(Boolean));
+}
+
 export function leaderShare(view: GameView): number {
   return view.leader?.share ?? 0;
 }

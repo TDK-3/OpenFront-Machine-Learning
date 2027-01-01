@@ -110,7 +110,7 @@ export interface BotParams {
   navyFreeze: number; // >0 = keep a 1-troop land attack alive on the boat-richest non-ally Nation (holds its boats)
   navyFreezeK: number; // only freeze Nations with >= navyFreezeK x our troops worth of boats
   teamSpawn: number; // 1 = fixed ring offset from teamAnchor at the last legal spawn tick (Team games)
-  teamLead: number; // ticks before the phase ends to place (10 = the last second)
+  teamLead: number; // ticks to wait after the anchor spawns before placing the ring (adapter-enforced)
   teamSlot: number; // 0-3 = ring offset N, E, S, W (7 tiles out: two radius-4 blobs border at tick 0)
   teamAnchor: string; // player id to ring around; empty = fall back to chooseSpawn()
   teamHot: number; // tile ref to ring when the anchor has not spawned (learned hot spot), 0 = chooseSpawn()

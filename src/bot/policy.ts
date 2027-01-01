@@ -25,7 +25,7 @@ import { decideBuild } from "./economy.js";
 import { decideDiplomacy } from "./diplomacy.js";
 import { decideBoats } from "./navy.js";
 import { decideNukes, shouldBankForMirv } from "./nukes.js";
-import { FREE_LAND_TARGET, hostiles } from "./types.js";
+import { FREE_LAND_TARGET, hostiles, kinIdsOf } from "./types.js";
 
 export class BotPolicy {
   private readonly params: BotParams;
@@ -68,7 +68,11 @@ export class BotPolicy {
     };
     const ratioOf = (troops: number): number =>
       Math.max(0, Math.min(1, troops / Math.max(1, me.troops)));
-    const foes = hostiles(view); // computed once, reused by counters + dump
+    const kin = kinIdsOf(p.teamIds);
+    // Computed once, reused by counters + dump. Kin are excluded: team
+    // counters never fire back at teammates (even if shape telemetry
+    // briefly shows them incoming during spawn-phase overlap).
+    const foes = hostiles(view).filter((h) => !kin.has(h.id));
     for (const h of foes) {
       if (h.incomingTroops > 0) {
         const troops = spend(counterTroops(view, p, h));

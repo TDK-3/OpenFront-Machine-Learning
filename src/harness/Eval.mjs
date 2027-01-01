@@ -31,6 +31,13 @@
 //   from mid/late-game tests and skips re-simulating minutes 0..M. Seeds where
 //   the bot is dead/cut before M are skipped (no branch to compare).
 //
+// --league '[{...},{...}]': bot-vs-bot round-robin. Each seed plays ONE
+// game with all sets seated together (BotGame --league; real runner if
+// installed, else the mock league). Per-set summaries aggregate the
+// placements (win/dead/timeout counts, avg shares/rank) — there is no
+// paired control here because the sets compete inside the same game.
+// Cannot combine with --sets/--branchAt.
+//
 // Adapted from the reference harness (Deeznull2/openfront-bot, bot/harness/Eval.mjs).
 // The only structural change: BotGame lives at src/harness/BotGame.ts (run via tsx)
 // instead of tests/bot/BotGame.ts inside the engine checkout.
@@ -121,6 +128,18 @@ if (BRANCH > 0 && BRANCH >= +MAXMIN) fail(`--branchAt must be < --maxMin (${MAXM
 const GAME_TIMEOUT_MS = intArg("timeoutMs", 0, 0);
 let BRANCH_SET;
 try { BRANCH_SET = JSON.parse(arg("branchSet", "null")) ?? SETS[CONTROL]; } catch (e) { fail(`--branchSet is not valid JSON: ${e.message}`); }
+// League mode: --league '[{...},{...}]' (2..16 sets) instead of --sets.
+const LEAGUE_JSON = arg("league", "");
+let LEAGUE_SETS = null;
+if (LEAGUE_JSON) {
+  try { LEAGUE_SETS = JSON.parse(LEAGUE_JSON); } catch (e) { fail(`--league is not valid JSON: ${e.message}`); }
+  if (!Array.isArray(LEAGUE_SETS) || LEAGUE_SETS.length < 2 || LEAGUE_SETS.length > 16 ||
+      LEAGUE_SETS.some((s) => !s || typeof s !== "object" || Array.isArray(s))) {
+    fail("--league must be a JSON array of 2..16 param-set objects");
+  }
+  if (process.argv.includes("--sets")) fail("--league cannot combine with --sets (league sets are the competitors)");
+  if (BRANCH > 0) fail("--league cannot combine with --branchAt");
+}
 const OUT = path.resolve(HERE, "../../results", `eval_${TAG}.jsonl`);
 const SNAPS = arg("snapDir", path.resolve(HERE, "../../results/snaps"));
 const CACHE = path.resolve(HERE, "../../results/games_cache.jsonl");
@@ -225,6 +244,73 @@ async function ensureSnap(i) {
     snapOf.set(i, null);
   }
 }
+
+// --- League round-robin (early-exit path; the set-vs-set flow below is
+// untouched when --league is absent). ---
+async function runLeagueEval() {
+  const leagueKey = JSON.stringify(LEAGUE_SETS);
+  const perBot = LEAGUE_SETS.map(() => ({ n: 0, win: 0, dead: 0, lost: 0, timeout: 0, sumFinal: 0, sumMax: 0, sumRank: 0, deathSum: 0, deathN: 0 }));
+  let errors = 0;
+  async function playLeague(seed, i) {
+    const key = [CODE, "league:" + leagueKey, seed, DIFF, MAXMIN, EARLY.join(" "), EXTRA.join(" "), cutFor(i).join("")].join("|");
+    let r;
+    if (USE_CACHE && cache.has(key)) {
+      r = { ...cache.get(key), cached: true };
+    } else {
+      r = await runGame({}, seed, [...cutFor(i), "--league", JSON.stringify(LEAGUE_SETS)]);
+      if (USE_CACHE && r.outcome !== "error") {
+        cache.set(key, r);
+        fs.appendFileSync(CACHE, JSON.stringify({ k: key, r }) + NL);
+      }
+    }
+    fs.appendFileSync(OUT, JSON.stringify({ ...r, league: LEAGUE_SETS }) + NL);
+    noteLive(r, null);
+    if (!Array.isArray(r.placements)) {
+      errors++;
+      elog.warn(`league seed=${seed}: no placements in result (outcome=${r.outcome})`);
+      return;
+    }
+    for (const pl of r.placements) {
+      const b = perBot[pl.index];
+      if (!b) continue;
+      b.n++;
+      if (pl.outcome === "win") b.win++;
+      else if (pl.outcome === "dead") b.dead++;
+      else if (pl.outcome === "lost") b.lost++;
+      else b.timeout++;
+      b.sumFinal += pl.finalShare ?? 0;
+      b.sumMax += pl.maxShare ?? 0;
+      b.sumRank += pl.finalRank ?? 0;
+      if (pl.deathMin != null) { b.deathSum += pl.deathMin; b.deathN++; }
+    }
+  }
+  const idxs = SEED_LIST.length ? SEED_LIST : Array.from({ length: SEEDS }, (_, k) => SEED_START + k);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(JOBS, idxs.length) }, async () => {
+    while (next < idxs.length) {
+      const i = idxs[next++];
+      await playLeague(`${SEED_PREFIX}${i}`, i);
+    }
+  }));
+  if (LIVE) writeLiveStatus(RESULTS_DIR, { tool: "eval", tag: TAG, metric: METRIC, difficulty: DIFF, maxMin: +MAXMIN, done: true, ...liveState, recent: [...liveState.recent] }, { onError: () => {} });
+  elog.info(`league done: games=${idxs.length} errors=${errors}`);
+  let winner = -1;
+  perBot.forEach((b, si) => {
+    const n = Math.max(1, b.n);
+    console.log(JSON.stringify({
+      set: LEAGUE_SETS[si], league: true, n: b.n, games: idxs.length, errors,
+      win: b.win, dead: b.dead, lost: b.lost, timeout: b.timeout,
+      finalShare: +(b.sumFinal / n).toFixed(3), maxShare: +(b.sumMax / n).toFixed(3),
+      avgRank: +(b.sumRank / n).toFixed(2),
+      avgDeathMin: b.deathN ? +(b.deathSum / b.deathN).toFixed(1) : null,
+    }));
+    if (b.n > 0 && (winner < 0 || b.win > perBot[winner].win ||
+        (b.win === perBot[winner].win && b.sumRank / b.n < perBot[winner].sumRank / perBot[winner].n))) winner = si;
+  });
+  console.log(JSON.stringify({ leagueWinner: winner, by: "wins, then avg rank" }));
+  process.exit(0);
+}
+if (LEAGUE_SETS) await runLeagueEval();
 
 const results = []; // { si, i, r }
 let alive = SETS.map((_, si) => si);

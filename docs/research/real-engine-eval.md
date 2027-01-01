@@ -58,3 +58,30 @@ limitation, not a regression — base params die the same way.
 Artifacts: `results/eval_realmed*.jsonl`, `results/eval_realmedfb24.jsonl`,
 `results/logs/real1--*.summary.json`, `results/logs/league1--*.summary.json`
 (all under gitignored `results/`).
+
+
+## Follow-ups (same day)
+
+- **League training cycle** (`Eval.mjs --league`, tag `reallgcycle`):
+  3 sets × 2 seeds, Medium Oceania compact, 10-min cap. The adopted
+  defensive set again leads (avgRank 10.5, peak 17.7%, one `lost`
+  placement) vs old defaults (avgRank 14, died both games) and an
+  aggressive set (avgRank 14). n=2 — cycle plumbing evidence, not an
+  adoption test.
+- **Snapshot branching exercised + fixed**: `--snapAt/--snapOut`
+  initially failed on the real engine ("execution BotExecution is not
+  registered for snapshots as Nation"). Fix shipped in
+  `autoplay.patch`: `BotExecutionSnapshot` registered under name
+  `"Nation"` *before* `NationExecutionSnapshot` (restore still yields
+  `NationExecution`; `RealBotGame --fromSnap` swaps in fresh
+  `BotExecution`s with the resume run's params). Verified: snap at
+  1 min (138 KB, peak 19.6%) → resume with `trigger:0.9` continued
+  from the restored state (peak 20.1%).
+- **Loss taxonomy v2**: `betrayed` / `nuked` / `boat_snipe` primary
+  codes added to `analyzeGame` (adapter stamps `opponent.nuke`
+  episodes, `details.viaBoat` on boat-origin landings — attacks whose
+  `sourceTile()` is non-null — and SAM/silo counts in checkpoints).
+  Fitted against the 41 logged real summaries: 4 primary `betrayed`
+  (accepted allies finishing us in the final 2 min); no false
+  positives from mere alliance *requests* (replay counts only
+  accept/renew confirmations).

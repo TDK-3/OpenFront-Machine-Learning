@@ -16,6 +16,7 @@
  */
 import type { BotParams } from "./params.js";
 import type { GameView, PlayerView } from "./types.js";
+import { kinIdsOf } from "./types.js";
 
 export interface BoatDecision {
   targetId: string;
@@ -33,9 +34,10 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
   // snipeEvery gates checks to one tick window per interval (view.tick is
   // the engine tick; at 10 ticks/s, snipeEvery=100 checks ~every 10 s).
   const snipeDue = p.snipeEvery <= 0 || view.tick % Math.max(1, Math.round(p.snipeEvery)) < Math.max(1, p.rate);
+  const kin = kinIdsOf(p.teamIds);
   if (p.snipe && snipeDue && me.troops >= p.snipeHome * me.maxTroops) {
     const targets = view.players
-      .filter((t) => t.alive && !t.isAlly && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange)
+      .filter((t) => t.alive && !t.isAlly && !kin.has(t.id) && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange)
       .sort((a, b) => a.troops - b.troops);
     for (const t of targets.slice(0, 1)) {
       const losing = t.incomingTroops > 0 || t.troops < p.snipeWeak * t.maxTroops;
@@ -48,7 +50,7 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
   // --- overseas strike -------------------------------------------------------
   if (p.boatStrike > 0) {
     const cands = view.players
-      .filter((t) => t.alive && !t.isAlly && t.boatReachable && t.borderTiles === 0 &&
+      .filter((t) => t.alive && !t.isAlly && !kin.has(t.id) && t.boatReachable && t.borderTiles === 0 &&
         (p.boatStrike >= 2 || t.isTraitor || t.isAFK))
       .sort((a, b) => b.tiles - a.tiles);
     for (const t of cands.slice(0, 1)) {

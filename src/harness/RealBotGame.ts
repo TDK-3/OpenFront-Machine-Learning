@@ -46,7 +46,7 @@ import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
 import { FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
 import { log, parseLevel } from "./log.mjs";
-import type { MockResult } from "./mockEngine.js";
+import type { MockPlacement, MockResult } from "./mockEngine.js";
 
 const arg = (name: string, def = ""): string => {
   const i = process.argv.indexOf(`--${name}`);
@@ -179,10 +179,8 @@ function loadMapFiles(engineRoot: string, name: string, size: GameMapSize): MapF
     : { map: mapId, mapSize: size, manifest, mapBin: read("map.bin"), map4xBin: read("map4x.bin") };
 }
 
-interface Placement {
-  index: number; actor: string; outcome: string;
-  finalShare: number; maxShare: number; finalRank: number; deathMin: number | null;
-}
+/** Per-bot placement (shared with the mock league). */
+type Placement = MockPlacement;
 
 function errorResult(message: string): MockResult & { engine: string } {
   return {
@@ -360,7 +358,7 @@ async function main(): Promise<void> {
     try { s.record({ minute: minutes, tick: ticks, type: "game.end", actor: "system", details: { outcome, winnerId } }); } catch { /* optional */ }
   }
 
-  const result: MockResult & { engine: string; placements?: Placement[] } = {
+  const result: MockResult & { engine: string } = {
     seed,
     outcome,
     finalShare: shareOf(0),

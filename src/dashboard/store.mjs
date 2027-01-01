@@ -71,10 +71,94 @@ function readSummaries(logsDir) {
   for (const file of newestFiles(logsDir, ".summary.json", MAX_SUMMARIES)) {
     try {
       const s = JSON.parse(fs.readFileSync(file, "utf8"));
-      if (s && typeof s === "object" && s.result) out.push(s);
+      if (s && typeof s === "object" && s.result) out.push({ ...s, _file: path.basename(file) });
     } catch { /* skip unreadable */ }
   }
   return out.sort((a, b) => String(b.generatedAt ?? "").localeCompare(String(a.generatedAt ?? "")));
+}
+
+/** Read [start, start+len) bytes of a file as utf8 (partial line at either edge is caller's problem). */
+function readRange(file, start, len) {
+  const fd = fs.openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(len);
+    const n = fs.readSync(fd, buf, 0, len, start);
+    return buf.toString("utf8", 0, n);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+const DETAIL_HEAD_BYTES = 2 * 1024 * 1024;
+const DETAIL_TAIL_BYTES = 2 * 1024 * 1024;
+const DETAIL_MAX_EVENTS = 300;
+const DETAIL_MAX_SERIES = 240;
+
+function parseEventLines(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    try { const e = JSON.parse(line); if (e && typeof e === "object" && typeof e.minute === "number") out.push(e); } catch { /* torn edge line */ }
+  }
+  return out;
+}
+
+/**
+ * Per-game drill-down: summary + bounded event timeline + share series.
+ * The events file can be tens of MB; read only a head chunk (opening)
+ * and a tail chunk (closing + timeline) — never the whole file.
+ * `file` must be a plain `<stem>.summary.json` basename (no separators):
+ * anything else returns null so the route can 400/404 without ever
+ * constructing a user-controlled path.
+ */
+export function readGameDetail(resultsDir, file) {
+  if (typeof file !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.summary\.json$/.test(file) || file.includes("..")) return null;
+  const logsDir = path.join(resultsDir, "logs");
+  let summary;
+  try {
+    summary = JSON.parse(fs.readFileSync(path.join(logsDir, file), "utf8"));
+  } catch {
+    return null;
+  }
+  if (!summary || typeof summary !== "object" || !summary.result) return null;
+  const stem = file.slice(0, -".summary.json".length);
+  const eventsFile = path.join(logsDir, `${stem}.events.jsonl`);
+  let head = [];
+  let tail = [];
+  try {
+    const { size } = fs.statSync(eventsFile);
+    if (size > 0) {
+      const headLen = Math.min(size, DETAIL_HEAD_BYTES);
+      head = parseEventLines(readRange(eventsFile, 0, headLen));
+      if (size > headLen) {
+        const tailLen = Math.min(size, DETAIL_TAIL_BYTES);
+        let tailText = readRange(eventsFile, size - tailLen, tailLen);
+        const nl = tailText.indexOf("\n");
+        if (nl >= 0) tailText = tailText.slice(nl + 1); // drop partial first line
+        tail = parseEventLines(tailText);
+      }
+    }
+  } catch { /* missing events file is fine — summary-only detail */ }
+  // Share-over-time series from events carrying myShare, downsampled.
+  const seriesRaw = [];
+  for (const e of [...head, ...tail]) {
+    if (typeof e.myShare === "number" && Number.isFinite(e.myShare)) seriesRaw.push({ minute: e.minute, share: e.myShare });
+  }
+  const stride = Math.max(1, Math.ceil(seriesRaw.length / DETAIL_MAX_SERIES));
+  const series = seriesRaw.filter((_, i) => i % stride === 0).slice(0, DETAIL_MAX_SERIES);
+  return {
+    file,
+    seed: summary.seed ?? stem,
+    outcome: summary.outcome ?? summary.result.outcome ?? "unknown",
+    generatedAt: summary.generatedAt ?? null,
+    result: summary.result,
+    analysis: summary.analysis ?? null,
+    // Timeline comes from the tail chunk; small files fit entirely in the
+    // head chunk (tail empty) — fall back to head so they still show.
+    events: (tail.length ? tail : head).slice(-DETAIL_MAX_EVENTS),
+    series,
+    seriesTruncated: seriesRaw.length > series.length,
+  };
 }
 
 function outcomeOf(row) {
@@ -95,12 +179,12 @@ export function getDashboardStatus(resultsDir, { now = new Date() } = {}) {
         finalRank: s.result.finalRank ?? null, minutes: s.result.minutes ?? null,
         at: s.generatedAt, primaryReason: s.analysis?.primaryReason ?? null,
         aggressionIndex: s.analysis?.aggression?.index ?? null,
-        source: "summary",
+        source: "summary", file: s._file ?? null,
       }))
     : evalRows.map((r) => ({
         seed: r.seed, outcome: outcomeOf(r), finalShare: r.finalShare ?? 0,
         finalRank: r.finalRank ?? null, minutes: r.minutes ?? null,
-        at: null, primaryReason: null, aggressionIndex: null, source: "eval",
+        at: null, primaryReason: null, aggressionIndex: null, source: "eval", file: null,
       }));
 
   const count = (o) => games.filter((g) => g.outcome === o).length;

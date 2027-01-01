@@ -24,7 +24,7 @@ import { decideNukes } from "../src/bot/nukes.js";
 import { scoreTargets } from "../src/bot/attack.js";
 import { chooseSpawn } from "../src/bot/spawn.js";
 import { BotPolicy } from "../src/bot/policy.js";
-import { buildGameView, BotExecution } from "../src/bot/BotExecution.js";
+import { buildGameView, BotExecution, resolveTeamRingTile } from "../src/bot/BotExecution.js";
 import { MockEngine, MAX_MOCK_PLAYERS, runMockGame } from "../src/harness/mockEngine.js";
 import { majors, METRICS } from "../src/harness/stats.mjs";
 import { resolvePythonCommand } from "../src/platform/platform.mjs";
@@ -406,5 +406,34 @@ describe("CLI + python boundaries (audit)", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("team ring spawn (adapter)", () => {
+  it("resolves the slot offset tile, skips occupied tiles, null without anchor/teamSpawn", () => {
+    const W = 40;
+    const ref = (x: number, y: number) => y * W + x;
+    const occupied = new Set<number>([ref(20, 20), ref(27, 20)]); // anchor spawn + east ring point
+    const fakeGame = {
+      allPlayers: () => [{ id: () => "anchor", spawnTile: () => ref(20, 20) }],
+      x: (tile: number) => tile % W,
+      y: (tile: number) => Math.floor(tile / W),
+      ref,
+      isValidCoord: (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < W,
+      isLand: () => true,
+      hasOwner: (tile: number) => occupied.has(tile),
+      isImpassable: () => false,
+    };
+    const base = { teamSpawn: 1, teamAnchor: "anchor" };
+    // East slot free: exact ring point.
+    const free = { ...fakeGame, hasOwner: (tile: number) => tile === ref(20, 20) };
+    assert.equal(resolveTeamRingTile(free as never, mergeParams({ ...base, teamSlot: 1 })), ref(27, 20));
+    // North slot: (20, 13).
+    assert.equal(resolveTeamRingTile(free as never, mergeParams({ ...base, teamSlot: 0 })), ref(20, 13));
+    // East point occupied: nearest legal neighbour by expanding search (27,19) wins the tie-break.
+    assert.equal(resolveTeamRingTile(fakeGame as never, mergeParams({ ...base, teamSlot: 1 })), ref(27, 19));
+    // No anchor / teamSpawn off → null (caller falls back to scoring).
+    assert.equal(resolveTeamRingTile(free as never, mergeParams({ teamSpawn: 1, teamAnchor: "ghost" })), null);
+    assert.equal(resolveTeamRingTile(free as never, mergeParams({ teamSpawn: 0, teamAnchor: "anchor" })), null);
   });
 });

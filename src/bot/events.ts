@@ -16,7 +16,7 @@ export type GameEventType =
   | "game.start" | "game.end"
   | "action.spawn" | "action.attack" | "action.boat" | "action.build"
   | "action.ally" | "action.nuke" | "action.other"
-  | "opponent.attack" | "state.checkpoint";
+  | "opponent.attack" | "opponent.nuke" | "state.checkpoint";
 
 export interface GameEvent {
   /** game clock in minutes (adapter tick / 600) */
@@ -226,6 +226,69 @@ export function analyzeGame(result: AnalyzableResult, events: readonly GameEvent
   }
   if (aggr.attacksPerMin > 4) {
     add("over_aggressive", `${aggr.attacksPerMin.toFixed(1)} attacks/min (mean ratio ${aggr.meanAttackRatio.toFixed(2)}) — possible troop bleed`, aggr.attacksPerMin);
+  }
+
+  // Specific killing blows (roadmap taxonomy): an ally's attack, an enemy
+  // nuke, or a boat landing in the final minutes before elimination.
+  // Detected from the recorded stream only: ally state is replayed from
+  // action.ally events (accept/renew confirm an alliance — a bare request
+  // does not; break removes), nukes from opponent.nuke events, boats from
+  // opponent.attack details.viaBoat (attack from a player we did not
+  // border at first sighting).
+  const endMin = result.deathMin ?? dur;
+  const nearEnd = (m: number, window: number) => m >= endMin - window && m <= endMin + 0.05;
+  const alliesNow = new Set<string>();
+  let betrayal: { id: string; minute: number; troops?: number } | null = null;
+  let lastNukeMin: number | null = null;
+  let boatSnipe: { id: string; minute: number; troops?: number } | null = null;
+  for (const e of events) {
+    if (e.type === "action.ally" && e.targetId) {
+      if (e.kind === "breakAlliance") alliesNow.delete(e.targetId);
+      else if (e.kind === "allyAccept" || e.kind === "allyRenew") alliesNow.add(e.targetId);
+      continue;
+    }
+    if (e.type === "opponent.attack") {
+      if (alliesNow.has(e.actor) && nearEnd(e.minute, 2)) {
+        betrayal = { id: e.actor, minute: e.minute, troops: e.troops };
+      }
+      if (e.details?.viaBoat === true && nearEnd(e.minute, 2)) {
+        boatSnipe = { id: e.actor, minute: e.minute, troops: e.troops };
+      }
+    } else if (e.type === "opponent.nuke" && nearEnd(e.minute, 1.5)) {
+      lastNukeMin = e.minute;
+    }
+  }
+  const specific: LossReason[] = [];
+  if (lastNukeMin !== null) {
+    const cp = [...events].reverse().find((e) => e.type === "state.checkpoint" && typeof e.details?.sams === "number");
+    const samNote = cp ? ` (SAMs at last checkpoint: ${String(cp.details?.sams)})` : "";
+    specific.push({
+      code: "nuked",
+      detail: `enemy nuke incoming at minute ${lastNukeMin.toFixed(1)}${samNote} — elimination followed within ${(endMin - lastNukeMin).toFixed(1)} min`,
+      value: +lastNukeMin.toFixed(4),
+    });
+  }
+  if (betrayal) {
+    specific.push({
+      code: "betrayed",
+      detail: `ally ${betrayal.id} attacked at minute ${betrayal.minute.toFixed(1)}${betrayal.troops ? ` (${Math.round(betrayal.troops)} troops)` : ""} — inside the final 2 min`,
+      value: +betrayal.minute.toFixed(4),
+    });
+  }
+  if (boatSnipe) {
+    specific.push({
+      code: "boat_snipe",
+      detail: `boat landing from ${boatSnipe.id} at minute ${boatSnipe.minute.toFixed(1)}${boatSnipe.troops ? ` (${Math.round(boatSnipe.troops)} troops)` : ""} — non-bordering attacker in the final 2 min`,
+      value: +boatSnipe.minute.toFixed(4),
+    });
+  }
+  if (specific.length) {
+    if (result.outcome === "dead") {
+      // Specific killing blow outranks the generic "eliminated" headline.
+      reasons.unshift(...specific);
+    } else {
+      reasons.push(...specific);
+    }
   }
 
   return { outcome: result.outcome, primaryReason: reasons[0]?.code ?? "unknown", reasons, aggression: aggr };

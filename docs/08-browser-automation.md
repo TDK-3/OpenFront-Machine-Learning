@@ -16,7 +16,7 @@ driving a local dev server.
 
 | Piece | Reference file | Ours |
 |---|---|---|
-| Panel (Start bot, modes, aids) | `userscript-source/src/page.ts` (~107 kB) | `userscript/openfront-ml.user.js` (skeleton) |
+| Panel (Start bot, modes, aids) | `userscript-source/src/page.ts` (~107 kB) | `userscript/openfront-ml.user.js` (panel + trained-params loader prototype: URL/paste → validate → `window.__OFML_PARAMS__` + localStorage; consumption blocked on shadow engine) |
 | Shadow engine (re-sim + hash-compare) | `userscript-source/src/shadow.ts` (~52 kB) | stub — see roadmap |
 | Turn feed (server → bot) | `userscript-source/src/feed.ts` | stub |
 | Mirror (bot → engine) | `userscript-source/src/mirror.ts` | stub |

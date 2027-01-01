@@ -16,10 +16,13 @@ import { fileURLToPath } from "node:url";
 import { createLogger, parseLevel } from "../src/harness/log.mjs";
 import { analyzeGame, eventForAction, MemoryEventSink, summarizeAggression, type GameEvent } from "../src/bot/events.js";
 import { FileEventSink, gameLogStem, writeGameSummary } from "../src/harness/eventLog.js";
-import { runMockGame } from "../src/harness/mockEngine.js";
+import { runMockGame, runMockLeague } from "../src/harness/mockEngine.js";
+import { DemuxEventSink } from "../src/harness/eventLog.js";
+import { mergeParams } from "../src/bot/params.js";
 import { DEFAULT_PARAMS } from "../src/bot/params.js";
 import { getDashboardStatus } from "../src/dashboard/store.mjs";
-import { createDashboardServer } from "../src/dashboard/server.mjs";
+import { createDashboardServer, isLoopbackHost, validateRunRequest } from "../src/dashboard/server.mjs";
+import { EventEmitter } from "node:events";
 import { writeLiveStatus } from "../src/harness/live.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -66,6 +69,28 @@ describe("leveled logging", () => {
     assert.equal(parseLevel("DEBUG"), "debug");
     assert.equal(parseLevel("bogus", "warn"), "warn");
     assert.equal(parseLevel("off"), "off");
+  });
+
+  it("OFML_LOG_FILE appends emitted lines (level-filtered) and creates parent dirs", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ofml-logfile-"));
+    try {
+      const file = path.join(dir, "nested", "session.log");
+      const buf: string[] = [];
+      const fakeStream = { write: (s: string) => buf.push(s), isTTY: false } as never;
+      const lg = createLogger({ stream: fakeStream, env: { OFML_LOG_FILE: file, OFML_LOG_LEVEL: "warn" }, prefix: "t" });
+      lg.info("info-hidden");
+      lg.warn("warn-shown");
+      lg.error("err-shown");
+      const text = fs.readFileSync(file, "utf8");
+      assert.match(text, /warn-shown/);
+      assert.match(text, /err-shown/);
+      assert.doesNotMatch(text, /info-hidden/);
+      // appends across loggers sharing the env var (child loggers included)
+      lg.child("sub").error("child-shown");
+      assert.match(fs.readFileSync(file, "utf8"), /child-shown/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("child loggers add scope and inherit level", () => {
@@ -129,6 +154,75 @@ describe("events + aggression + loss analysis", () => {
     assert.ok(timeout.reasons.some((r) => r.code === "no_attacks"));
   });
 
+  it("analyzeGame names specific killing blows: betrayal, nuke, boat snipe", () => {
+    const base = { outcome: "dead", finalShare: 0.01, maxShare: 0.2, deathMin: 10, minutes: 10 };
+    const ev = (minute: number, type: GameEvent["type"], extra: Partial<GameEvent> = {}): GameEvent =>
+      ({ minute, tick: Math.round(minute * 600), type, actor: "us", ...extra });
+
+    const betrayed = analyzeGame(base, [
+      ev(3, "action.ally", { targetId: "pal", kind: "allyAccept" }),
+      ev(9.5, "opponent.attack", { actor: "pal", targetId: "us", troops: 4000 }),
+    ]);
+    assert.equal(betrayed.primaryReason, "betrayed");
+    assert.match(betrayed.reasons[0].detail, /pal/);
+
+    // An alliance WE broke does not count as betrayal.
+    const cleanBreak = analyzeGame(base, [
+      ev(3, "action.ally", { targetId: "pal", kind: "allyAccept" }),
+      ev(8, "action.ally", { targetId: "pal", kind: "breakAlliance" }),
+      ev(9.5, "opponent.attack", { actor: "pal", targetId: "us", troops: 4000 }),
+    ]);
+    assert.equal(cleanBreak.primaryReason, "eliminated");
+
+    const nuked = analyzeGame(base, [
+      ev(9.2, "state.checkpoint", { details: { sams: 0 } }),
+      ev(9.8, "opponent.nuke", { actor: "foe", targetId: "us" }),
+    ]);
+    assert.equal(nuked.primaryReason, "nuked");
+    assert.match(nuked.reasons[0].detail, /SAMs at last checkpoint: 0/);
+
+    const boated = analyzeGame(base, [
+      ev(9.9, "opponent.attack", { actor: "far", targetId: "us", troops: 9000, details: { viaBoat: true } }),
+    ]);
+    assert.equal(boated.primaryReason, "boat_snipe");
+
+    // Signals outside the final window do not rewrite the headline.
+    const early = analyzeGame(base, [
+      ev(2, "opponent.nuke", { actor: "foe", targetId: "us" }),
+    ]);
+    assert.equal(early.primaryReason, "eliminated");
+    assert.ok(!early.reasons.some((r) => r.code === "nuked"));
+  });
+
+  it("mock league: N policy bots, per-bot placements + actors, deterministic", () => {
+    const sets = [mergeParams({}), mergeParams({ trigger: 0.9, defK: 1.2 }), mergeParams({ trigger: 0.3, ally: 0 })];
+    const sink = new MemoryEventSink();
+    const r = runMockLeague("lg-test", sets, 4, { events: sink });
+    assert.equal(r.placements?.length, 3);
+    assert.deepEqual(r.placements!.map((x) => x.index), [0, 1, 2]);
+    for (const pl of r.placements!) {
+      assert.ok(["win", "dead", "timeout", "lost"].includes(pl.outcome));
+      assert.ok(pl.finalShare >= 0 && pl.maxShare >= pl.finalShare - 1e-9);
+      assert.ok(Number.isInteger(pl.finalRank) && pl.finalRank >= 0);
+    }
+    const actors = new Set(sink.events.map((e) => e.actor));
+    assert.ok(actors.has("league-0") && actors.has("league-1") && actors.has("league-2"));
+    assert.ok(!actors.has("us"), "league events use league-<i> actors, not the solo 'us'");
+    const again = runMockLeague("lg-test", sets, 4, {});
+    assert.equal(JSON.stringify(again.placements), JSON.stringify(r.placements));
+  });
+
+  it("DemuxEventSink routes league actors to their bot sink, system to fallback", () => {
+    const a = new MemoryEventSink(); const b = new MemoryEventSink();
+    const demux = new DemuxEventSink([a, b], 0);
+    demux.record({ minute: 0, tick: 0, type: "game.start", actor: "system" });
+    demux.record({ minute: 1, tick: 600, type: "action.attack", actor: "league-1", targetId: "p2", troops: 5 });
+    demux.record({ minute: 1, tick: 600, type: "action.attack", actor: "league-9", targetId: "p2", troops: 5 });
+    assert.equal(a.count, 2); // system (fallback) + out-of-range league-9 (fallback)
+    assert.equal(b.count, 1);
+    assert.equal(b.events[0].actor, "league-1");
+  });
+
   it("mock engine records events through a sink (actions + lifecycle)", () => {
     const sink = new MemoryEventSink();
     const r = runMockGame("ev1", DEFAULT_PARAMS, 2, { events: sink });
@@ -172,6 +266,12 @@ describe("dashboard store + server", () => {
       recentEvents: [{ minute: 1, tick: 600, type: "action.attack", actor: "us", targetId: "p2", troops: 900 }],
     };
     fs.writeFileSync(path.join(dir, "logs", "s1.summary.json"), JSON.stringify(summary));
+    fs.writeFileSync(path.join(dir, "logs", "s1.events.jsonl"), [
+      JSON.stringify({ minute: 0, tick: 0, type: "game.start", actor: "system" }),
+      JSON.stringify({ minute: 1, tick: 600, type: "action.attack", actor: "us", targetId: "p2", troops: 900, myShare: 0.05 }),
+      JSON.stringify({ minute: 2, tick: 1200, type: "action.attack", actor: "us", targetId: "p2", troops: 700, myShare: 0.09 }),
+      JSON.stringify({ minute: 3, tick: 1800, type: "state.checkpoint", actor: "us", myShare: 0.02, details: { gold: 100 } }),
+    ].join("\n") + "\n");
     fs.writeFileSync(path.join(dir, "eval_x.jsonl"), [
       JSON.stringify({ seed: "e0", outcome: "timeout", finalShare: 0.2 }),
       "{torn line from a concurrent writer",
@@ -305,6 +405,165 @@ describe("dashboard store + server", () => {
       assert.equal(seeds.at(-1), "bulk-5629");
       assert.equal(st.totals.wins, 1); // the file's final row (the lone win) is inside the tail window
     } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("drill-down: /api/game returns bounded detail; traversal/bad names rejected", async () => {
+    const dir = tmpResults();
+    seedResults(dir);
+    const server = createDashboardServer({ resultsDir: dir });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const base = `http://127.0.0.1:${port}`;
+      const res = await fetch(`${base}/api/game?file=${encodeURIComponent("s1.summary.json")}`);
+      assert.equal(res.status, 200);
+      const d = (await res.json()) as { seed: string; events: unknown[]; series: { share: number }[] };
+      assert.equal(d.seed, "s1");
+      assert.equal(d.events.length, 4);
+      assert.ok(d.series.length >= 2 && d.series.some((pt) => pt.share === 0.09));
+      assert.equal((await fetch(`${base}/api/game?file=..%2Fescape.summary.json`)).status, 400);
+      assert.equal((await fetch(`${base}/api/game?file=package.json`)).status, 400);
+      assert.equal((await fetch(`${base}/api/game?file=nope.summary.json`)).status, 404);
+      assert.equal((await fetch(`${base}/api/game?file=${encodeURIComponent("s1.summary.json")}`, { method: "POST" })).status, 405);
+      const status = (await (await fetch(`${base}/api/status`)).json()) as { recentGames: { file: string | null }[] };
+      assert.equal(status.recentGames[0].file, "s1.summary.json");
+    } finally {
+      (server as unknown as { ofmlDispose?: () => void }).ofmlDispose?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("SSE /api/events streams an initial status frame and pushes on change", async () => {
+    const dir = tmpResults();
+    seedResults(dir);
+    const server = createDashboardServer({ resultsDir: dir });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as { port: number }).port;
+    const ac = new AbortController();
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/events`, { signal: ac.signal });
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get("content-type") ?? "", /text\/event-stream/);
+      const reader = res.body!.getReader();
+      const dec = new TextDecoder();
+      let text = "";
+      const until = Date.now() + 8000;
+      while (!text.includes("event: status") && Date.now() < until) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += dec.decode(value);
+      }
+      assert.match(text, /retry: 2000/);
+      const first = text.match(/data: (\{.*\})/)?.[1];
+      assert.ok(first, "initial status frame present");
+      assert.equal((JSON.parse(first!) as { totals: { games: number } }).totals.games, 1);
+      // A new summary file in results/logs must trigger a pushed frame.
+      const summary2 = { generatedAt: new Date().toISOString(), seed: "s2", outcome: "win", result: { seed: "s2", outcome: "win", finalShare: 0.9, finalRank: 1, minutes: 3 }, analysis: { primaryReason: "win", aggression: { index: 0.4 } } };
+      fs.writeFileSync(path.join(dir, "logs", "s2.summary.json"), JSON.stringify(summary2));
+      let pushed = false;
+      const until2 = Date.now() + 8000;
+      while (!pushed && Date.now() < until2) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const chunk = dec.decode(value);
+        if (chunk.includes('"seed":"s2"') || chunk.includes('"wins":1')) pushed = true;
+      }
+      assert.ok(pushed, "SSE pushed the new game without polling");
+    } finally {
+      ac.abort();
+      (server as unknown as { ofmlDispose?: () => void }).ofmlDispose?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("control API: token-gated, validated, one run at a time (fake spawner)", async () => {
+    const dir = tmpResults();
+    const spawned: string[][] = [];
+    const children: { child: EventEmitter & { pid: number; killed: boolean }; finish: (code: number) => void }[] = [];
+    const fakeSpawn = (argv: string[]) => {
+      spawned.push(argv);
+      const child = new EventEmitter() as EventEmitter & { pid: number; killed: boolean };
+      child.pid = 424242;
+      child.killed = false;
+      (child as unknown as { kill: () => boolean }).kill = () => { child.killed = true; return true; };
+      (child as unknown as { stdout: EventEmitter }).stdout = new EventEmitter();
+      (child as unknown as { stderr: EventEmitter }).stderr = new EventEmitter();
+      children.push({ child, finish: (code) => child.emit("close", code) });
+      return child;
+    };
+    const server = createDashboardServer({ resultsDir: dir, control: { token: "sekrit", spawnRun: fakeSpawn } });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const base = `http://127.0.0.1:${port}`;
+      const post = (path: string, body: unknown, token?: string) => fetch(`${base}${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(token ? { "x-ofml-token": token } : {}) },
+        body: JSON.stringify(body),
+      });
+      // session advertises control without leaking the token
+      const session = (await (await fetch(`${base}/api/session`)).json()) as { control: boolean; token?: string };
+      assert.equal(session.control, true);
+      assert.equal(session.token, undefined);
+      // auth failures
+      assert.equal((await post("/api/runs", { tool: "eval" })).status, 401);
+      assert.equal((await post("/api/runs", { tool: "eval" }, "wrong")).status, 401);
+      // validation failures
+      assert.equal((await post("/api/runs", { tool: "eval", seeds: 999 }, "sekrit")).status, 400);
+      assert.equal((await post("/api/runs", { tool: "eval", difficulty: "Nightmare" }, "sekrit")).status, 400);
+      assert.equal((await post("/api/runs", { tool: "eval", extra: "--sets []" }, "sekrit")).status, 400);
+      assert.equal(spawned.length, 0);
+      // valid start
+      const started = await post("/api/runs", { tool: "eval", seeds: 2, maxMin: 3, sets: [{}] }, "sekrit");
+      assert.equal(started.status, 200);
+      assert.equal(spawned.length, 1);
+      assert.match(spawned[0].join(" "), /Eval\.mjs/);
+      assert.match(spawned[0].join(" "), /--live/);
+      assert.match(spawned[0].join(" "), /--seeds 2/);
+      // busy → 409; stop works; finish clears the slot
+      assert.equal((await post("/api/runs", { tool: "tune" }, "sekrit")).status, 409);
+      const stopped = (await (await post("/api/runs/stop", {}, "sekrit")).json()) as { stopped: boolean };
+      assert.equal(stopped.stopped, true);
+      assert.equal(children[0].child.killed, true);
+      children[0].finish(0);
+      const runs = (await (await fetch(`${base}/api/runs`)).json()) as { run: { done: boolean; exitCode: number } };
+      assert.equal(runs.run.done, true);
+      assert.equal(runs.run.exitCode, 0);
+      assert.equal((await post("/api/runs", { tool: "tune", gens: 1 }, "sekrit")).status, 200);
+      children[1].finish(1);
+    } finally {
+      (server as unknown as { ofmlDispose?: () => void }).ofmlDispose?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    // Loopback guard + pure validator spot checks
+    assert.ok(isLoopbackHost("127.0.0.1") && isLoopbackHost("::1") && isLoopbackHost("localhost"));
+    assert.ok(!isLoopbackHost("0.0.0.0") && !isLoopbackHost("192.168.1.5"));
+    assert.ok("error" in validateRunRequest({ tool: "eval", maxMin: 9999 }));
+    assert.ok("error" in validateRunRequest({ tool: "eval", tag: "../x" }));
+    assert.ok("error" in validateRunRequest({ tool: "bogus" }));
+    const ok = validateRunRequest({ tool: "tune", gens: 2 });
+    assert.ok(!("error" in ok) && ok.argv!.includes("--gens") && ok.argv!.includes("--live"));
+  });
+
+  it("control disabled by default: POST stays 405 (read-only posture)", async () => {
+    const dir = tmpResults();
+    const server = createDashboardServer({ resultsDir: dir });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const base = `http://127.0.0.1:${port}`;
+      const session = (await (await fetch(`${base}/api/session`)).json()) as { control: boolean };
+      assert.equal(session.control, false);
+      const r = await fetch(`${base}/api/runs`, { method: "POST", headers: { "x-ofml-token": "x" }, body: "{}" });
+      assert.equal(r.status, 405);
+    } finally {
+      (server as unknown as { ofmlDispose?: () => void }).ofmlDispose?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

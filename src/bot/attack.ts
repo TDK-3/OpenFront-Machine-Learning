@@ -25,7 +25,7 @@
  */
 import type { BotParams } from "./params.js";
 import type { GameView, PlayerView } from "./types.js";
-import { borderingPlayers, hostiles } from "./types.js";
+import { borderingPlayers, hostiles, kinIdsOf } from "./types.js";
 import { lapseStrikeTarget } from "./diplomacy.js";
 
 export function defenseFloor(view: GameView, p: BotParams): number {
@@ -67,8 +67,9 @@ export function scoreTargets(view: GameView, p: BotParams): TargetScore[] {
   const spare = spareTroops(view, p);
   if (spare <= 0) return [];
   const out: TargetScore[] = [];
+  const kin = kinIdsOf(p.teamIds);
   for (const t of borderingPlayers(view)) {
-    if (t.isAlly) continue;
+    if (t.isAlly || kin.has(t.id)) continue; // allies and team kin are never targets
     if (t.type === "tribes") {
       // Tribes are food: always take them when we have spare troops.
       out.push({ target: t, score: 10 + t.tiles / 1000, troops: Math.min(spare, Math.max(100, t.troops * 1.5)), reasons: ["tribe"] });
@@ -112,6 +113,20 @@ export function scoreTargets(view: GameView, p: BotParams): TargetScore[] {
 
 export function pickTarget(view: GameView, p: BotParams): TargetScore | null {
   const scored = scoreTargets(view, p);
+  // Focus mode: attack the team anchor whenever we border him, ignoring
+  // every other target (kin still wins — never attack kin, even the anchor).
+  if (p.focus && p.teamAnchor && !kinIdsOf(p.teamIds).has(p.teamAnchor)) {
+    const anchor = borderingPlayers(view).find((x) => x.id === p.teamAnchor && x.alive && !x.isAlly);
+    if (anchor) {
+      const fromScored = scored.find((s) => s.target.id === anchor.id);
+      if (fromScored) return fromScored;
+      const spare = spareTroops(view, p);
+      if (spare > 0) {
+        const eff = Math.max(1, anchor.effectiveTroops || anchor.troops);
+        return { target: anchor, score: 999, troops: Math.min(spare, Math.max(100, eff * p.trigger)), reasons: ["focus"] };
+      }
+    }
+  }
   return scored[0] ?? null;
 }
 

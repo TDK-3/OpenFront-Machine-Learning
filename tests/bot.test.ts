@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_PARAMS, mergeParams, validateParams } from "../src/bot/params.js";
-import { chooseSpawn, scoreSpawn } from "../src/bot/spawn.js";
+import { chooseSpawn, chooseTeamSpawn, scoreSpawn } from "../src/bot/spawn.js";
 import { defenseFloor, pickTarget, spareTroops } from "../src/bot/attack.js";
 import { decideBuild } from "../src/bot/economy.js";
 import { decideDiplomacy } from "../src/bot/diplomacy.js";
@@ -143,5 +143,54 @@ describe("economy + diplomacy + policy", () => {
     assert.ok(acts.some((a) => a.type === "attack" && a.targetId === "terra-nullius" && a.troops > 0));
     const noLand = policy.decide(view({ players: [], freeLandBorderTiles: 0 }));
     assert.ok(!noLand.some((a) => a.type === "attack"));
+  });
+});
+
+describe("team mode (kin / focus / ring spawn)", () => {
+  it("kin are never land targets, even when weakest", () => {
+    const kin = player({ id: "kin1", troops: 100, effectiveTroops: 100 });
+    const foe = player({ id: "foe1", troops: 2000, effectiveTroops: 2000 });
+    const v = view({ players: [kin, foe] });
+    const t1 = pickTarget(v, mergeParams({ teamIds: "kin1" }));
+    assert.equal(t1?.target.id, "foe1");
+    const onlyKin = view({ players: [kin] });
+    assert.equal(pickTarget(onlyKin, mergeParams({ teamIds: "kin1" })), null);
+  });
+
+  it("policy never counter-attacks kin, and handles kin-only views", () => {
+    const kinAttacker = player({ id: "kin1", incomingTroops: 5000, troops: 9000, effectiveTroops: 9000 });
+    const v = view({ players: [kinAttacker], freeLandBorderTiles: 10 });
+    const actions = new BotPolicy(mergeParams({ teamIds: "kin1" })).decide(v);
+    assert.ok(!actions.some((a) => a.type === "attack" && a.targetId === "kin1"));
+  });
+
+  it("diplomacy allies kin at spawn regardless of distance/threat", () => {
+    const kinFar = player({ id: "kin1", borderTiles: 0, distance: 999, troops: 100, effectiveTroops: 100 });
+    const v = view({ players: [kinFar] });
+    const out = decideDiplomacy(v, mergeParams({ teamIds: "kin1", ally: 1, allyRange: 10 }));
+    assert.ok(out.some((a) => a.type === "allyRequest" && a.targetId === "kin1"));
+    // ally=0 disables outreach entirely (kin requests included)
+    const off = decideDiplomacy(v, mergeParams({ teamIds: "kin1", ally: 0 }));
+    assert.ok(!off.some((a) => a.type === "allyRequest" && a.targetId === "kin1"));
+  });
+
+  it("focus attacks the anchor over a better-scored target; kin anchor still protected", () => {
+    const weak = player({ id: "weak", troops: 100, effectiveTroops: 100 });
+    const anchor = player({ id: "anchor", troops: 4000, effectiveTroops: 4000 });
+    const v = view({ players: [weak, anchor] });
+    assert.equal(pickTarget(v, mergeParams({}))?.target.id, "weak");
+    assert.equal(pickTarget(v, mergeParams({ focus: 1, teamAnchor: "anchor" }))?.target.id, "anchor");
+    assert.equal(pickTarget(v, mergeParams({ focus: 1, teamAnchor: "anchor", teamIds: "anchor" }))?.target.id, "weak");
+  });
+
+  it("chooseTeamSpawn: candidates[0] with live anchor, teamHot wins, off without teamSpawn", () => {
+    const anchor = player({ id: "anchor", alive: true });
+    const cands = [{ tile: 42, distanceToRival: 0, landDensity: 0.5, tribesNearby: 0, waterScore: 0, isFreeLand: true }];
+    const v = view({ players: [anchor], spawnCandidates: cands });
+    assert.equal(chooseTeamSpawn(v, mergeParams({ teamSpawn: 1, teamAnchor: "anchor" })), 42);
+    assert.equal(chooseTeamSpawn(v, mergeParams({ teamSpawn: 1, teamAnchor: "anchor", teamHot: 777 })), 777);
+    assert.equal(chooseTeamSpawn(v, mergeParams({ teamSpawn: 0, teamAnchor: "anchor" })), null);
+    const noAnchor = view({ players: [player({ id: "anchor", alive: false })], spawnCandidates: cands });
+    assert.equal(chooseTeamSpawn(noAnchor, mergeParams({ teamSpawn: 1, teamAnchor: "anchor" })), null);
   });
 });

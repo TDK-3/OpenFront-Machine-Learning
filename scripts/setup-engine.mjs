@@ -152,6 +152,8 @@ export function main(argv = process.argv.slice(2)) {
       'export { NationStructurePlacement } from "../nation/NationStructurePlacement";',
       'export { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";',
       'export { simpleHash } from "@openfront/engine-lib/Util";',
+      'export { execSnapshotType } from "../../snapshot/ExecutionSnapshot";',
+      'export { z } from "zod";',
       "",
     ].join("\n");
     fs.writeFileSync(path.join(execBot, "engine-executions.ts"), shim);

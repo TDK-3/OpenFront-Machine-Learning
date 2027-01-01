@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Summarize Eval/Tune JSONL results (results/eval_*.jsonl, tune_*.jsonl).
+"""Summarize Eval/Tune JSONL results and per-game BotGame summaries.
 
 Usage:
   python3 tools/analysis/analyze_runs.py results/eval_smoke.jsonl
   python3 tools/analysis/analyze_runs.py results/tune_imp1_gens.jsonl
+  python3 tools/analysis/analyze_runs.py                  # everything under results/
+  python3 tools/analysis/analyze_runs.py results/logs     # just the game summaries
 
-Prints win rate, survival, mean share/rank, and (for tune gens) the
-fitness trajectory. Pure stdlib — no pandas needed.
+For JSONL files: prints win rate, survival, mean share/rank, and (for
+tune gens) the fitness trajectory. For results/logs/*.summary.json
+(per-game records with aggression + win/loss analysis): outcome counts,
+primary-reason breakdown, and an aggression histogram. Pure stdlib.
 """
 import glob
 import json
+import os
 import sys
+from collections import Counter
 
 
 def load(path):
@@ -26,6 +32,19 @@ def load(path):
             except json.JSONDecodeError:
                 pass
     return rows
+
+
+def load_summaries(logs_dir):
+    out = []
+    for p in sorted(glob.glob(os.path.join(logs_dir, "*.summary.json"))):
+        try:
+            with open(p, encoding="utf8") as fh:
+                s = json.load(fh)
+            if isinstance(s, dict) and "result" in s:
+                out.append(s)
+        except (OSError, json.JSONDecodeError):
+            pass
+    return out
 
 
 def summarize_eval(rows):
@@ -63,12 +82,50 @@ def summarize_tune(rows):
         print(f"games: {n} win_rate={wins/n:.2%}")
 
 
+def summarize_summaries(summaries, label="results/logs/*.summary.json"):
+    if not summaries:
+        print(f"== {label} ==\n(no per-game summaries found)")
+        return
+    n = len(summaries)
+    outcomes = Counter(s.get("outcome") or (s.get("result") or {}).get("outcome", "?") for s in summaries)
+    reasons = Counter((s.get("analysis") or {}).get("primaryReason", "?") for s in summaries)
+    aggr = [(s.get("analysis") or {}).get("aggression", {}).get("index") for s in summaries]
+    aggr = [a for a in aggr if isinstance(a, (int, float))]
+    buckets = Counter(min(int(a * 4), 3) for a in aggr)  # device-neutral quartiles 0-.25-.5-.75-1
+    print(f"== {label} ==")
+    print(f"games: {n} outcomes={dict(outcomes.most_common())}")
+    print("primary reasons: " + ", ".join(f"{k}={v} ({v/n:.0%})" for k, v in reasons.most_common()))
+    if aggr:
+        hist = " ".join(f"{['0-.25','.25-.5','.5-.75','.75-1'][i]}:{buckets.get(i,0)}" for i in range(4))
+        print(f"aggression mean={sum(aggr)/len(aggr):.3f} histogram {hist}")
+    # Secondary reason codes (everything beyond the headline) — the long tail
+    # of *how* games were lost, not just the primary label.
+    secondary = Counter()
+    for s in summaries:
+        for r in ((s.get("analysis") or {}).get("reasons") or [])[1:]:
+            secondary[r.get("code", "?")] += 1
+    if secondary:
+        print("secondary reasons: " + ", ".join(f"{k}={v}" for k, v in secondary.most_common(8)))
+
+
 def main():
-    paths = sys.argv[1:] or sorted(glob.glob("results/*.jsonl"))
+    paths = sys.argv[1:]
     if not paths:
-        print("no results/*.jsonl found — run an eval or tune first")
+        paths = sorted(glob.glob("results/*.jsonl"))
+        logs_dir = "results/logs"
+        for p in paths:
+            print(f"== {p} ==")
+            rows = load(p)
+            if any("gen" in r and "best" in r for r in rows):
+                summarize_tune(rows)
+            else:
+                summarize_eval(rows)
+        summarize_summaries(load_summaries(logs_dir))
         return
     for p in paths:
+        if os.path.isdir(p):
+            summarize_summaries(load_summaries(p), label=f"{p}/*.summary.json")
+            continue
         print(f"== {p} ==")
         rows = load(p)
         if any("gen" in r and "best" in r for r in rows):
