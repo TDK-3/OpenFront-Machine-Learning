@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Boats: random expansion boats, structure snipes, overseas strikes, chains.
+ *
+ *  - boatPick: free land first, then tribes; a player only when weak
+ *    (its troops x1.5 <= the boat), never a stronger one.
+ *  - snipe: boat-snipe enemy coastal structures. Captured structures flip
+ *    to the tile owner, so a small boat landing *on* the structure's tile
+ *    (snipeSmall) steals a port/city for almost nothing.
+ *  - boatStrike: overseas strike at traitors / disconnected players
+ *    (level 1) or any player (level 2 — risky, lost wins in testing).
+ *  - boatChain: 10-30 s after opening a land attack, boat 10-20% of troops
+ *    to a reachable coast tile off the front (double pressure).
+ *  - sailMax: no boat whose water path exceeds sailMax tiles (1 tile/tick,
+ *    10 ticks/s: 600 = 60 s of sailing) — boats that sail forever are waste.
+ */
+import type { BotParams } from "./params.js";
+import type { GameView, PlayerView } from "./types.js";
+
+export interface BoatDecision {
+  targetId: string;
+  troops: number;
+  kind: "expand" | "snipe" | "strike" | "chain";
+  reason: string;
+}
+
+export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
+  const out: BoatDecision[] = [];
+  const me = view.me;
+  if (me.ports === 0 && me.tiles < 500) return out; // need a coast / scale first
+
+  // --- snipe coastal structures -------------------------------------------
+  // snipeEvery gates checks to one tick window per interval (view.tick is
+  // the engine tick; at 10 ticks/s, snipeEvery=100 checks ~every 10 s).
+  const snipeDue = p.snipeEvery <= 0 || view.tick % Math.max(1, Math.round(p.snipeEvery)) < Math.max(1, p.rate);
+  if (p.snipe && snipeDue && me.troops >= p.snipeHome * me.maxTroops) {
+    const targets = view.players
+      .filter((t) => t.alive && !t.isAlly && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange)
+      .sort((a, b) => a.troops - b.troops);
+    for (const t of targets.slice(0, 1)) {
+      const losing = t.incomingTroops > 0 || t.troops < p.snipeWeak * t.maxTroops;
+      if (!losing) continue;
+      const troops = Math.min(p.snipeMax * me.troops, Math.max(100, p.snipeK * (t.troops / Math.max(1, t.tiles)) * 40));
+      out.push({ targetId: t.id, troops, kind: "snipe", reason: "coastalStructure" });
+    }
+  }
+
+  // --- overseas strike -------------------------------------------------------
+  if (p.boatStrike > 0) {
+    const cands = view.players
+      .filter((t) => t.alive && !t.isAlly && t.boatReachable && t.borderTiles === 0 &&
+        (p.boatStrike >= 2 || t.isTraitor || t.isAFK))
+      .sort((a, b) => b.tiles - a.tiles);
+    for (const t of cands.slice(0, 1)) {
+      const need = 1.3 * (t.isTraitor ? 0.6 : 1) * (t.effectiveTroops || t.troops);
+      if (need <= me.troops * 0.3) {
+        out.push({ targetId: t.id, troops: need, kind: "strike", reason: t.isTraitor ? "traitor" : "overseas" });
+      }
+    }
+  }
+
+  // --- random expansion boats --------------------------------------------------
+  if (p.boatPick && view.freeLandBorderTiles > 0) {
+    const troops = Math.min(me.troops * 0.1, Math.max(50, me.troops * 0.05));
+    // Target is resolved by the adapter (free-land coast tile); we emit the
+    // weakest reachable tribe/player as the intent for logging.
+    const tribe = view.players.find((t) => t.alive && t.type === "tribes" && t.boatReachable);
+    if (tribe) out.push({ targetId: tribe.id, troops, kind: "expand", reason: "tribe" });
+  }
+
+  // --- chain: double pressure after a land attack ------------------------------
+  if (p.boatChain && me.troopsOut > 0) {
+    const t = view.players.find((x) => x.alive && !x.isAlly && x.borderTiles > 0 && x.boatReachable && x.troops <= 0.8 * me.troops);
+    if (t) out.push({ targetId: t.id, troops: me.troops * 0.15, kind: "chain", reason: "doublePressure" });
+  }
+
+  // sailMax filter: drop boats that would sail too long.
+  return out.filter((b) => {
+    if (!p.sailMax) return true;
+    const t = view.players.find((x) => x.id === b.targetId);
+    return !t || !t.boatTravelSeconds || t.boatTravelSeconds * 10 <= p.sailMax;
+  });
+}
+
+export function pirateDecision(view: GameView, p: BotParams): { targetId: string } | null {
+  if (!p.pirate || view.me.warships === 0) return null;
+  if (p.pirateEvery > 0 && view.tick % Math.max(1, Math.round(p.pirateEvery)) >= Math.max(1, p.rate)) return null;
+  const t = view.players
+    .filter((x) => x.alive && !x.isAlly && x.tradeShips >= p.pirateMin && x.distance <= p.pirateRange)
+    .sort((a, b) => b.tradeShips - a.tradeShips)[0];
+  return t ? { targetId: t.id } : null;
+}

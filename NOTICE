@@ -1,0 +1,32 @@
+OpenFront Machine Learning — notices and attributions
+=====================================================
+
+This project is licensed under the GNU Affero General Public License
+v3.0 (AGPL-3.0). See LICENSE if present, otherwise
+https://www.gnu.org/licenses/agpl-3.0.txt
+
+1. OpenFrontIO (the game)
+   - Copyright: the OpenFrontIO authors (openfrontio/OpenFrontIO)
+   - License: AGPL-3.0; assets CC BY-SA 4.0
+   - https://github.com/openfrontio/OpenFrontIO
+   - This project does not vendor the engine. scripts/setup-engine.sh
+     clones it at the pinned tag v0.38.2 into tools/game/ (gitignored).
+
+2. openfront-bot (the reference bot)
+   - Copyright: Deeznull2 / openfront-bot contributors
+   - License: AGPL-3.0
+   - https://github.com/Deeznull2/openfront-bot
+   - Adapted patterns (with inline credit): setup.sh, autoplay patch,
+     BotGame/Eval/Tune/stats/StandIn harness, proxy_fit.py, BotParams
+     names/ranges, userscript/shadow-engine concepts, online-FFA mix.
+   - This project is a clean-room re-implementation of those patterns;
+     it does not copy the reference bot's BotExecution.ts.
+
+3. OpenFront wiki / guides (research sources)
+   - https://openfront.miraheze.org/wiki/OpenFront.io (CC BY-SA)
+   - https://openfront.fyi/guides/how-to-win-openfront/
+   - Formulas and strategy summaries in docs/ are paraphrased from
+     these sources with links; see docs/research/.
+
+4. WarFront.io (original game this is a fork/rewrite of)
+   - https://github.com/WarFrontIO — credited by OpenFrontIO itself.

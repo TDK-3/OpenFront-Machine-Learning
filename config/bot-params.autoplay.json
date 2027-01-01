@@ -1,0 +1,21 @@
+{
+  "_comment": "Autoplay params (src/bot/params.ts AUTOPLAY_PARAMS): the bot playing a solo human slot.",
+  "trigger": 0.55, "reserve": 0.35, "expand": 0.15, "rate": 40,
+  "spawnDelay": 20, "spawnSamples": 300, "wDist": 1, "wLand": 1, "wTribe": 0.5, "wWater": 0.5, "distCap": 120,
+  "defK": 0.75, "defMin": 0.15, "defCap": 0.6, "defSum": 0, "openCap": 0,
+  "counter": 1, "cExtra": 0.5, "counterMax": 0.6, "cFloor": 0, "cPart": 0.75,
+  "econ": 1, "factRatio": 0, "portRatio": 0, "earlyCity": 3, "earlyCityMin": 5,
+  "cityPlace": 1, "cityDepth": 30, "cityDeepW": 1, "cityShoreW": 0.5, "cityRailW": 1, "citySamples": 25,
+  "ally": 1, "allyRange": 250, "betray": 0, "allyHumans": 0, "allySelect": 0, "allyStrong": 0.8,
+  "betrayOk": 0, "betrayMin": 5, "lapseStrike": 0,
+  "boatPick": 1, "snipe": 1, "snipeK": 1, "snipeMax": 0.3, "snipeRange": 400, "snipeEvery": 100,
+  "snipeHome": 0.5, "snipeWeak": 1, "pirate": 1, "pirateMax": 3, "pirateRange": 300, "pirateMin": 3,
+  "pirateKeep": 0.5, "pirateEvery": 100, "boatStrike": 1, "boatChain": 1, "sailMax": 0,
+  "mirvSave": 1, "mirvRich": 1, "mirvBank": 1, "earlySilo": 8, "counterNuke": 1, "nukeRisk": 0, "samSave": 0,
+  "dump": 1, "dumpAt": 0.9, "dumpKeep": 0.5, "dumpRel": 2,
+  "grab": 1, "grabUntil": 10, "grabRel": 0.8, "grabK": 1, "grabDist": 40,
+  "defPost": 1, "defPostK": 1, "richTarget": 1, "richW": 1,
+  "doomAware": 1, "holdWin": 0, "holdGap": 5, "capBot": 0.5, "capPush": 0.5,
+  "medBreak": 1, "medR": 0.3, "navyFreeze": 1, "navyFreezeK": 0,
+  "teamSpawn": 0, "teamLead": 10, "teamSlot": 0, "teamAnchor": "", "teamHot": 0, "teamIds": "", "focus": 0
+}

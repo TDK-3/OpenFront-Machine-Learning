@@ -1,0 +1,449 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * MockEngine — a deterministic, dependency-free stand-in for the real
+ * OpenFront engine, for CI, smoke tests and fast iteration.
+ *
+ * It implements the *shape* of the real game (tile grid, troop growth
+ * formula, max-pop formula, border combat, win at >80% land) with
+ * simplified resolution, so the full training loop (BotGame -> Eval ->
+ * Tune -> paired stats) runs end-to-end with zero engine checkout.
+ *
+ * IT IS NOT THE REAL ENGINE. Win rates here do not transfer to
+ * openfront.io. Real training requires scripts/setup-engine.mjs
+ * (OpenFrontIO v0.38.2 + BotExecution + autoplay patch). See
+ * docs/04-training-local.md § Mock vs real engine.
+ *
+ * Formulas (from the OpenFront wiki, docs/research/combat.md):
+ *   maxPop = 2*(tiles^0.6*1000 + 50000) + cityLevels*25000
+ *   growth/tick = (10 + pop^0.734) * (1 - pop/maxPop)   (scaled /10 per tick)
+ *   defender loses shield/10 per tile; attacker losses scale with terrain.
+ */
+import fs from "node:fs";
+import { BotPolicy } from "../bot/policy.js";
+import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, type BotParams } from "../bot/params.js";
+import type { Action, GameView, PlayerView } from "../bot/types.js";
+
+export function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+export function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface MockPlayer {
+  id: string; name: string; type: "human" | "nation" | "tribes";
+  tiles: number; troops: number; gold: number;
+  cities: number; ports: number; factories: number; silos: number; sams: number; warships: number; defensePosts: number;
+  alive: boolean; isAlly: boolean; isTraitor: boolean; isAFK: boolean;
+  borderTiles: number; distance: number; incomingTroops: number; outgoingTroops: number;
+  structuresNearBorder: number; coastalStructures: number; tradeShips: number;
+  idleSeconds: number; allianceSecondsLeft: number; underAttackByOthers: boolean;
+  boatReachable: boolean; boatTravelSeconds: number; effectiveTroops: number;
+  maxTroops: number; cityLevels: number;
+  attackTarget: string | null; attackTroops: number;
+  spawnTile: number;
+}
+
+export interface MockResult {
+  seed: string; outcome: "win" | "dead" | "timeout" | "lost" | "snap" | "error";
+  finalShare: number; maxShare: number; finalRank: number; minutes: number;
+  deathMin: number | null; hopelessAt: number | null;
+  checkpoints: Record<string, { share: number; rank: number; L: number }>;
+  lobby: { players: number; map: string; difficulty: string };
+  nations: number;
+  params: BotParams;
+}
+
+const W = 90, H = 90, TICKS_PER_SEC = 10;
+/** Mock lobbies are capped: roulette draws up to 500 players, but the mock
+ *  grid/sim is only meaningful (and fast) up to ~100. Real-engine runs
+ *  use the full lobby size. */
+export const MAX_MOCK_PLAYERS = 100;
+
+export class MockEngine {
+  private rng: () => number;
+  private land: boolean[] = [];
+  private owner: Int32Array;
+  private players: MockPlayer[] = [];
+  private bot: MockPlayer;
+  private policy: BotPolicy;
+  private tickCount = 0;
+  private maxShare = 0;
+  private deathMin: number | null = null;
+  private hopelessAt: number | null = null;
+  private checkpoints: Record<string, { share: number; rank: number; L: number }> = {};
+  private totalLand = 0;
+  /** Spawn candidates, generated once in the constructor. Generating them
+   *  per view() call consumed RNG state, so param sets with different
+   *  decision rates saw different games — breaking paired comparison. */
+  private candidates: { tile: number; distanceToRival: number; landDensity: number; tribesNearby: number; waterScore: number; isFreeLand: boolean }[] = [];
+
+  constructor(
+    private seed: string,
+    private params: BotParams,
+    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean } = {},
+  ) {
+    this.rng = mulberry32(hashSeed(seed));
+    this.owner = new Int32Array(W * H).fill(-1);
+    this.genMap();
+    this.policy = new BotPolicy(params);
+    const requested = opts.players ?? 12;
+    const n = Math.max(2, Math.min(MAX_MOCK_PLAYERS, requested));
+    if (requested > MAX_MOCK_PLAYERS) {
+      console.error(`[mock] players ${requested} clamped to ${MAX_MOCK_PLAYERS} (mock cap; use the real engine for full lobbies)`);
+    }
+    // Player 0 = our bot (human slot), rest = nations/tribes.
+    for (let i = 0; i < n; i++) {
+      const isBot = i === 0;
+      const p: MockPlayer = {
+        id: `p${i}`, name: isBot ? "us" : `nation${i}`, type: isBot ? "human" : "nation",
+        tiles: 0, troops: 0, gold: 1000, cities: 0, ports: 0, factories: 0, silos: 0, sams: 0, warships: 0, defensePosts: 0,
+        alive: true, isAlly: false, isTraitor: false, isAFK: false,
+        borderTiles: 0, distance: 999, incomingTroops: 0, outgoingTroops: 0,
+        structuresNearBorder: 0, coastalStructures: 0, tradeShips: 0,
+        idleSeconds: 0, allianceSecondsLeft: 0, underAttackByOthers: false,
+        boatReachable: false, boatTravelSeconds: 0, effectiveTroops: 0,
+        maxTroops: 0, cityLevels: 0, attackTarget: null, attackTroops: 0, spawnTile: -1,
+      };
+      this.players.push(p);
+    }
+    this.bot = this.players[0];
+    this.spawnAll();
+    this.candidates = this.genSpawnCandidates();
+  }
+
+  private genMap() {
+    // Land = union of random blobs (deterministic by seed). Only each
+    // blob's bounding box is scanned (was the full 90x90 grid per blob).
+    this.land = new Array<boolean>(W * H).fill(false);
+    const blobs = 14;
+    for (let b = 0; b < blobs; b++) {
+      const cx = this.rng() * W, cy = this.rng() * H, r = 12 + this.rng() * 22;
+      const x0 = Math.max(0, Math.floor(cx - r - 3)), x1 = Math.min(W - 1, Math.ceil(cx + r + 3));
+      const y0 = Math.max(0, Math.floor(cy - r - 3)), y1 = Math.min(H - 1, Math.ceil(cy + r + 3));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const d = Math.hypot(x - cx, y - cy) + (this.rng() - 0.5) * 6;
+        if (d < r) this.land[y * W + x] = true;
+      }
+    }
+    this.totalLand = this.land.reduce((n, v) => n + (v ? 1 : 0), 0);
+  }
+
+  /**
+   * Nature randomness keyed by (seed, tick, subject) — NOT the shared sim
+   * RNG. Consuming the shared RNG inside per-tick resolution made the game
+   * depend on how often the bot happened to act (params.rate), which
+   * breaks paired comparison across param sets on shared seeds.
+   */
+  private nature(key: string): number {
+    return mulberry32(hashSeed(`${this.seed}|${key}`))();
+  }
+
+  private idx(x: number, y: number) { return y * W + x; }
+
+  private spawnAll() {
+    const taken: number[] = [];
+    for (const p of this.players) {
+      // Pick a land tile far from previous spawns (bot uses policy scoring below).
+      let best = -1, bestScore = -1;
+      for (let tries = 0; tries < 200; tries++) {
+        const x = Math.floor(this.rng() * W), y = Math.floor(this.rng() * H);
+        const i = this.idx(x, y);
+        if (!this.land[i] || this.owner[i] >= 0) continue;
+        let minDist = 999;
+        for (const t of taken) {
+          const d = Math.hypot((t % W) - x, Math.floor(t / W) - y);
+          if (d < minDist) minDist = d;
+        }
+        const score = minDist + this.rng() * 10;
+        if (score > bestScore) { bestScore = score; best = i; }
+      }
+      if (best < 0) continue;
+      p.spawnTile = best;
+      taken.push(best);
+      this.claim(p, best, 25);
+      p.troops = 5000; p.maxTroops = this.maxPop(p);
+      p.gold = 5000;
+    }
+  }
+
+  private claim(p: MockPlayer, center: number, radius: number) {
+    const cx = center % W, cy = Math.floor(center / W);
+    const pi = this.players.indexOf(p);
+    for (let y = Math.max(0, cy - radius); y <= Math.min(H - 1, cy + radius); y++) {
+      for (let x = Math.max(0, cx - radius); x <= Math.min(W - 1, cx + radius); x++) {
+        const i = this.idx(x, y);
+        if (this.land[i] && this.owner[i] < 0 && Math.hypot(x - cx, y - cy) <= radius) {
+          this.owner[i] = pi; p.tiles++;
+        }
+      }
+    }
+  }
+
+  private maxPop(p: MockPlayer): number {
+    return 2 * (Math.pow(Math.max(1, p.tiles), 0.6) * 1000 + 50000) + p.cityLevels * 25000;
+  }
+
+  private share(p: MockPlayer) { return p.tiles / Math.max(1, this.totalLand); }
+
+  private rank(p: MockPlayer): number {
+    return this.players.filter((x) => x.alive && x.tiles > p.tiles).length;
+  }
+
+  private leaderShare(): number {
+    return Math.max(0, ...this.players.filter((x) => x !== this.bot && x.alive).map((x) => this.share(x)));
+  }
+
+  /** Build the GameView the policy sees (mirrors BotExecution.buildGameView). */
+  view(): GameView {
+    const me = this.bot;
+    const players: PlayerView[] = this.players.filter((p) => p !== me).map((p) => ({
+      id: p.id, name: p.name, type: p.type, alive: p.alive, tiles: p.tiles, troops: p.troops,
+      maxTroops: p.maxTroops, gold: p.gold, share: this.share(p), isAlly: p.isAlly,
+      isTraitor: p.isTraitor, isAFK: p.isAFK, borderTiles: p.borderTiles, distance: p.distance,
+      incomingTroops: p.incomingTroops, outgoingTroops: p.outgoingTroops, incomingBoatTroops: 0,
+      structuresNearBorder: p.structuresNearBorder, coastalStructures: p.coastalStructures,
+      silos: p.silos, sams: p.sams, warships: p.warships, tradeShips: p.tradeShips,
+      idleSeconds: p.idleSeconds, allianceSecondsLeft: p.allianceSecondsLeft,
+      underAttackByOthers: p.underAttackByOthers, boatReachable: p.boatReachable,
+      boatTravelSeconds: p.boatTravelSeconds, effectiveTroops: p.effectiveTroops || p.troops,
+    }));
+    let leader: MockPlayer | undefined;
+    for (const p of this.players) {
+      if (p !== me && p.alive && (!leader || p.tiles > leader.tiles)) leader = p;
+    }
+    // Spawn candidates (only before we have tiles beyond the initial blob).
+    const spawnCandidates = me.tiles <= 30 ? this.candidates : [];
+    return {
+      tick: this.tickCount, minute: this.tickCount / (TICKS_PER_SEC * 60),
+      second: (this.tickCount % (TICKS_PER_SEC * 60)) / TICKS_PER_SEC,
+      mapName: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible",
+      playerCount: this.players.length, totalLandTiles: this.totalLand, winShare: 0.8,
+      me: {
+        id: me.id, tiles: me.tiles, troops: me.troops, maxTroops: me.maxTroops, gold: me.gold,
+        share: this.share(me), cities: me.cities, ports: me.ports, factories: me.factories,
+        silos: me.silos, sams: me.sams, warships: me.warships, defensePosts: me.defensePosts,
+        cityLevels: me.cityLevels, troopsOut: me.attackTroops, troopsHome: me.troops - me.attackTroops,
+      },
+      players, freeLandBorderTiles: me.tiles > 0 ? 10 : 0,
+      leader: leader ? { id: leader.id, share: this.share(leader), tiles: leader.tiles } : null,
+      incomingNukes: [], spawnCandidates, doomsdaySeconds: Infinity,
+      goldIncomePerSecond: 100 + me.tiles * 0.5 + me.ports * 50,
+      costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
+      allianceCap: { used: this.players.filter((p) => p.isAlly).length, max: 5 },
+    };
+  }
+
+  private genSpawnCandidates() {
+    const out: typeof this.candidates = [];
+    for (let k = 0; k < 50; k++) {
+      const x = Math.floor(this.rng() * W), y = Math.floor(this.rng() * H);
+      const i = this.idx(x, y);
+      if (!this.land[i]) continue;
+      out.push({ tile: i, distanceToRival: 50 + this.rng() * 100, landDensity: 0.5 + this.rng() * 0.5, tribesNearby: Math.floor(this.rng() * 10), waterScore: this.rng() * 0.5, isFreeLand: true });
+    }
+    return out;
+  }
+
+  private applyActions(actions: Action[]) {
+    for (const a of actions) {
+      if (a.type === "attack") {
+        const t = this.players.find((p) => p.id === a.targetId);
+        if (t && t.alive && !t.isAlly) {
+          this.bot.attackTarget = t.id;
+          this.bot.attackTroops = Math.min(a.troops, this.bot.troops);
+          t.incomingTroops = this.bot.attackTroops;
+          this.bot.outgoingTroops = this.bot.attackTroops;
+        }
+      } else if (a.type === "build") {
+        // Same costs the policy sees in view().costs (was: flat 250k fallback
+        // that overcharged defense posts 10x and made upgradeCity a no-op).
+        const COSTS: Record<string, number> = {
+          city: 100_000, port: 50_000, factory: 75_000, silo: 250_000,
+          sam: 500_000, warship: 1_000_000, defensePost: 25_000, upgradeCity: 150_000,
+        };
+        const cost = COSTS[a.unit] ?? 250_000;
+        if (this.bot.gold >= cost) {
+          this.bot.gold -= cost;
+          if (a.unit === "city") { this.bot.cities++; this.bot.cityLevels++; }
+          else if (a.unit === "upgradeCity") this.bot.cityLevels++;
+          else if (a.unit === "port") this.bot.ports++;
+          else if (a.unit === "factory") this.bot.factories++;
+          else if (a.unit === "silo") this.bot.silos++;
+          else if (a.unit === "sam") this.bot.sams++;
+          else if (a.unit === "warship") this.bot.warships++;
+          else if (a.unit === "defensePost") this.bot.defensePosts++;
+        }
+      } else if (a.type === "allyRequest" || a.type === "allyAccept") {
+        const t = this.players.find((p) => p.id === a.targetId);
+        if (t && this.nature(`ally:${this.tickCount}:${t.id}`) < 0.7) t.isAlly = true;
+      } else if (a.type === "nuke") {
+        const t = this.players.find((p) => p.id === a.targetId);
+        if (t && this.bot.gold >= 200_000) {
+          this.bot.gold -= 200_000;
+          const lost = Math.min(t.tiles, 50 + Math.floor(this.nature(`nuke:${this.tickCount}:${t.id}`) * 100));
+          t.tiles = Math.max(0, t.tiles - lost);
+          t.troops = Math.max(0, t.troops * 0.7);
+        }
+      } else if (a.type === "boat") {
+        // Boats expand: small tile gain if we have troops to spare.
+        if (this.bot.troops > 1000) { this.bot.tiles += 2; this.bot.troops -= Math.min(100, this.bot.troops * 0.05); }
+      }
+    }
+  }
+
+  private spawnDist(a: MockPlayer, b: MockPlayer): number {
+    if (a.spawnTile < 0 || b.spawnTile < 0) return 999;
+    return Math.hypot((a.spawnTile % W) - (b.spawnTile % W), Math.floor(a.spawnTile / W) - Math.floor(b.spawnTile / W));
+  }
+
+  private stepBotAI(p: MockPlayer) {
+    // Simplified Nation AI: expand, then attack weakest *bordering* player
+    // if strong enough. Called once per 40 ticks per bot (Impossible
+    // nations attack every 30-50 ticks) — see run(), which only invokes
+    // this on the bot's scheduled tick instead of every tick.
+    if (!p.alive) return;
+    p.maxTroops = this.maxPop(p);
+    // Expand into neutral land (hash-keyed nature roll, see nature()).
+    p.tiles += 1 + Math.floor(this.nature(`expand:${this.tickCount}:${p.id}`) * 3);
+    // Attack weakest bordering player if we outnumber them 1.5x.
+    const others = this.players
+      .filter((x) => x !== p && x.alive && !x.isAlly && this.spawnDist(p, x) < 35)
+      .sort((a, b) => a.troops - b.troops);
+    const weakest = others[0];
+    if (weakest && p.troops > weakest.troops * 1.5) {
+      const dmg = p.troops * 0.05;
+      weakest.troops = Math.max(0, weakest.troops - dmg);
+      p.troops = Math.max(0, p.troops - dmg * 0.5);
+      if (weakest.troops <= 0 && weakest.tiles > 0) {
+        const steal = Math.min(weakest.tiles, 5 + Math.floor(this.nature(`steal:${this.tickCount}:${p.id}`) * 10));
+        weakest.tiles -= steal; p.tiles += steal;
+        if (weakest.tiles <= 0) weakest.alive = false;
+      }
+    }
+  }
+
+  private resolveBotAttack() {
+    const me = this.bot;
+    if (!me.attackTarget || me.attackTroops <= 0) return;
+    const t = this.players.find((p) => p.id === me.attackTarget);
+    if (!t || !t.alive) { me.attackTarget = null; me.attackTroops = 0; return; }
+    // Defender loses troops/10 per tick of the attack; attacker loses proportionally.
+    const defLoss = me.attackTroops * 0.02;
+    t.troops = Math.max(0, t.troops - defLoss);
+    me.troops = Math.max(0, me.troops - defLoss * 0.8);
+    me.attackTroops = Math.max(0, me.attackTroops - defLoss * 0.8);
+    // Tiles transfer while the attack has troops.
+    if (this.nature(`transfer:${this.tickCount}`) < 0.3 && t.tiles > 0) { t.tiles -= 1; me.tiles += 1; }
+    if (t.tiles <= 0 || t.troops <= 0) {
+      t.alive = false; t.tiles = 0;
+      me.attackTarget = null; me.attackTroops = 0;
+      t.incomingTroops = 0;
+    }
+  }
+
+  private updateBorders() {
+    // Border = spawn distance < 35 tiles (territories grow into each other).
+    // boatReachable/travel are derived from the player id hash, NOT the RNG:
+    // consuming RNG here made the game depend on how often the bot decides
+    // (params.rate), breaking paired comparison across param sets.
+    for (const p of this.players) {
+      const d = this.spawnDist(p, this.bot);
+      p.borderTiles = p.alive && p !== this.bot && this.bot.alive && d < 35 ? 5 : 0;
+      p.distance = p.borderTiles > 0 ? 0 : Math.round(d);
+      p.effectiveTroops = p.troops;
+      p.underAttackByOthers = p.incomingTroops > 0;
+      const h = hashSeed(p.id + this.seed) % 100;
+      p.boatReachable = h < 30;
+      p.boatTravelSeconds = 10 + (h % 30);
+    }
+    this.bot.incomingTroops = 0;
+  }
+
+  run(maxMin: number, opts: { hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string } = {}): MockResult {
+    const maxTicks = Math.floor(maxMin * 60 * TICKS_PER_SEC);
+    const rate = Math.max(1, this.params.rate);
+    let outcome: MockResult["outcome"] = "timeout";
+    for (let t = 0; t < maxTicks; t++) {
+      this.tickCount = t;
+      const minute = t / (TICKS_PER_SEC * 60);
+      // Troop growth + gold, once per second (every 10 ticks) instead of
+      // every tick — 10x cheaper for large lobbies, same dynamics.
+      if (t % 10 === 0) {
+        for (const p of this.players) {
+          if (!p.alive) continue;
+          p.maxTroops = this.maxPop(p);
+          const toAdd = (10 + Math.pow(Math.max(1, p.troops), 0.734)) * (1 - p.troops / Math.max(1, p.maxTroops));
+          p.troops = Math.max(0, p.troops + Math.max(0, toAdd));
+          p.gold += 100 + p.tiles * 2 + p.ports * 50 + p.factories * 30;
+          if (p.tiles <= 0) { p.alive = false; if (p === this.bot) this.deathMin = minute; }
+        }
+      }
+      if (!this.bot.alive) { outcome = "dead"; break; }
+      // Bot decision every `rate` ticks.
+      if (t % rate === 0) {
+        this.updateBorders();
+        const actions = this.policy.decide(this.view());
+        this.applyActions(actions);
+        // Neutral expansion: spare troops slowly claim free land (the
+        // `expand` reserve in the policy gates how much is spare).
+        if (this.bot.alive && this.bot.troops > 2000) this.bot.tiles += 2;
+      }
+      this.resolveBotAttack();
+      // Nation AI: each bot acts once per 40 ticks, staggered so only
+      // ~1/40 of bots act per round (round = t/40 mod 40).
+      if (t % 40 === 0) {
+        const round = (t / 40) % 40;
+        for (let i = 1; i < this.players.length; i++) {
+          if (i % 40 === round) this.stepBotAI(this.players[i]);
+        }
+      }
+      // Checkpoints.
+      for (const cp of [5, 10, 15, 20, 30]) {
+        if (Math.abs(minute - cp) < 1 / (TICKS_PER_SEC * 60) && !this.checkpoints[`${cp}m`]) {
+          this.checkpoints[`${cp}m`] = { share: this.share(this.bot), rank: this.rank(this.bot), L: this.leaderShare() };
+        }
+      }
+      this.maxShare = Math.max(this.maxShare, this.share(this.bot));
+      // Hopeless cut.
+      if (opts.hopeless && opts.earlyMin && minute >= opts.earlyMin && this.hopelessAt === null) {
+        if (this.share(this.bot) < (opts.earlyShare ?? 0.01)) {
+          this.hopelessAt = minute;
+          outcome = "lost"; break;
+        }
+      }
+      // Win: strictly greater than 80%.
+      if (this.share(this.bot) > 0.8) { outcome = "win"; break; }
+      // Snapshot.
+      if (opts.snapAt && minute >= opts.snapAt) { outcome = "snap"; break; }
+    }
+    // Alive at the cap = "timeout" (matches BotGame docs + Eval counting);
+    // "lost" is reserved for hopeless cuts.
+    if (outcome === "snap" && opts.snapOut) {
+      fs.writeFileSync(opts.snapOut, JSON.stringify({ seed: this.seed, tick: this.tickCount, bot: this.bot, players: this.players }));
+    }
+    return {
+      seed: this.seed, outcome, finalShare: this.share(this.bot), maxShare: this.maxShare,
+      finalRank: this.rank(this.bot), minutes: this.tickCount / (TICKS_PER_SEC * 60),
+      deathMin: this.deathMin, hopelessAt: this.hopelessAt, checkpoints: this.checkpoints,
+      lobby: { players: this.players.length, map: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible" },
+      nations: this.players.length - 1, params: this.params,
+    };
+  }
+}
+
+export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string } = {}): MockResult {
+  const engine = new MockEngine(seed, params, opts);
+  return engine.run(maxMin, opts);
+}
+
+export { AUTOPLAY_PARAMS, DEFAULT_PARAMS };

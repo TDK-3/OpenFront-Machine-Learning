@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * BotGame — headless single-game runner (CLI).
+ *
+ *   npx tsx src/harness/BotGame.ts --seed s1 --difficulty Impossible \
+ *     [--params '{"trigger":0.55,...}'] [--maxMin 40] [--map World] \
+ *     [--players 30] [--fast] [--roulette] [--bot us] [--autoplay] \
+ *     [--hopeless --earlyMin 10 --earlyShare 0.01] \
+ *     [--snapAt 20 --snapOut game.snap] [--fromSnap game.snap]
+ *
+ * Prints ONE JSON line (the result) on stdout — Eval.mjs / Tune.mjs parse
+ * the last line starting with "{". All diagnostics go to stderr.
+ *
+ * Modes:
+ *  - default: local game vs bots on the mock engine. Delegates to a
+ *    real-engine runner only if one is installed + marker-flagged
+ *    (tools/game/tests/bot/OFML_REAL_RUNNER; see docs/09-roadmap.md).
+ *  - --roulette: online-FFA lobby mode: (map, players, compact) drawn from
+ *    the online 30+ FFA mix by seed (config/training.online-ffa.json).
+ *    --bot us: our bot plays the human slot; everyone else is a StandIn
+ *    (Impossible Nation AI through a human view). See StandIn.ts.
+ *  - --autoplay: the bot plays the human slot in a solo game.
+ *  - --hopeless: stop hopeless games early (they count as losses; audit
+ *    runs keep every K-th seed uncut — see Eval.mjs --audit).
+ *  - --snapAt/--fromSnap: branching — play to minute M, snapshot, resume
+ *    with different params (removes early-game noise from late tests).
+ *
+ * Flag names mirror the reference harness (Deeznull2/openfront-bot,
+ * bot/harness/BotGame.ts) so Eval/Tune invocations are interchangeable.
+ */
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
+import { runMockGame } from "./mockEngine.js";
+
+const arg = (name: string, def = ""): string => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : def;
+};
+const has = (name: string) => process.argv.includes(`--${name}`);
+
+const seed = arg("seed", "s1");
+const difficulty = arg("difficulty", "Impossible");
+const maxMin = Number(arg("maxMin", "40"));
+if (!Number.isFinite(maxMin) || maxMin <= 0 || maxMin > 1000) {
+  console.error(`[BotGame] --maxMin must be in (0, 1000], got ${arg("maxMin", "40")}`);
+  process.exit(2);
+}
+const map = arg("map", "World");
+const playersRaw = arg("players");
+const players = playersRaw ? Number(playersRaw) : undefined;
+if (players !== undefined && (!Number.isInteger(players) || players < 2 || players > 1000)) {
+  console.error(`[BotGame] --players must be an integer in [2, 1000], got ${playersRaw}`);
+  process.exit(2);
+}
+const paramsJson = arg("params", "");
+const roulette = has("roulette");
+const autoplay = has("autoplay");
+const botUs = arg("bot", "") === "us";
+const hopeless = has("hopeless");
+const earlyMin = Number(arg("earlyMin", "0"));
+const earlyShare = Number(arg("earlyShare", "0.01"));
+if (!Number.isFinite(earlyMin) || earlyMin < 0) {
+  console.error(`[BotGame] --earlyMin must be a finite number >= 0, got ${arg("earlyMin", "0")}`);
+  process.exit(2);
+}
+if (!Number.isFinite(earlyShare) || earlyShare < 0 || earlyShare > 1) {
+  console.error(`[BotGame] --earlyShare must be in [0,1], got ${arg("earlyShare", "0.01")}`);
+  process.exit(2);
+}
+const snapAt = Number(arg("snapAt", "0"));
+if (!Number.isFinite(snapAt) || snapAt < 0 || snapAt >= maxMin) {
+  console.error(`[BotGame] --snapAt must be in [0, maxMin), got ${arg("snapAt", "0")}`);
+  process.exit(2);
+}
+const snapOut = arg("snapOut", "");
+const fromSnap = arg("fromSnap", "");
+
+// Roulette: draw (map, players) from the online FFA mix by seed.
+function rouletteLobby(seedStr: string): { map: string; players: number } {
+  let h = 0;
+  for (const ch of seedStr) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  const maps = ["World", "Europe", "Asia", "Africa", "North America", "South America", "Oceania", "Middle East"];
+  const counts = [30, 50, 100, 200, 500];
+  return { map: maps[h % maps.length], players: counts[Math.floor(h / maps.length) % counts.length] };
+}
+
+let lobbyMap = map;
+let lobbyPlayers = players;
+if (roulette) {
+  const r = rouletteLobby(seed);
+  lobbyMap = r.map;
+  lobbyPlayers = r.players;
+}
+
+let params: BotParams = { ...DEFAULT_PARAMS };
+if (autoplay || botUs) params = { ...AUTOPLAY_PARAMS };
+if (paramsJson) {
+  try {
+    params = mergeParams({ ...params, ...JSON.parse(paramsJson) });
+  } catch (e) {
+    console.error(`[BotGame] invalid --params: ${(e as Error).message}`);
+    process.exit(2);
+  }
+}
+
+if (fromSnap && !fs.existsSync(fromSnap)) {
+  console.error(`[BotGame] snapshot not found: ${fromSnap}`);
+  process.exit(2);
+}
+if ((snapAt > 0 || fromSnap) && !has("fast")) {
+  console.error("[BotGame] --snapAt/--fromSnap need --fast (headless stepping)");
+  process.exit(2);
+}
+
+// Real-engine delegation: setup-engine.mjs copies THIS (mock) BotGame into
+// tools/game/tests/bot/, so mere existence of that file must NOT trigger
+// delegation (it would recurse into a mock copy with missing imports).
+// Delegation only fires when a genuine real-engine runner is installed,
+// marked by the OFML_REAL_RUNNER marker file next to it (see
+// docs/09-roadmap.md — porting a real runner is future work; the adapter
+// BotExecution.ts is the piece meant to run in the real engine).
+// Set OFML_USE_MOCK=1 to force the mock engine.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const realEngine = path.resolve(here, "../../tools/game/tests/bot/BotGame.ts");
+const realMarker = path.resolve(here, "../../tools/game/tests/bot/OFML_REAL_RUNNER");
+if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_USE_MOCK !== "1") {
+  const fwd = [
+    "--seed", seed, "--difficulty", difficulty, "--maxMin", String(maxMin),
+    "--params", paramsJson || "{}", "--fast",
+    ...(roulette ? ["--roulette"] : []),
+    ...(botUs ? ["--bot", "us"] : []),
+    ...(autoplay ? ["--autoplay"] : []),
+    ...(hopeless ? ["--hopeless"] : []),
+    ...(earlyMin ? ["--earlyMin", String(earlyMin)] : []),
+    ...(earlyShare !== 0.01 ? ["--earlyShare", String(earlyShare)] : []),
+    ...(snapAt > 0 ? ["--snapAt", String(snapAt)] : []),
+    ...(snapOut ? ["--snapOut", snapOut] : []),
+    ...(fromSnap ? ["--fromSnap", fromSnap] : []),
+  ];
+  const r = spawnSync(process.execPath, ["--import", "tsx", realEngine, ...fwd], {
+    // windowsHide: no-op on POSIX, stops console flashes on Windows (docs/11-platforms.md)
+    stdio: "inherit", cwd: path.resolve(here, "../../tools/game"), windowsHide: true,
+  });
+  process.exit(r.status ?? 1);
+}
+
+if (fromSnap) {
+  // The mock engine cannot resume a snapshot; it replays from tick 0 with
+  // the given params. Branching semantics require the real engine runner.
+  console.error("[BotGame] WARNING: mock engine ignores --fromSnap (replays from scratch); branching needs the real engine");
+}
+
+const result = runMockGame(seed, params, maxMin, {
+  difficulty, map: lobbyMap, players: lobbyPlayers,
+  hopeless, earlyMin, earlyShare,
+  snapAt: snapAt > 0 ? snapAt : undefined, snapOut: snapOut || undefined,
+});
+
+// Single JSON line on stdout (Eval/Tune parse the last "{" line).
+console.log(JSON.stringify(result));

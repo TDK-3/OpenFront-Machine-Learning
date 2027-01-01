@@ -1,0 +1,9 @@
+{
+  "_comment": "Online-FFA training vs players (stand-in simulation). See docs/05-training-online.md. The roulette mix below mirrors the reference bot's results/online-ffa-mix (v0.35 playlist): real public-FFA (map, players, compact) cells drawn by seed.",
+  "mode": "roulette",
+  "bot": "us",
+  "difficulty": "Medium",
+  "maxMin": 75,
+  "eval": { "seeds": 64, "jobs": 16, "metric": "fit", "extra": "--roulette --bot us --autoplay --hopeless" },
+  "tune": { "gens": 10, "pop": 12, "seeds": 4, "jobs": 14, "extra": "--roulette --bot us --autoplay" }
+}
