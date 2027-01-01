@@ -22,6 +22,27 @@ import { writeLiveStatus } from "./live.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOTGAME = path.join(HERE, "BotGame.ts");
+// Efficiency: when the real-engine runner is installed, spawn it
+// DIRECTLY instead of via the BotGame.ts wrapper (saves ~0.45s/game of
+// node+tsx startup; the wrapper's only real-engine jobs — roulette
+// resolution, param merging — are done identically by the runner
+// itself via the shared harness/roulette.ts). Mock fallback unchanged.
+const REAL_RUNNER = path.resolve(HERE, "../../tools/game/tests/bot/BotGame.ts");
+const REAL_MARKER = path.resolve(HERE, "../../tools/game/tests/bot/OFML_REAL_RUNNER");
+const GAME_SCRIPT = fs.existsSync(REAL_RUNNER) && fs.existsSync(REAL_MARKER) && process.env.OFML_USE_MOCK !== "1" ? REAL_RUNNER : BOTGAME;
+// Direct-runner spawn context: cwd must be the engine root (tsx resolves
+// the engine tsconfig paths from there), and a relative --recordViews in
+// EXTRA must be absolutized against the repo root (the wrapper used to
+// do this). No-ops on the mock/wrapper path.
+const GAME_CWD = GAME_SCRIPT === REAL_RUNNER ? path.resolve(HERE, "../../tools/game") : undefined;
+function gameExtra(extra) {
+  if (!GAME_CWD) return extra;
+  return extra.map((tok, i) => (tok === "--recordViews" && extra[i + 1] ? path.resolve(extra[i + 1]) : tok));
+}
+function gameSpawnOptions(stdio) {
+  return childSpawnOptions({ stdio, ...(GAME_CWD ? { cwd: GAME_CWD } : {}) });
+}
+
 
 const arg = (n, d) => {
   const i = process.argv.indexOf(`--${n}`);
@@ -160,10 +181,10 @@ function play(p, seed) {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
-      ["--import", "tsx", BOTGAME, "--seed", seed, "--difficulty", DIFF,
+      ["--import", "tsx", GAME_SCRIPT, "--seed", seed, "--difficulty", DIFF,
         "--maxMin", String(MAXMIN), "--params", JSON.stringify({ ...p, ...FIXED }), "--fast",
-        "--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01"), ...EXTRA, ...EVENT_ARGS],
-      childSpawnOptions({ stdio: ["ignore", "pipe", "pipe"] }),
+        "--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01"), ...gameExtra(EXTRA), ...EVENT_ARGS],
+      gameSpawnOptions(["ignore", "pipe", "pipe"]),
     );
     let out = "", settled = false;
     const timer = GAME_TIMEOUT_MS > 0 ? setTimeout(() => killChild(child), GAME_TIMEOUT_MS) : null;
@@ -222,7 +243,10 @@ function gameScore(r) {
   return 2 * r.finalShare + r.maxShare + s10 - dead;
 }
 
-const seedsFor = (gen) => Array.from({ length: SEEDS }, (_, i) => `t${gen}_${i}`);
+// Salted with the run NAME: different tune runs (different --name) draw
+// different seeds -> different roulette maps per generation, so a tune
+// cannot quietly overfit one fixed map set across repeated runs.
+const seedsFor = (gen) => Array.from({ length: SEEDS }, (_, i) => `${NAME}-t${gen}_${i}`);
 
 let pop = [round(BASE)];
 while (pop.length < POP) pop.push(pop.length < POP / 2 ? mutate(BASE, 0.15) : randomParams());

@@ -140,10 +140,19 @@ try {
   }
   report.shots.userscript = await shot(page, "02-userscript");
 
-  // 3) Single-player modal (page.ts SEL.singlePlayerButton equivalents,
-  //    explored by visible text so failures still teach us the DOM).
-  await clickText(page, /single\s*player/i, "open single-player");
-  await page.waitForTimeout(2000);
+  // 3) Single-player modal. Probe v1 evidence: home has an exact-text
+  //    "SOLO" button (big green, above CREATE LOBBY); there is no
+  //    "Single Player" label, and top-nav PLAY opens the lobby browser.
+  try {
+    const solo = page.locator('button:text-is("SOLO")');
+    if (await solo.count()) {
+      await solo.first().click();
+      step("open single-player (SOLO)", true, "button:text-is(SOLO)");
+    } else {
+      await clickText(page, /^solo$/i, "open single-player (SOLO text)");
+    }
+  } catch (e) { step("open single-player (SOLO)", false, e.message); }
+  await page.waitForTimeout(2500);
   report.shots.modal = await shot(page, "03-singleplayer-modal");
   await dumpButtons(page, "singleplayer-modal");
 
@@ -157,7 +166,9 @@ try {
   report.shots.toggle = await shot(page, "04-after-toggle");
 
   // 5) Start the game; wait for canvas (page.ts waitForGame equivalent).
-  await clickText(page, /^(start|play)\b/i, "click start/play");
+  //    Modal button label unknown until dumped above — try Start/Play/
+  //    Begin visible in the modal area first, then anywhere.
+  await clickText(page, /^(start( game)?|play|begin)\b/i, "click start/play");
   try {
     await page.waitForSelector("canvas", { timeout: 45_000 });
     step("game canvas present", true, "");

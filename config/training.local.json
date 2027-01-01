@@ -1,9 +1,22 @@
 {
-  "_comment": "Local training vs bots (headless). See docs/04-training-local.md.",
+  "_comment": "Local training vs bots (headless). See docs/04-training-local.md. Map variety: scripts/run-training.mjs local mode passes --roulette (seed-drawn map/players/compact from config/ffa_cells.json); Eval seeds derive from the run tag, so different runs train on different maps (no single-map overfitting). The old fixed 4-map list was removed (it was unused by the runner).",
   "difficulty": "Impossible",
-  "maps": ["World", "Europe", "Asia", "Africa"],
   "maxMin": 45,
-  "eval": { "seeds": 64, "jobs": 14, "metric": "phaseFit", "batch": 16 },
-  "tune": { "gens": 10, "pop": 12, "seeds": 4, "jobs": 14 },
-  "hopeless": { "earlyMin": 10, "earlyShare": 0.01, "audit": 4 }
+  "eval": {
+    "seeds": 64,
+    "jobs": 14,
+    "metric": "phaseFit",
+    "batch": 16
+  },
+  "tune": {
+    "gens": 10,
+    "pop": 12,
+    "seeds": 4,
+    "jobs": 14
+  },
+  "hopeless": {
+    "earlyMin": 10,
+    "earlyShare": 0.01,
+    "audit": 4
+  }
 }

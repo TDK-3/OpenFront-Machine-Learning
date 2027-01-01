@@ -105,8 +105,10 @@ export class BotPolicy {
     // (solo XP pays per minute alive; an early win forfeits it).
     const nearWin = me.share >= view.winShare - p.holdGap / 100;
     const hold = p.holdWin > 0 && view.minute < p.holdWin && nearWin;
+    // Undefined = pickTarget not computed this tick; null = computed, none.
+    let mainTarget: ReturnType<typeof pickTarget> | undefined;
     if (!hold) {
-      const target = pickTarget(view, p);
+      const target = (mainTarget = pickTarget(view, p));
       if (target) {
         const troops = spend(target.troops);
         if (troops > 0) {
@@ -141,7 +143,9 @@ export class BotPolicy {
 
     // Doomsday: grab land with troops the drain would take anyway.
     if (p.doomAware && view.doomsdaySeconds < 60 && me.share < view.winShare) {
-      const target = pickTarget(view, p);
+      // pickTarget is pure: reuse step 7's result when computed (identical
+      // value); compute only under hold, matching prior behavior.
+      const target = mainTarget !== undefined ? mainTarget : pickTarget(view, p);
       if (target && !actions.some((a) => a.type === "attack" && a.targetId === target.target.id)) {
         const troops = spend(me.troops * 0.5);
         if (troops > 0) actions.push({ type: "attack", targetId: target.target.id, ratio: ratioOf(troops), troops });

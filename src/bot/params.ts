@@ -143,16 +143,18 @@ export const DEFAULT_PARAMS: BotParams = {
 /** Autoplay = the params the bot uses when it plays a solo human slot (engine patch). */
 export const AUTOPLAY_PARAMS: BotParams = {
   ...DEFAULT_PARAMS,
-  // Defensive opening adopted 2027-01-01 via paired REAL-engine eval
-  // (24 seeds, Oceania compact Medium, nationFallback on): trigger .85 /
-  // defK 1.1 / defCap .75 / defMin .25 / counterMax .75 / cExtra 1 beat the
-  // previous set with bootstrap CI [0.033, 1.226] > 0 (docs/research/
-  // real-engine-eval.md). Mock-engine results do not substitute for this.
-  trigger: 0.85, reserve: 0.35, expand: 0.15, rate: 40,
-  spawnDelay: 20, spawnSamples: 300, wDist: 1, wLand: 1, wTribe: 0.5, wWater: 0.5, distCap: 120,
-  defK: 1.1, defMin: 0.25, ally: 1, allyRange: 250, betray: 0, econ: 1,
-  defCap: 0.75, counter: 1, cExtra: 1, counterMax: 0.75, cFloor: 0, cPart: 0.75,
-  dump: 1, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2,
+  // Adopted 2027-01-01 (round 2) via paired REAL-engine adoption evals on
+  // Medium roulette (10m cap): surv1 Tune candidate (temp-kit run) beat
+  // the previous defensive set with phaseFit mean +0.394, bootstrap CI
+  // [+0.127, +0.684] > 0, W12/L7/T13 over 32 seeds (deaths 14 vs 25) —
+  // docs/research/real-engine-tune1.md. Supersedes the earlier Oceania
+  // defensive set (CI [0.033, 1.226], real-engine-eval.md), whose tuned
+  // keys are overridden below where the candidate differs.
+  trigger: 0.891, reserve: 0.221, expand: 0.161, rate: 30,
+  spawnDelay: 20, spawnSamples: 300, wDist: 1.159, wLand: 0.538, wTribe: 0.412, wWater: 0.5, distCap: 100,
+  defK: 1.123, defMin: 0.179, ally: 1, allyRange: 248, betray: 0, econ: 1,
+  defCap: 0.813, counter: 1, cExtra: 0.683, counterMax: 0.893, cFloor: 0.322, cPart: 0.073,
+  dump: 1, dumpAt: 0.763, dumpKeep: 0.554, dumpRel: 2.649,
   boatPick: 1, snipe: 1, pirate: 1, boatStrike: 1, boatChain: 1,
   mirvSave: 1, mirvRich: 1, mirvBank: 1, earlySilo: 8, counterNuke: 1,
   grab: 1, defPost: 1, richTarget: 1, doomAware: 1, capBot: 0.5, capPush: 0.5,

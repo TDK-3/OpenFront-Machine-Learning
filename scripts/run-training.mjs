@@ -25,7 +25,7 @@ const CANDIDATE = { trigger: 0.55, defK: 0.75, defMin: 0.15, counter: 1, dump: 1
 const MODES = {
   local: {
     label: "local vs bots (Impossible, paired phaseFit)",
-    difficulty: "Impossible", defaultMaxMin: 45, jobs: 14, tag: "local", metric: "phaseFit", extra: [],
+    difficulty: "Impossible", defaultMaxMin: 45, jobs: 14, tag: "local", metric: "phaseFit", extra: ["--roulette"],
   },
   online: {
     label: "online FFA mix (roulette stand-ins, fit)",

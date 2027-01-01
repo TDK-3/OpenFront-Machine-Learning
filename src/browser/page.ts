@@ -21,8 +21,16 @@
  */
 
 export const SEL = {
-  singlePlayerButton: '[data-testid="single-player"], button:has-text("Single Player")',
+  // Probe-verified 2027-01-01 (temp/ run against the v0.38.2 dev
+  // client): the home screen has a big "SOLO" button (no "Single
+  // Player" text, no data-testid); the top-nav "PLAY" instead opens
+  // the multiplayer lobby browser. :text-is is exact-match.
+  singlePlayerButton: 'button:text-is("SOLO")',
+  // From engine-patch/autoplay.patch (labelKey game_settings.bot_autoplay);
+  // the rendered DOM attribute is NOT yet probe-verified (the first
+  // probe never opened the modal) — temp probe v2 dumps it.
   autoplayToggle: '[data-label-key="game_settings.bot_autoplay"]',
+  // Modal start-button label likewise pending probe v2.
   startButton: 'button:has-text("Start"), button:has-text("Play")',
   gameCanvas: "canvas",
 } as const;

@@ -41,8 +41,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
-import { runMockGame, runMockLeague } from "./mockEngine.js";
-import { DemuxEventSink, FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
+// Mock engine + event sinks are imported DYNAMICALLY on the mock paths
+// only (below, after real-engine delegation): the wrapper process
+// delegates most real games, and statically importing the whole mock
+// engine + bot brain cost ~0.5s of tsx startup on every such game.
 import { log, parseLevel } from "./log.mjs";
 import { rouletteLobby } from "./roulette.js";
 
@@ -223,6 +225,9 @@ const mockRecordView = recordViewsPath
   : undefined;
 const mockRecordEveryTicks = Math.max(1, Math.round(recordEveryMin * 600));
 
+const { runMockGame, runMockLeague } = await import("./mockEngine.js");
+const { DemuxEventSink, FileEventSink, gameLogStem, writeGameSummary } = await import("./eventLog.js");
+
 // Mock-engine league (no real runner installed): N policy bots in one
 // mock game, per-bot event files + summaries, placements in the result.
 if (leagueSets.length > 1) {
@@ -238,8 +243,8 @@ if (leagueSets.length > 1) {
   const lgEnabled = !has("noEventLog") && process.env.OFML_EVENT_LOG !== "0";
   const lgDir = arg("logDir", path.resolve(here, "../../results/logs"));
   let lgStem = "";
-  let lgSinks: FileEventSink[] = [];
-  let lgEvents: DemuxEventSink | undefined;
+  let lgSinks: InstanceType<typeof FileEventSink>[] = [];
+  let lgEvents: InstanceType<typeof DemuxEventSink> | undefined;
   if (lgEnabled) {
     lgStem = gameLogStem(seed);
     lgSinks = leagueParams.map((_, i) => new FileEventSink(path.join(lgDir, `${lgStem}-bot${i}.events.jsonl`)));
@@ -271,7 +276,7 @@ if (fromSnap) {
 
 const eventLogEnabled = !has("noEventLog") && process.env.OFML_EVENT_LOG !== "0";
 const logsDir = arg("logDir", path.resolve(here, "../../results/logs"));
-let sink: FileEventSink | undefined;
+let sink: InstanceType<typeof FileEventSink> | undefined;
 let stem = "";
 if (eventLogEnabled) {
   stem = gameLogStem(seed);

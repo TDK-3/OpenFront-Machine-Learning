@@ -42,6 +42,7 @@ fs.mkdirSync(LOGS, { recursive: true });
 fs.mkdirSync(RESULTS, { recursive: true });
 
 const DRY = process.argv.includes("--dry-run");
+const BROWSER_ONLY = process.argv.includes("--browser-only");
 const envInt = (name, def) => {
   const v = Number(process.env[name]);
   return Number.isFinite(v) && v > 0 ? Math.floor(v) : def;
@@ -57,8 +58,9 @@ const CFG = {
   corpusOcSeeds: envInt("TEMP_CORPUS_OC_SEEDS", 24),
   corpusRouSeeds: envInt("TEMP_CORPUS_ROU_SEEDS", 16),
   skipSetup: process.env.TEMP_SKIP_SETUP === "1",
-  skipTune: process.env.TEMP_SKIP_TUNE === "1",
-  skipCorpus: process.env.TEMP_SKIP_CORPUS === "1",
+  skipTune: process.env.TEMP_SKIP_TUNE === "1" || BROWSER_ONLY,
+  skipCorpus: process.env.TEMP_SKIP_CORPUS === "1" || BROWSER_ONLY,
+  skipProxy: BROWSER_ONLY,
   skipBrowser: process.env.TEMP_SKIP_BROWSER === "1",
 };
 
@@ -277,7 +279,8 @@ async function main() {
   }
 
   // 4) Proxy refit on the (grown) cache; apply weights only if floors clear.
-  await step("proxy-refit", async () => {
+  if (CFG.skipProxy) recordStep("proxy-refit", "skipped", "--browser-only");
+  else await step("proxy-refit", async () => {
     if (DRY) { await runLogged("proxy15", process.execPath, [path.join(ROOT, "scripts", "run-python.mjs"), "tools/analysis/proxy_fit.py", "results/games_cache.jsonl", "15"], { timeoutMs: MIN(10) }); return "dry-run"; }
     const py = await runLogged("proxy15", process.execPath,
       [path.join(ROOT, "scripts", "run-python.mjs"), "tools/analysis/proxy_fit.py", "results/games_cache.jsonl", "15"],
@@ -327,7 +330,11 @@ async function main() {
     });
 
     let devChild = null;
-    const stopDev = () => { if (devChild) { killTree(devChild); devChild = null; } };
+    const stubPids = [];
+    const stopDev = () => {
+      if (devChild) { killTree(devChild); devChild = null; }
+      for (const s of stubPids.splice(0)) killTree(s);
+    };
     try {
       await step("dev-server", async () => {
         if (DRY) return "dry-run";
@@ -338,6 +345,18 @@ async function main() {
           windowsHide: true, detached: process.platform !== "win32",
         });
         devChild.stdout.pipe(out); devChild.stderr.pipe(out);
+        // Best-effort stub API on :8787 (client fetches cluster/auth/
+        // cosmetics there in dev; 404s are harmless, connection-refused
+        // noise is not). Spawned alongside; killed with the dev server.
+        try {
+          const stubOut = fs.createWriteStream(path.join(LOGS, "stubapi.log"), { flags: "a" });
+          const stub = spawn("npm", ["run", "replay:api"], {
+            cwd: path.join(ROOT, "tools", "game"), shell: process.platform === "win32", windowsHide: true,
+            detached: process.platform !== "win32",
+          });
+          stub.stdout.pipe(stubOut); stub.stderr.pipe(stubOut);
+          stubPids.push(stub);
+        } catch { /* best-effort */ }
         const deadline = Date.now() + MIN(4);
         while (Date.now() < deadline) {
           const ok = await new Promise((res) => {
