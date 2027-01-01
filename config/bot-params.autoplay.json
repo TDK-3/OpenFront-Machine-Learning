@@ -102,5 +102,6 @@
   "freeStall": 0,
   "freeStallMin": 0.002,
   "frontCap": 0,
-  "frontMin": 10
+  "frontMin": 10,
+  "holdMin": 0
 }

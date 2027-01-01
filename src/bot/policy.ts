@@ -116,10 +116,15 @@ export class BotPolicy {
     let mainTarget: ReturnType<typeof pickTarget> | undefined;
     // frontCap: once `frontCap` player fronts are in flight (from frontMin), the
     // main attack may only continue one of them — no new front is opened.
+    // holdMin: early game, start no new fight with a player who is not already
+    // attacking us (retaliation only). Free land is unaffected.
     let landView = view;
+    if (p.holdMin > 0 && view.minute < p.holdMin) {
+      landView = { ...view, players: view.players.filter((q) => q.incomingTroops > 0) };
+    }
     if (p.frontCap > 0 && view.minute >= p.frontMin) {
-      const inFlight = view.players.filter((q) => q.outgoingTroops > 0);
-      if (inFlight.length >= p.frontCap) landView = { ...view, players: inFlight };
+      const inFlight = landView.players.filter((q) => q.outgoingTroops > 0);
+      if (inFlight.length >= p.frontCap) landView = { ...landView, players: inFlight };
     }
     if (!hold) {
       const target = (mainTarget = pickTarget(landView, p));

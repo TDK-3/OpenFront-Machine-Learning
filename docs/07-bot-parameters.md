@@ -90,6 +90,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `freeStallMin` | 0.002 | 0–0.05 | Recent tile gain (share of land per 2 min) below which free land counts as stalled. |
 | `frontCap` | 0 | 0–8 | >0 = from `frontMin`, once this many player fronts are in flight (`outgoingTroops > 0`), the main land attack may only continue one of them — no new front opens. Targets the multi-front dogpile. 0 = off. |
 | `frontMin` | 10 | 0–60 | Minute from which `frontCap` applies. |
+| `holdMin` | 0 | 0–30 | >0 = before this minute, player land attacks only retaliate (targets already attacking us); free-land expansion continues. Tests whether early self-initiated fights provoke the early dogpile. |
 | `nukeRisk` | 0 | >0 = attacks on a nuke-armed player need a bigger edge |
 | `samSave` | 0 | >0 = while a SAM is due but gold is short, other builds wait |
 

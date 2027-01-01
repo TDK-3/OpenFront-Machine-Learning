@@ -366,3 +366,18 @@ describe("freeStall and frontCap (overtime failure modes)", () => {
     assert.equal(mergeParams({}).frontCap, 0);
   });
 });
+
+describe("holdMin (no new early fights unless attacked)", () => {
+  it("before holdMin only retaliates; after it, attacks freely", () => {
+    const calm = player({ id: "calm", tiles: 50, troops: 100, effectiveTroops: 100, borderTiles: 6 });
+    const hit = player({ id: "hit", tiles: 50, troops: 100, effectiveTroops: 100, borderTiles: 6, incomingTroops: 900 });
+    const targets = (v: GameView, over: Record<string, number>) =>
+      new BotPolicy(mergeParams(over as never)).decide(v)
+        .filter((a) => a.type === "attack").map((a) => (a as { targetId: string }).targetId);
+    const early = view({ minute: 2, players: [calm, hit], freeLandBorderTiles: 0 });
+    assert.ok(targets(early, { holdMin: 4 }).every((t) => t === "hit"), "early: only the attacker");
+    const late = view({ minute: 6, players: [calm, hit], freeLandBorderTiles: 0 });
+    assert.ok(targets(late, { holdMin: 4 }).length > 0);
+    assert.deepEqual(targets(early, {}), targets(early, { holdMin: 0 }));
+  });
+});
