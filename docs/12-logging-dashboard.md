@@ -79,7 +79,18 @@ from `results/` (torn JSONL lines are skipped). The server serves only
 a fixed allowlist of static files and three GET endpoints — no writes,
 no path traversal surface, POST rejected.
 
+Hardening/perf (2027-01-01): security headers (CSP `default-src 'self'`,
+`nosniff`, no-referrer) on every response; static assets get ETag/304
+revalidation with a short private cache; the store tails large eval
+JSONL files with a bounded 256 KB chunked read instead of loading
+whole files on every 1s poll (verified by tests: favicon/headers/304,
+chunked-tail window).
+
 ## Bot-vs-bot self-play
 
-Tracked in `TODO.md` § "Bots vs bots in a locally hosted game"
-(mock multi-policy league first, real-engine runner second).
+Shipped on the real engine (2027-01-01): `BotGame.ts --league
+'[{...},{...}]'` seats up to 16 param sets in one actual-engine solo
+game with per-bot placements and event logs; see
+`docs/research/real-engine-eval.md`. The mock-engine multi-policy
+league and the future Tampermonkey trained-model script for the real
+openfront.io site are tracked in `TODO.md`.

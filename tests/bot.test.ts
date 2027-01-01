@@ -129,8 +129,19 @@ describe("economy + diplomacy + policy", () => {
   });
   it("policy never attacks allies", () => {
     const policy = new BotPolicy(mergeParams({}));
-    const v = view({ players: [player({ troops: 100, effectiveTroops: 100, isAlly: true })] });
+    const ally = player({ troops: 100, effectiveTroops: 100, isAlly: true });
+    const v = view({ players: [ally] });
     const acts = policy.decide(v);
-    assert.ok(!acts.some((a) => a.type === "attack"));
+    // The ally is never targeted; with no other target the policy may
+    // still expand into free land (terra-nullius sentinel).
+    assert.ok(!acts.some((a) => a.type === "attack" && a.targetId === ally.id));
+  });
+
+  it("policy expands into free land when no player target passes", () => {
+    const policy = new BotPolicy(mergeParams({}));
+    const acts = policy.decide(view({ players: [] }));
+    assert.ok(acts.some((a) => a.type === "attack" && a.targetId === "terra-nullius" && a.troops > 0));
+    const noLand = policy.decide(view({ players: [], freeLandBorderTiles: 0 }));
+    assert.ok(!noLand.some((a) => a.type === "attack"));
   });
 });

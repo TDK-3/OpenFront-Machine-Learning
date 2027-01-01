@@ -28,7 +28,11 @@ export interface ScoredSpawn {
 
 export function scoreSpawn(c: SpawnCandidate, p: BotParams): ScoredSpawn {
   const dist = Math.min(c.distanceToRival, p.distCap) / Math.max(1, p.distCap);
-  const land = c.landDensity;
+  // Real-adapter candidates carry the connected-land component size: a
+  // 33-tile island blob must not score like a continent interior.
+  const land = c.landTiles !== undefined
+    ? 0.5 * c.landDensity + 0.5 * Math.min(1, c.landTiles / 2500)
+    : c.landDensity;
   const tribe = Math.min(c.tribesNearby, 20) / 20;
   const water = c.waterScore;
   const score = p.wDist * dist + p.wLand * land + p.wTribe * tribe + p.wWater * water;

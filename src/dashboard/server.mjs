@@ -29,10 +29,30 @@ const STATIC = Object.freeze({
   "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
   "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
   "/styles.css": { file: "styles.css", type: "text/css; charset=utf-8" },
+  "/favicon.svg": { file: "favicon.svg", type: "image/svg+xml" },
 });
+
+const SECURITY_HEADERS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'",
+};
 
 export function createDashboardServer({ resultsDir, logger = createLogger({ prefix: "dashboard" }) } = {}) {
   const root = path.resolve(resultsDir ?? path.join(HERE, "..", "..", "results"));
+  // Static asset cache validated by (mtimeMs, size) → ETag/304 revalidation
+  // instead of re-reading three tiny files from disk on every request.
+  const assetCache = new Map();
+  const loadAsset = (pathname, entry) => {
+    const filePath = path.join(PUBLIC_DIR, entry.file);
+    const st = fs.statSync(filePath);
+    const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+    const hit = assetCache.get(pathname);
+    if (hit && hit.etag === etag) return { ...hit, etag };
+    const data = fs.readFileSync(filePath);
+    assetCache.set(pathname, { data, etag });
+    return { data, etag };
+  };
   const server = http.createServer((req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://dashboard.local");
@@ -42,13 +62,13 @@ export function createDashboardServer({ resultsDir, logger = createLogger({ pref
         return;
       }
       if (pathname === "/api/health") {
-        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.writeHead(200, { ...SECURITY_HEADERS, "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({ ok: true, resultsDir: root }));
         return;
       }
       if (pathname === "/api/status") {
         const status = getDashboardStatus(root);
-        res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+        res.writeHead(200, { ...SECURITY_HEADERS, "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify(status));
         return;
       }
@@ -60,16 +80,26 @@ export function createDashboardServer({ resultsDir, logger = createLogger({ pref
       }
       // Fixed allowlist of basenames only — no user input reaches the
       // filesystem path, so traversal is impossible by construction.
-      const filePath = path.join(PUBLIC_DIR, entry.file);
-      fs.readFile(filePath, (err, data) => {
-        if (err) {
-          res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
-          res.end("dashboard asset missing (index.html/app.js/styles.css)");
-          return;
-        }
-        res.writeHead(200, { "content-type": entry.type, "cache-control": "no-cache" });
-        res.end(req.method === "HEAD" ? undefined : data);
+      let asset;
+      try {
+        asset = loadAsset(pathname, entry);
+      } catch {
+        res.writeHead(500, { ...SECURITY_HEADERS, "content-type": "text/plain; charset=utf-8" });
+        res.end("dashboard asset missing (index.html/app.js/styles.css/favicon.svg)");
+        return;
+      }
+      if (req.headers["if-none-match"] === asset.etag) {
+        res.writeHead(304, { ...SECURITY_HEADERS, etag: asset.etag, "cache-control": "private, max-age=300" });
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        "content-type": entry.type,
+        etag: asset.etag,
+        "cache-control": "private, max-age=300",
       });
+      res.end(req.method === "HEAD" ? undefined : asset.data);
     } catch (e) {
       logger.error(`request failed: ${e.message}`);
       if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" });

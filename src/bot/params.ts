@@ -142,10 +142,15 @@ export const DEFAULT_PARAMS: BotParams = {
 /** Autoplay = the params the bot uses when it plays a solo human slot (engine patch). */
 export const AUTOPLAY_PARAMS: BotParams = {
   ...DEFAULT_PARAMS,
-  trigger: 0.55, reserve: 0.35, expand: 0.15, rate: 40,
+  // Defensive opening adopted 2027-01-01 via paired REAL-engine eval
+  // (24 seeds, Oceania compact Medium, nationFallback on): trigger .85 /
+  // defK 1.1 / defCap .75 / defMin .25 / counterMax .75 / cExtra 1 beat the
+  // previous set with bootstrap CI [0.033, 1.226] > 0 (docs/research/
+  // real-engine-eval.md). Mock-engine results do not substitute for this.
+  trigger: 0.85, reserve: 0.35, expand: 0.15, rate: 40,
   spawnDelay: 20, spawnSamples: 300, wDist: 1, wLand: 1, wTribe: 0.5, wWater: 0.5, distCap: 120,
-  defK: 0.75, defMin: 0.15, ally: 1, allyRange: 250, betray: 0, econ: 1,
-  defCap: 0.6, counter: 1, cExtra: 0.5, counterMax: 0.6, cFloor: 0, cPart: 0.75,
+  defK: 1.1, defMin: 0.25, ally: 1, allyRange: 250, betray: 0, econ: 1,
+  defCap: 0.75, counter: 1, cExtra: 1, counterMax: 0.75, cFloor: 0, cPart: 0.75,
   dump: 1, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2,
   boatPick: 1, snipe: 1, pirate: 1, boatStrike: 1, boatChain: 1,
   mirvSave: 1, mirvRich: 1, mirvBank: 1, earlySilo: 8, counterNuke: 1,

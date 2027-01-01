@@ -13,6 +13,14 @@
 
 export type PlayerType = "human" | "nation" | "bot" | "tribes" | "fakehuman";
 
+/**
+ * Sentinel attack target for neutral (terra nullius) land. The policy
+ * emits expansion attacks against it when no player target passes the
+ * gates; adapters translate it to their engine's free-land attack
+ * (real engine: AttackExecution vs mg.terraNullius()).
+ */
+export const FREE_LAND_TARGET = "terra-nullius";
+
 export interface PlayerView {
   id: string;
   name: string;
@@ -66,6 +74,8 @@ export interface SpawnCandidate {
   tile: number; // tile ref (engine) / index (mock)
   distanceToRival: number; // tiles to nearest rival spawn
   landDensity: number; // 0..1 land around the tile
+  /** Connected-land component size in tiles (real adapter only; mock omits). */
+  landTiles?: number;
   tribesNearby: number; // tribe tiles within scoring radius
   waterScore: number; // 0..1 (ocean 1, lake 0.5, none 0)
   isFreeLand: boolean;

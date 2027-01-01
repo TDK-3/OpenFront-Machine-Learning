@@ -20,12 +20,12 @@
 import { validateParams, type BotParams } from "./params.js";
 import type { Action, GameView } from "./types.js";
 import { chooseSpawn, chooseTeamSpawn } from "./spawn.js";
-import { counterTroops, pickTarget } from "./attack.js";
+import { counterTroops, pickTarget, spareTroops } from "./attack.js";
 import { decideBuild } from "./economy.js";
 import { decideDiplomacy } from "./diplomacy.js";
 import { decideBoats } from "./navy.js";
 import { decideNukes, shouldBankForMirv } from "./nukes.js";
-import { hostiles } from "./types.js";
+import { FREE_LAND_TARGET, hostiles } from "./types.js";
 
 export class BotPolicy {
   private readonly params: BotParams;
@@ -107,6 +107,15 @@ export class BotPolicy {
         const troops = spend(target.troops);
         if (troops > 0) {
           actions.push({ type: "attack", targetId: target.target.id, ratio: ratioOf(troops), troops });
+        }
+      } else if (view.freeLandBorderTiles > 0) {
+        // Free-land expansion: nations grow into terra nullius every
+        // attack tick; a policy that only fights players stalls and
+        // gets eaten. Send a bounded slice of spare troops.
+        const want = Math.min(spareTroops(view, p), Math.max(200, me.troops * 0.3));
+        const troops = spend(want);
+        if (troops > 0) {
+          actions.push({ type: "attack", targetId: FREE_LAND_TARGET, ratio: ratioOf(troops), troops });
         }
       }
     }

@@ -33,10 +33,28 @@ function newestFiles(dir, suffix, limit = MAX_FILES) {
   }
 }
 
+const TAIL_CHUNK_BYTES = 256 * 1024;
+
 function tailJsonl(file, maxLines = MAX_TAIL_LINES) {
   let text;
   try {
-    text = fs.readFileSync(file, "utf8");
+    // Read only the last chunk: eval JSONL files can grow to hundreds of
+    // MB during long tuning sessions, and the dashboard polls every 1s.
+    const { size } = fs.statSync(file);
+    if (size <= TAIL_CHUNK_BYTES) {
+      text = fs.readFileSync(file, "utf8");
+    } else {
+      const buf = Buffer.alloc(TAIL_CHUNK_BYTES);
+      const fd = fs.openSync(file, "r");
+      try {
+        fs.readSync(fd, buf, 0, TAIL_CHUNK_BYTES, size - TAIL_CHUNK_BYTES);
+      } finally {
+        fs.closeSync(fd);
+      }
+      text = buf.toString("utf8");
+      const nl = text.indexOf("\n");
+      if (nl >= 0) text = text.slice(nl + 1); // drop the partial first line
+    }
   } catch {
     return [];
   }

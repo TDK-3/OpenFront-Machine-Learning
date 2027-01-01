@@ -74,7 +74,7 @@
       body.append(el("p", null,
         `${L.tool}${L.tag ? ` (${L.tag})` : ""}${L.name ? ` (${L.name})` : ""} · played ${L.played ?? 0} · ` +
         `wins ${L.wins ?? 0} · deaths ${L.deaths ?? 0} · timeouts ${L.timeouts ?? 0} · errors ${L.errors ?? 0}` +
-        `${L.done ? " · finished" : " · running…"} · updated ${new Date(L.updatedAt).toLocaleTimeString()}`));
+        `${L.done ? " · finished" : " · running…"}${L.updatedAt && !Number.isNaN(Date.parse(String(L.updatedAt))) ? ` · updated ${new Date(L.updatedAt).toLocaleTimeString()}` : ""}`));
       const recent = (L.recent ?? []).slice(-8).reverse();
       if (recent.length) {
         const ul = el("ul", "events");

@@ -113,8 +113,35 @@ if (roulette) {
   lobbyPlayers = r.players;
 }
 
+// --league: bot-vs-bot param sets for the REAL engine runner. The mock
+// engine plays only set 0 (warned below); genuine multi-bot games need
+// setup-engine.mjs (see src/harness/RealBotGame.ts).
+const leagueJson = arg("league", "");
+let leagueSets: unknown[] = [];
+if (leagueJson) {
+  try {
+    const parsed: unknown = JSON.parse(leagueJson);
+    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 16) throw new Error("must be a JSON array of 1..16 param sets");
+    leagueSets = parsed;
+  } catch (e) {
+    console.error(`[BotGame] invalid --league: ${(e as Error).message}`);
+    process.exit(2);
+  }
+}
+
 let params: BotParams = { ...DEFAULT_PARAMS };
 if (autoplay || botUs) params = { ...AUTOPLAY_PARAMS };
+if (leagueSets.length) {
+  // Mock fallback uses set 0 as the single-bot params (real runner gets all).
+  try {
+    const first = leagueSets[0];
+    const obj = typeof first === "string" ? JSON.parse(first) : first;
+    if (obj && typeof obj === "object") params = mergeParams({ ...params, ...(obj as Partial<BotParams>) });
+  } catch (e) {
+    console.error(`[BotGame] invalid --league[0]: ${(e as Error).message}`);
+    process.exit(2);
+  }
+}
 if (paramsJson) {
   try {
     params = mergeParams({ ...params, ...JSON.parse(paramsJson) });
@@ -147,7 +174,16 @@ const realMarker = path.resolve(here, "../../tools/game/tests/bot/OFML_REAL_RUNN
 if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_USE_MOCK !== "1") {
   const fwd = [
     "--seed", seed, "--difficulty", difficulty, "--maxMin", String(maxMin),
-    "--params", paramsJson || "{}", "--fast",
+    "--map", lobbyMap,
+    ...(players !== undefined ? ["--players", String(players)] : []),
+    ...(has("compact") ? ["--compact"] : []),
+    ...(has("nationFallback") ? ["--nationFallback"] : []),
+    ...(leagueJson ? ["--league", leagueJson] : []),
+    ...(has("bots") ? ["--bots", arg("bots", "25")] : []),
+    "--params", paramsJson || "{}",
+    "--logDir", path.resolve(here, "../../results/logs"),
+    ...(has("noEventLog") ? ["--noEventLog"] : []),
+    "--fast",
     ...(roulette ? ["--roulette"] : []),
     ...(botUs ? ["--bot", "us"] : []),
     ...(autoplay ? ["--autoplay"] : []),
@@ -166,6 +202,9 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
   process.exit(r.status ?? 1);
 }
 
+if (leagueSets.length > 1) {
+  blog.warn(`mock engine runs league set 0 only (${leagueSets.length} sets given); bot-vs-bot needs the real engine (scripts/setup-engine.mjs)`);
+}
 if (fromSnap) {
   // The mock engine cannot resume a snapshot; it replays from tick 0 with
   // the given params. Branching semantics require the real engine runner.

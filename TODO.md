@@ -21,19 +21,22 @@ Options to evaluate, in the order we'd try them:
       Pros: zero engine checkout, fast, deterministic seeds; reuses the
       existing Eval paired-stats machinery. Cons: mock fidelity limits
       what transfers (same caveat as all mock results).
-- [ ] **Real-engine multi-bot game.** Needs the real BotGame runner
-      (roadmap #8): spawn several `BotExecution`s with different params
-      as the human slots of one solo game (`--bot us` × N), or a league
-      mode in the runner. Pros: exact sim. Cons: blocked on the runner
-      port + ~1 GB checkout per machine; slower per game.
+- [x] **Real-engine multi-bot game (shipped 2027-01-01).**
+      `BotGame.ts --league '[{...},{...}]'` seats 1–16 `BotExecution`s
+      with distinct params in one real-engine solo game
+      (`src/harness/RealBotGame.ts`, `engine:"real-v0.38.2"`, per-bot
+      placements + event logs). First league recorded in
+      `docs/research/real-engine-eval.md`. Follow-up: run league
+      training cycles (round-robin eval over the league sets) once
+      seeds are cheap enough.
 - [ ] **Local dev-server browser bots.** Run the local OpenFront dev
       server and drive 2+ browser tabs/userscripts (one param set per
       tab). Pros: exercises the real client path. Cons: slowest,
       flakiest, hardest to automate — only worth it to validate the
       userscript/shadow-engine path.
-- [ ] Decide based on a spike: prototype the mock league behind a flag
-      (`--league '[{...},{...}]'`) and record games/agent diversity;
-      only invest in the real runner if mock self-play shows signal.
+- [x] Decide based on a spike: the real runner shipped first (mock
+      `--league` still runs set 0 with a warning — the multi-policy mock
+      league remains a nice-to-have for fast agent-diversity sweeps).
 
 ## Logging / debugging follow-ups
 
@@ -54,13 +57,28 @@ Options to evaluate, in the order we'd try them:
 
 ## Engine / training (from docs/09-roadmap.md, next priority order)
 
-- [ ] Verify the real-engine adapter against `tools/game` (`tsc` + one
-      headless game + hash sync) — roadmap #1.
-- [ ] Port a genuine real-engine BotGame runner (+ `OFML_REAL_RUNNER`
-      marker, real `--fromSnap` branching) — roadmap #8. Unblocks the
-      real-engine option for bot-vs-bot above.
+- [x] Verify the real-engine adapter against `tools/game` (`tsc` + one
+      headless game + hash sync) — roadmap #1. Done 2027-01-01.
+- [x] Port a genuine real-engine BotGame runner (+ `OFML_REAL_RUNNER`
+      marker) — roadmap #8. Done 2027-01-01 (`src/harness/RealBotGame.ts`;
+      `--fromSnap` branching coded, still awaiting a dedicated exercise).
+      Unblocks the real-engine option for bot-vs-bot above.
+- [ ] **Tampermonkey script with a trained model on the real
+      openfront.io site (solo games).** Extend the existing bridge
+      userscript (`src/browser/userscript/openfront-ml.user.js`) so it
+      loads a trained param set from `config/` (and eventually the value
+      net, roadmap #6) and plays **solo** games on the actual
+      openfront.io website — the same `BotPolicy` seam, fed by a live
+      page-side view, with actions dispatched through the game's own
+      execution path. Scope guards (non-negotiable, see
+      `docs/08-browser-automation.md` + AGENTS.md ethics): solo/private
+      games only, never undisclosed public games, no fake human input,
+      and it stops cleanly (full shadow-engine desync check, roadmap #2)
+      if the live game diverges from the local sim. Until the shadow
+      engine lands this stays a bridge+params prototype, not a player.
 - [ ] Full shadow engine in the userscript (re-simulate + hash-compare,
-      stop on desync) — roadmap #2.
+      stop on desync) — roadmap #2. Prerequisite for the Tampermonkey
+      trained-model item above.
 - [ ] Full online-FFA mix (`ffa_cells_v035.json`) for `--roulette` —
       roadmap #3.
 - [ ] First real training runs (local Impossible eval → tune → online

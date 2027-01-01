@@ -264,6 +264,51 @@ describe("dashboard store + server", () => {
     }
   });
 
+  it("serves favicon + security headers and revalidates static assets with ETag/304", async () => {
+    const dir = tmpResults();
+    const server = createDashboardServer({ resultsDir: dir });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const port = (server.address() as { port: number }).port;
+      const base = `http://127.0.0.1:${port}`;
+      const fav = await fetch(`${base}/favicon.svg`);
+      assert.equal(fav.status, 200);
+      assert.match(fav.headers.get("content-type") ?? "", /image\/svg/);
+      const first = await fetch(`${base}/app.js`);
+      const etag = first.headers.get("etag");
+      assert.ok(etag, "app.js should carry an ETag");
+      assert.match(first.headers.get("content-security-policy") ?? "", /default-src 'self'/);
+      assert.equal(first.headers.get("x-content-type-options"), "nosniff");
+      await first.text();
+      const second = await fetch(`${base}/app.js`, { headers: { "if-none-match": etag as string } });
+      assert.equal(second.status, 304);
+      assert.equal(await second.text(), "");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("store reads large eval JSONL via chunked tail (last rows survive)", () => {
+    const dir = tmpResults();
+    try {
+      const lines: string[] = [];
+      for (let i = 0; i < 6000; i++) {
+        lines.push(JSON.stringify({ seed: `bulk-${i}`, outcome: i === 5999 ? "win" : "dead", finalShare: 0.1, finalRank: 3, minutes: 5 }));
+      }
+      fs.writeFileSync(path.join(dir, "eval_bulk.jsonl"), lines.join("\n") + "\n");
+      const st = getDashboardStatus(dir);
+      assert.equal(st.totals.games, 400); // capped tail, not the whole 6000-row file
+      // recentGames is the newest 30 of the capped tail (oldest-first within
+      // the tail window): the file's last rows must dominate the window.
+      const seeds = st.recentGames.map((g) => g.seed);
+      assert.equal(seeds.at(-1), "bulk-5629");
+      assert.equal(st.totals.wins, 1); // the file's final row (the lone win) is inside the tail window
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("dashboard wrappers exist and delegate to the server core", () => {
     for (const ext of [".ps1", ".cmd", ".sh"]) {
       assert.ok(fs.existsSync(path.join(ROOT, "scripts", `dashboard${ext}`)), `scripts/dashboard${ext}`);
