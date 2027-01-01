@@ -121,6 +121,11 @@ worked top-down; each notes its blockers/feed-ins.
       Baseline under overtime (16 seeds, 70m): 0 wins, 12 dead, 4 lost;
       3/16 survive past 25 min. Next: survival to 25 min, then adapter
       `winShare` = true bar (eval with `--overtime`).
+      *Overtime failure modes (2027-01-01, `docs/research/overtime-failure-modes.md`,
+      `docs/research/freestall-frontcap.md`)*: ally-lock betrayOk 0.5 null;
+      freeStall rejected (losses 7 vs 4 at 32 seeds); frontCap not adopted
+      (CI lower bound 0 at 64 seeds, 2 better / 0 worse, no win change).
+      Both default 0. Binding constraint = survival in the first ~10 min.
       Proxy refit dry-run on the current cache: games 221, alive@15m
       44 (floor 10 ✓), **wins_alive 1** (floor 3), CV AUC 0.884/0.977.
       Proxy refit **still blocked, precisely**: two fresh
