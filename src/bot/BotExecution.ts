@@ -58,6 +58,7 @@ import { NationExecution } from "../NationExecution";
 import { AUTOPLAY_PARAMS, validateParams, type BotParams } from "./params.js";
 import { BotPolicy } from "./policy.js";
 import { eventForAction, NULL_SINK, type EventSink } from "./events.js";
+import { sampleViewFeatures, type ViewRecorder } from "./recordViews.js";
 import type { Action, GameView, PlayerView, SpawnCandidate } from "./types.js";
 import { FREE_LAND_TARGET } from "./types.js";
 
@@ -143,7 +144,7 @@ function hasWaterNeighbor(mg: Game, ref: TileRef): boolean {
 export function buildGameView(
   game: Game,
   me: Player,
-  opts: { spawnCandidates?: SpawnCandidate[] } = {},
+  opts: { spawnCandidates?: SpawnCandidate[]; allianceMax?: number } = {},
 ): GameView {
   const cfg = game.config();
   const gc = (cfg.gameConfig?.() ?? {}) as Record<string, unknown>;
@@ -270,14 +271,26 @@ export function buildGameView(
 
   // Incoming nukes aimed at our tiles (counter-nuke window). Unit target
   // tiles are what the engine nuke executions carry; match by ownership.
+  // ETA is real: straight-line air distance / config().nukeSpeed (tiles
+  // per tick, 10 ticks/s). Falls back to 15s when speed/position are
+  // unavailable (older engine surface / fakes).
   const incomingNukes: { ownerId: string; secondsToImpact: number }[] = [];
   for (const type of [UnitType.AtomBomb, UnitType.HydrogenBomb] as const) {
+    let speed = Number.NaN;
+    try { speed = Number(cfg.nukeSpeed(type)); } catch { /* fall through to the 15s fallback */ }
     for (const u of game.units(type)) {
       if (u.owner().id() === me.id()) continue;
       const dst = u.targetTile();
-      if (dst !== undefined && game.owner(dst).id() === me.id()) {
-        incomingNukes.push({ ownerId: u.owner().id(), secondsToImpact: 15 });
-      }
+      if (dst === undefined || game.owner(dst).id() !== me.id()) continue;
+      let eta = 15;
+      try {
+        const src = u.tile();
+        if (src !== undefined && Number.isFinite(speed) && speed > 0) {
+          const d = Math.hypot(game.x(src) - game.x(dst), game.y(src) - game.y(dst));
+          eta = Math.max(0, d / speed / 10);
+        }
+      } catch { /* keep fallback ETA */ }
+      incomingNukes.push({ ownerId: u.owner().id(), secondsToImpact: eta });
     }
   }
 
@@ -329,7 +342,7 @@ export function buildGameView(
       warship: unitCost(game, me, UnitType.Warship, DEFAULT_COSTS.warship),
       defensePost: unitCost(game, me, UnitType.DefensePost, DEFAULT_COSTS.defensePost),
     },
-    allianceCap: { used: me.alliances().length, max: 5 },
+    allianceCap: { used: me.alliances().length, max: Math.max(0, Math.floor(opts.allianceMax ?? 5)) },
   };
 }
 
@@ -473,6 +486,15 @@ export interface BotExecutionOptions {
    * training leaves it OFF so param-set differences stay measurable.
    */
   nationFallback?: boolean;
+  /**
+   * Optional sampled-feature recorder (roadmap #6 instrumentation):
+   * called with flat features extracted from the decision GameView at
+   * most once per `recordEveryTicks` ticks. Pure read — never affects
+   * decisions. The harness sink adds seed/engine/actor + JSONL I/O.
+   */
+  recordView?: ViewRecorder;
+  /** Sampling interval in ticks (default 600 = once per game minute). */
+  recordEveryTicks?: number;
 }
 
 export class BotExecution extends NationExecution {
@@ -494,6 +516,9 @@ export class BotExecution extends NationExecution {
   private allyRequestAt = new Map<string, number>();
   private placement: NationStructurePlacement | null = null;
   private nationFallback: boolean;
+  private recordView: ViewRecorder | null;
+  private recordEveryTicks: number;
+  private lastRecordTick = -Infinity;
 
   constructor(gameID: string, nation: Nation, params: BotParams = AUTOPLAY_PARAMS, opts: BotExecutionOptions = {}) {
     super(gameID, nation);
@@ -507,6 +532,8 @@ export class BotExecution extends NationExecution {
     this.events = opts.events ?? NULL_SINK;
     this.actor = opts.actor ?? "us";
     this.nationFallback = opts.nationFallback ?? false;
+    this.recordView = opts.recordView ?? null;
+    this.recordEveryTicks = Math.max(1, Math.floor(opts.recordEveryTicks ?? 600));
   }
 
   getParams(): BotParams {
@@ -533,6 +560,9 @@ export class BotExecution extends NationExecution {
     this.events = NULL_SINK;
     this.actor = "us";
     this.nationFallback = false;
+    this.recordView = null;
+    this.recordEveryTicks = 600;
+    this.lastRecordTick = -Infinity;
     this.gameRef = null;
     this.nextDecisionTick = 0;
     this.spawnQueued = false;
@@ -608,7 +638,7 @@ export class BotExecution extends NationExecution {
             }
           }
         }
-        const view = buildGameView(mg, me, { spawnCandidates: candidates });
+        const view = buildGameView(mg, me, { spawnCandidates: candidates, allianceMax: this.params.allyMax });
         const actions = this.policy.decide(view);
         const spawn = actions.find((a) => a.type === "spawn");
         const tile = spawn && Number.isFinite(spawn.tile) ? spawn.tile : candidates[0]?.tile;
@@ -641,10 +671,14 @@ export class BotExecution extends NationExecution {
     let view: GameView;
     let actions: Action[];
     try {
-      view = buildGameView(mg, me);
+      view = buildGameView(mg, me, { allianceMax: this.params.allyMax });
       actions = this.policy.decide(view);
     } catch {
       return;
+    }
+    if (this.recordView && ticks - this.lastRecordTick >= this.recordEveryTicks) {
+      this.lastRecordTick = ticks;
+      try { this.recordView(sampleViewFeatures(view)); } catch { /* recorder failures are never fatal */ }
     }
     if (!this.started) {
       this.started = true;

@@ -299,6 +299,38 @@ describe("BotExecution adapter (audit)", () => {
     assert.equal(v.costs.city, 100_000); // fallback otherwise
   });
 
+  it("buildGameView: allianceCap.max from allyMax; incoming-nuke ETA is distance/speed based", () => {
+    const other = fakePlayer("other");
+    const me = fakePlayer("me");
+    const { game } = fakeGame([me, other], me);
+    const g = game as unknown as {
+      units: (type: string) => unknown[];
+      config: () => Record<string, unknown>;
+    };
+    assert.equal(buildGameView(game, me as never).allianceCap.max, 5); // default
+    assert.equal(buildGameView(game, me as never, { allianceMax: 2 }).allianceCap.max, 2);
+    assert.equal(buildGameView(game, me as never, { allianceMax: 0 }).allianceCap.max, 0);
+    // Enemy atom bomb inbound: owner=other, at tile 0, target tile 500
+    // (fake world: x(ref)=ref, y=0). owner(500) is `me` (only ref 2 is other).
+    // speed 10 tiles/tick → ETA = 500/10/10 = 5s (10 ticks per second).
+    const nuke = {
+      owner: () => ({ id: () => "other" }),
+      tile: () => 0,
+      targetTile: () => 500,
+    };
+    const origConfig = g.config.bind(g);
+    g.units = (type: string) => (type === "Atom Bomb" ? [nuke] : []); // shim UnitType.AtomBomb value
+    g.config = () => ({ ...origConfig(), nukeSpeed: () => 10 });
+    const v = buildGameView(game, me as never);
+    assert.equal(v.incomingNukes.length, 1);
+    assert.equal(v.incomingNukes[0].ownerId, "other");
+    assert.equal(v.incomingNukes[0].secondsToImpact, 5);
+    // Without nukeSpeed the documented 15s fallback applies.
+    g.config = () => origConfig();
+    const v2 = buildGameView(game, me as never);
+    assert.equal(v2.incomingNukes[0].secondsToImpact, 15);
+  });
+
   it("tick(ticks) survives the decision path and is rate-gated", () => {
     const attacker = fakePlayer("attacker", { troops: () => 9000 });
     const me = fakePlayer("me", {

@@ -242,8 +242,9 @@ declare module "@openfront/engine/execution/bot/BotExecution" {
   import type { BotParams } from "./params.js";
   import type { Nation } from "@openfront/engine-api/game/GameTypes";
   import type { EventSink } from "./events.js";
+  import type { ViewRecorder } from "./recordViews.js";
   export class BotExecution {
-    constructor(gameID: string, nation: Nation, params?: BotParams, opts?: { events?: EventSink; actor?: string; nationFallback?: boolean });
+    constructor(gameID: string, nation: Nation, params?: BotParams, opts?: { events?: EventSink; actor?: string; nationFallback?: boolean; recordView?: ViewRecorder; recordEveryTicks?: number });
     setEventSink(sink: EventSink, actor?: string): void;
     getParams(): BotParams;
   }

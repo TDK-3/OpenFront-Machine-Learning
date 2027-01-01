@@ -46,6 +46,8 @@ import type { MapFiles } from "@openfront/engine-api/game/MapFiles";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
 import { FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
 import { log, parseLevel } from "./log.mjs";
+import { rouletteLobby } from "./roulette.js";
+import type { ViewFeatures } from "../bot/recordViews.js";
 import type { MockPlacement, MockResult } from "./mockEngine.js";
 
 const arg = (name: string, def = ""): string => {
@@ -82,9 +84,9 @@ if (!Number.isFinite(maxMin) || maxMin <= 0 || maxMin > 1000) {
 }
 let mapName = arg("map", "World");
 const playersArg = arg("players");
-const players = playersArg ? Number(playersArg) : undefined;
-if (players !== undefined && (!Number.isInteger(players) || players < 1 || players > 400)) {
-  console.error(`[RealBotGame] --players must be an integer in [1, 400], got ${playersArg}`);
+let players = playersArg ? Number(playersArg) : undefined;
+if (players !== undefined && (!Number.isInteger(players) || players < 1 || players > 1000)) {
+  console.error(`[RealBotGame] --players must be an integer in [1, 1000], got ${playersArg}`);
   process.exit(2);
 }
 const botsTribes = Number(arg("bots", "25"));
@@ -95,27 +97,31 @@ if (!Number.isInteger(botsTribes) || botsTribes < 0 || botsTribes > 400) {
 const autoplay = has("autoplay");
 const botUs = arg("bot", "") === "us";
 const roulette = has("roulette");
-const compact = has("compact");
+let compact = has("compact");
 const hopeless = has("hopeless");
 const earlyMin = Number(arg("earlyMin", "0"));
 const earlyShare = Number(arg("earlyShare", "0.01"));
+const recordViewsPath = arg("recordViews", "");
+const recordEveryMin = Number(arg("recordEveryMin", "1"));
+if (!Number.isFinite(recordEveryMin) || recordEveryMin <= 0) {
+  console.error(`[RealBotGame] --recordEveryMin must be a finite number > 0, got ${arg("recordEveryMin", "1")}`);
+  process.exit(2);
+}
 const snapAt = Number(arg("snapAt", "0"));
 const snapOut = arg("snapOut", "");
 const fromSnap = arg("fromSnap", "");
 const paramsJson = arg("params", "");
 const leagueJson = arg("league", "");
 
-// Roulette lobby draw (mirrors BotGame.ts so seeds mean the same lobby).
-function rouletteLobby(seedStr: string): { map: string; players: number } {
-  let h = 0;
-  for (const ch of seedStr) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
-  const maps = ["World", "Europe", "Asia", "Africa", "North America", "South America", "Oceania", "Middle East"];
-  const counts = [30, 50, 100, 200, 500];
-  return { map: maps[h % maps.length], players: counts[Math.floor(h / maps.length) % counts.length] };
-}
+// Roulette lobby draw (shared with BotGame.ts via roulette.ts: same
+// seed -> same cell in mock and real runs). Explicit --map/--players/
+// --compact win over the cell; via BotGame delegation the wrapper has
+// already resolved the cell and forwards explicit flags instead.
 if (roulette) {
   const r = rouletteLobby(seed);
   mapName = r.map;
+  if (players === undefined) players = r.players;
+  if (!compact) compact = r.compact;
 }
 
 const baseParams: BotParams = autoplay || botUs ? { ...AUTOPLAY_PARAMS } : { ...DEFAULT_PARAMS };
@@ -234,6 +240,9 @@ async function main(): Promise<void> {
     throw new Error(`expected ${botParamSets.length} human slots, engine created ${humans.length}`);
   }
 
+  if (recordViewsPath) {
+    try { fs.mkdirSync(path.dirname(path.resolve(recordViewsPath)), { recursive: true }); } catch { /* optional instrumentation */ }
+  }
   const eventLogEnabled = !has("noEventLog") && process.env.OFML_EVENT_LOG !== "0";
   const logsDir = path.resolve(arg("logDir", path.join(engineRoot, "..", "results", "logs")));
   const stem = gameLogStem(seed);
@@ -257,7 +266,14 @@ async function main(): Promise<void> {
       sink = new FileEventSink(path.join(logsDir, isLeague ? `${stem}-bot${i}.events.jsonl` : `${stem}.events.jsonl`));
       sinks.push(sink);
     }
-    const exec = new BotExecution(`${gameID}:bot${i}`, new Nation(undefined, humans[i].info()), params, { events: sink, actor, nationFallback: !isLeague && has("nationFallback") });
+    const exec = new BotExecution(`${gameID}:bot${i}`, new Nation(undefined, humans[i].info()), params, {
+      events: sink, actor, nationFallback: !isLeague && has("nationFallback"),
+      // --recordViews: sampled features -> JSONL ({seed, engine, actor, ...})
+      recordView: recordViewsPath
+        ? (f: ViewFeatures) => { try { fs.appendFileSync(recordViewsPath, JSON.stringify({ seed, engine: "real-v0.38.2", actor, ...f }) + "\n"); } catch { /* optional instrumentation */ } }
+        : undefined,
+      recordEveryTicks: Math.max(1, Math.round(recordEveryMin * 600)),
+    });
     botExecs.push(exec);
     game.addExecution(exec);
   });

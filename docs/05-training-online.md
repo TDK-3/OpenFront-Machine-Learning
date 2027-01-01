@@ -28,11 +28,16 @@ setting), so the stand-in sees the game through a view whose
 
 ## Roulette lobbies
 
-`--roulette` draws (map, players, compact) from the **real online 30+
-FFA mix** by seed (the reference bot's `results/online-ffa-mix/
-ffa_cells*.json`, v0.35 playlist). `--bot us` puts our bot in the
-human slot; everyone else is a stand-in. `--autoplay` uses
-`AUTOPLAY_PARAMS`.
+`--roulette` draws (map, players, compact) by seed from
+`config/ffa_cells.json` — a **synthetic** mix generated from the
+v0.38.2 engine's own map list (154 maps × player tiers × Normal/
+Compact = 1,232 cells; `scripts/generate-ffa-cells.mjs`). It is a
+coverage mix, not the reference v0.35 live-playlist weighting
+(`ffa_cells_v035.json` is absent from this repo). The draw lives in
+`src/harness/roulette.ts` (shared by mock + real runners; inline
+8-map fallback when the file is missing; `OFML_FFA_CELLS` override).
+`--bot us` puts our bot in the human slot; everyone else is a
+stand-in. `--autoplay` uses `AUTOPLAY_PARAMS`.
 
 ```powershell
 # Windows/PowerShell (bash: same command with \ continuations).
@@ -43,10 +48,9 @@ node src/harness/Eval.mjs --difficulty Medium --seeds 64 --maxMin 75 `
   --sets '[{},{"trigger":0.55,"defK":0.75}]'
 ```
 
-To use the full cell mix, copy `ffa_cells_v035.json` from the reference
-repo into `config/` and point `BotGame.ts --roulette` at it (the
-current implementation draws from a built-in map/player list — same
-idea, smaller mix).
+To use the real playlist mix later, drop `ffa_cells_v035.json` into
+`config/` as `ffa_cells.json` (same `{cells:[{map,players,compact}]}`
+schema) — no code change needed.
 
 ## Value proxy (short games, long-game decisions)
 

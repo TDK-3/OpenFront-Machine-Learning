@@ -6,7 +6,7 @@
   "counter": 1, "cExtra": 1, "counterMax": 0.75, "cFloor": 0, "cPart": 0.75,
   "econ": 1, "factRatio": 0, "portRatio": 0, "earlyCity": 3, "earlyCityMin": 5,
   "cityPlace": 1, "cityDepth": 30, "cityDeepW": 1, "cityShoreW": 0.5, "cityRailW": 1, "citySamples": 25,
-  "ally": 1, "allyRange": 250, "betray": 0, "allyHumans": 0, "allySelect": 0, "allyStrong": 0.8,
+  "ally": 1, "allyMax": 5, "allyRange": 250, "betray": 0, "allyHumans": 0, "allySelect": 0, "allyStrong": 0.8,
   "betrayOk": 0, "betrayMin": 5, "lapseStrike": 0,
   "boatPick": 1, "snipe": 1, "snipeK": 1, "snipeMax": 0.3, "snipeRange": 400, "snipeEvery": 100,
   "snipeHome": 0.5, "snipeWeak": 1, "pirate": 1, "pirateMax": 3, "pirateRange": 300, "pirateMin": 3,

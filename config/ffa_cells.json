@@ -1,0 +1,6168 @@
+{
+  "_comment": "SYNTHETIC roulette mix (roadmap #3): generated from the v0.38.2 engine's own map list by scripts/generate-ffa-cells.mjs. NOT the reference v0.35 live-playlist weights (ffa_cells_v035.json is absent from this repo). Cells cover real maps/sizes/player tiers uniformly; treat as coverage, not popularity.",
+  "generatedBy": "scripts/generate-ffa-cells.mjs",
+  "mapCount": 154,
+  "cellCount": 1232,
+  "cells": [
+    {
+      "map": "Achiran",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Achiran",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Achiran",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Achiran",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Achiran",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Achiran",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Achiran",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Achiran",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Aegean",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Aegean",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Aegean",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Aegean",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Aegean",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Aegean",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Aegean",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Aegean",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Africa",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Africa",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Africa",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Africa",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Africa",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Africa",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Africa",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Africa",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Alps",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Alps",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Alps",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Alps",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Alps",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Alps",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Alps",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Alps",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "AmazonRiver",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Americas",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Americas",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Americas",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Americas",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Americas",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Americas",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Americas",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Americas",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Antarctica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Antarctica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Antarctica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Antarctica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Antarctica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Antarctica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Antarctica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Antarctica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "ArchipelagoSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Arctic",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Arctic",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Arctic",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Arctic",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Arctic",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Arctic",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Arctic",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Arctic",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Asia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Asia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Asia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Asia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Asia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Asia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Asia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Asia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Australia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Australia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Australia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Australia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Australia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Australia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Australia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Australia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BabelMandebStrait",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Baikal",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Baikal",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Baikal",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Baikal",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Baikal",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Baikal",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Baikal",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Baikal",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BaikalNukeWars",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BajaCalifornia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Balkans",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Balkans",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Balkans",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Balkans",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Balkans",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Balkans",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Balkans",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Balkans",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Balkhash",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Balkhash",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Balkhash",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Balkhash",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Balkhash",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Balkhash",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Balkhash",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Balkhash",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Baltics",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Baltics",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Baltics",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Baltics",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Baltics",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Baltics",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Baltics",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Baltics",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Benelux",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Benelux",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Benelux",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Benelux",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Benelux",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Benelux",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Benelux",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Benelux",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BeringSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BeringSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BeringSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BeringSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BeringSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BeringSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BeringSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BeringSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BeringStrait",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BeringStrait",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BeringStrait",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BeringStrait",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BeringStrait",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BeringStrait",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BeringStrait",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BeringStrait",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BetweenTwoSeas",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BlackSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BlackSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BlackSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BlackSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BlackSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BlackSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BlackSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BlackSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BosphorusStraits",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Brahmaputra",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BrainRot",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BrainRot",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BrainRot",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BrainRot",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BrainRot",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BrainRot",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BrainRot",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BrainRot",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BranchingPaths",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Britannia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Britannia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Britannia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Britannia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Britannia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Britannia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Britannia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Britannia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "BritanniaClassic",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "California",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "California",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "California",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "California",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "California",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "California",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "California",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "California",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Canada",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Canada",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Canada",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Canada",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Canada",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Canada",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Canada",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Canada",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "CanaryIslands",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "CapeCod",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "CapeCod",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "CapeCod",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "CapeCod",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "CapeCod",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "CapeCod",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "CapeCod",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "CapeCod",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "CapeOfGoodHope",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Caribbean",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Caribbean",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Caribbean",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Caribbean",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Caribbean",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Caribbean",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Caribbean",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Caribbean",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "CaspianSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "CaspianSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "CaspianSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "CaspianSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "CaspianSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "CaspianSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "CaspianSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "CaspianSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Caucasus",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Caucasus",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Caucasus",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Caucasus",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Caucasus",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Caucasus",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Caucasus",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Caucasus",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "CentralAmerica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "ChannelIslands",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "China",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "China",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "China",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "China",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "China",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "China",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "China",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "China",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "ChoppingBlock",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "ClearwaterLakes",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Conakry",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Conakry",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Conakry",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Conakry",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Conakry",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Conakry",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Conakry",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Conakry",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Crimea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Crimea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Crimea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Crimea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Crimea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Crimea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Crimea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Crimea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "DanishStraits",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "DanishStraits",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "DanishStraits",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "DanishStraits",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "DanishStraits",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "DanishStraits",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "DanishStraits",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "DanishStraits",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "DeglaciatedAntarctica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Didier",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Didier",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Didier",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Didier",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Didier",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Didier",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Didier",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Didier",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "DidierFrance",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "DidierFrance",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "DidierFrance",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "DidierFrance",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "DidierFrance",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "DidierFrance",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "DidierFrance",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "DidierFrance",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Dyslexdria",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "EastAsia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "EastAsia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "EastAsia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "EastAsia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "EastAsia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "EastAsia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "EastAsia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "EastAsia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Europe",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Europe",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Europe",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Europe",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Europe",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Europe",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Europe",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Europe",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "EuropeClassic",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "FalklandIslands",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "FaroeIslands",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "FingerLakes",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "FingerLakes",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "FingerLakes",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "FingerLakes",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "FingerLakes",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "FingerLakes",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "FingerLakes",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "FingerLakes",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "FourIslands",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "FourIslands",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "FourIslands",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "FourIslands",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "FourIslands",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "FourIslands",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "FourIslands",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "FourIslands",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "France",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "France",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "France",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "France",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "France",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "France",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "France",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "France",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Galapagos",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Galapagos",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Galapagos",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Galapagos",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Galapagos",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Galapagos",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Galapagos",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Galapagos",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GatewayToTheAtlantic",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Germany",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Germany",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Germany",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Germany",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Germany",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Germany",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Germany",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Germany",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GiantWorldMap",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GreatLakes",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GreatLakes",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GreatLakes",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GreatLakes",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GreatLakes",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GreatLakes",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GreatLakes",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GreatLakes",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GulfOfGuinea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GulfOfMexico",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "GulfOfStLawrence",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Halkidiki",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Halkidiki",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Halkidiki",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Halkidiki",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Halkidiki",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Halkidiki",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Halkidiki",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Halkidiki",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Hawaii",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Hawaii",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Hawaii",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Hawaii",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Hawaii",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Hawaii",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Hawaii",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Hawaii",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Hecatestrait",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "HongKong",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "HongKong",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "HongKong",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "HongKong",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "HongKong",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "HongKong",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "HongKong",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "HongKong",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "HornOfAfrica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Iceland",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Iceland",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Iceland",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Iceland",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Iceland",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Iceland",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Iceland",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Iceland",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "IndianSubcontinent",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Indochina",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Indochina",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Indochina",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Indochina",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Indochina",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Indochina",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Indochina",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Indochina",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "IrishSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "IrishSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "IrishSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "IrishSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "IrishSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "IrishSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "IrishSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "IrishSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Italia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Italia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Italia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Italia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Italia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Italia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Italia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Italia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Japan",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Japan",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Japan",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Japan",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Japan",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Japan",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Japan",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Japan",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "JuanDeFucaStrait",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Korea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Korea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Korea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Korea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Korea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Korea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Korea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Korea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Labyrinth",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Labyrinth",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Labyrinth",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Labyrinth",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Labyrinth",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Labyrinth",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Labyrinth",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Labyrinth",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "LasVegasStrip",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Lemnos",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Lemnos",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Lemnos",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Lemnos",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Lemnos",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Lemnos",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Lemnos",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Lemnos",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Levant",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Levant",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Levant",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Levant",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Levant",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Levant",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Levant",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Levant",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Lisbon",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Lisbon",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Lisbon",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Lisbon",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Lisbon",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Lisbon",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Lisbon",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Lisbon",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "London",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "London",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "London",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "London",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "London",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "London",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "London",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "London",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "LosAngeles",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "LosAngeles",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "LosAngeles",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "LosAngeles",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "LosAngeles",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "LosAngeles",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "LosAngeles",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "LosAngeles",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Luna",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Luna",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Luna",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Luna",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Luna",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Luna",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Luna",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Luna",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Madagascar",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Madagascar",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Madagascar",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Madagascar",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Madagascar",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Madagascar",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Madagascar",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Madagascar",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Manicouagan",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Manicouagan",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Manicouagan",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Manicouagan",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Manicouagan",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Manicouagan",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Manicouagan",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Manicouagan",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "MareNostrum",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "MareNostrum",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "MareNostrum",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "MareNostrum",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "MareNostrum",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "MareNostrum",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "MareNostrum",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "MareNostrum",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Mars",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Mars",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Mars",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Mars",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Mars",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Mars",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Mars",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Mars",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Mena",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Mena",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Mena",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Mena",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Mena",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Mena",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Mena",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Mena",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Mexico",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Mexico",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Mexico",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Mexico",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Mexico",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Mexico",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Mexico",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Mexico",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "MiddleEast",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "MiddleEast",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "MiddleEast",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "MiddleEast",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "MiddleEast",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "MiddleEast",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "MiddleEast",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "MiddleEast",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "MilkyWay",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "MilkyWay",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "MilkyWay",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "MilkyWay",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "MilkyWay",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "MilkyWay",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "MilkyWay",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "MilkyWay",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "MississippiRiver",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Montreal",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Montreal",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Montreal",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Montreal",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Montreal",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Montreal",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Montreal",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Montreal",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "MoreThanLuck",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "NewYorkCity",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "NewZealand",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "NewZealand",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "NewZealand",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "NewZealand",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "NewZealand",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "NewZealand",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "NewZealand",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "NewZealand",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "NileDelta",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "NileDelta",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "NileDelta",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "NileDelta",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "NileDelta",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "NileDelta",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "NileDelta",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "NileDelta",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "NorthAmerica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "NorthwestPassage",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Oceania",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Oceania",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Oceania",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Oceania",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Oceania",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Oceania",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Oceania",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Oceania",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Ommatrypta",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Onion",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Onion",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Onion",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Onion",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Onion",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Onion",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Onion",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Onion",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "OttomanEmpire",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Pangaea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Pangaea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Pangaea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Pangaea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Pangaea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Pangaea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Pangaea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Pangaea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Paris",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Paris",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Paris",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Paris",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Paris",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Paris",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Paris",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Paris",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Passage",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Passage",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Passage",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Passage",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Passage",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Passage",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Passage",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Passage",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Pluto",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Pluto",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Pluto",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Pluto",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Pluto",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Pluto",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Pluto",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Pluto",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "PulicatLake",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "PulicatLake",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "PulicatLake",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "PulicatLake",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "PulicatLake",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "PulicatLake",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "PulicatLake",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "PulicatLake",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "QingChina",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "QingChina",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "QingChina",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "QingChina",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "QingChina",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "QingChina",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "QingChina",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "QingChina",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "RioDeJaneiro",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Russia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Russia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Russia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Russia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Russia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Russia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Russia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Russia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "SanFrancisco",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Scandinavia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Scandinavia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Scandinavia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Scandinavia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Scandinavia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Scandinavia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Scandinavia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Scandinavia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Sierpinski",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Sierpinski",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Sierpinski",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Sierpinski",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Sierpinski",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Sierpinski",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Sierpinski",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Sierpinski",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Sol",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Sol",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Sol",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Sol",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Sol",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Sol",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Sol",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Sol",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "SouthAmerica",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "SoutheastAsia",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "StraitOfGibraltar",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "StraitOfHormuz",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "StraitOfMalacca",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Surrounded",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Surrounded",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Surrounded",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Surrounded",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Surrounded",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Surrounded",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Surrounded",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Surrounded",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Svalmel",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Svalmel",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Svalmel",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Svalmel",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Svalmel",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Svalmel",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Svalmel",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Svalmel",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "TaiwanStrait",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "TheBox",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "TheBox",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "TheBox",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "TheBox",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "TheBox",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "TheBox",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "TheBox",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "TheBox",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "TierraDelFuego",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Titan",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Titan",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Titan",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Titan",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Titan",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Titan",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Titan",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Titan",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Tongass",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Tongass",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Tongass",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Tongass",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Tongass",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Tongass",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Tongass",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Tongass",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Torngat",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Torngat",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Torngat",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Torngat",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Torngat",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Torngat",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Torngat",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Torngat",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Tourney1",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Tourney1",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Tourney1",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Tourney1",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Tourney1",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Tourney1",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Tourney1",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Tourney1",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Tourney2",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Tourney2",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Tourney2",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Tourney2",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Tourney2",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Tourney2",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Tourney2",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Tourney2",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Tourney3",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Tourney3",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Tourney3",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Tourney3",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Tourney3",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Tourney3",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Tourney3",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Tourney3",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Tourney4",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Tourney4",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Tourney4",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Tourney4",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Tourney4",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Tourney4",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Tourney4",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Tourney4",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "TradersDream",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "TradersDream",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "TradersDream",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "TradersDream",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "TradersDream",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "TradersDream",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "TradersDream",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "TradersDream",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Turkiye",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Turkiye",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Turkiye",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Turkiye",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Turkiye",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Turkiye",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Turkiye",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Turkiye",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "TwoLakes",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "TwoLakes",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "TwoLakes",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "TwoLakes",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "TwoLakes",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "TwoLakes",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "TwoLakes",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "TwoLakes",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Ukraine",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Ukraine",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Ukraine",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Ukraine",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Ukraine",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Ukraine",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Ukraine",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Ukraine",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "UnitedStates",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "UnitedStates",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "UnitedStates",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "UnitedStates",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "UnitedStates",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "UnitedStates",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "UnitedStates",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "UnitedStates",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "ValdesPeninsula",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "VancouverIsland",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Venice",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Venice",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Venice",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Venice",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Venice",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Venice",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Venice",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Venice",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Vietnam",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Vietnam",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Vietnam",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Vietnam",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Vietnam",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Vietnam",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Vietnam",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Vietnam",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "WarshipWarship",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "WhiteSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "WhiteSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "WhiteSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "WhiteSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "WhiteSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "WhiteSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "WhiteSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "WhiteSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "World",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "World",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "World",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "World",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "World",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "World",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "World",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "World",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "World10000",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "World10000",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "World10000",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "World10000",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "World10000",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "World10000",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "World10000",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "World10000",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "World4000",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "World4000",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "World4000",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "World4000",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "World4000",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "World4000",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "World4000",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "World4000",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "WorldInverted",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "WorldInverted",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "WorldInverted",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "WorldInverted",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "WorldInverted",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "WorldInverted",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "WorldInverted",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "WorldInverted",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "YangtzeRiver",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "YellowSea",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "YellowSea",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "YellowSea",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "YellowSea",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "YellowSea",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "YellowSea",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "YellowSea",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "YellowSea",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Yenisei",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Yenisei",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Yenisei",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Yenisei",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Yenisei",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Yenisei",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Yenisei",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Yenisei",
+      "players": 100,
+      "compact": true
+    },
+    {
+      "map": "Zealandia",
+      "players": 30,
+      "compact": false
+    },
+    {
+      "map": "Zealandia",
+      "players": 50,
+      "compact": false
+    },
+    {
+      "map": "Zealandia",
+      "players": 100,
+      "compact": false
+    },
+    {
+      "map": "Zealandia",
+      "players": 200,
+      "compact": false
+    },
+    {
+      "map": "Zealandia",
+      "players": 500,
+      "compact": false
+    },
+    {
+      "map": "Zealandia",
+      "players": 30,
+      "compact": true
+    },
+    {
+      "map": "Zealandia",
+      "players": 50,
+      "compact": true
+    },
+    {
+      "map": "Zealandia",
+      "players": 100,
+      "compact": true
+    }
+  ]
+}

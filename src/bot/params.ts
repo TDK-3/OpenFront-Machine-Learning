@@ -52,6 +52,7 @@ export interface BotParams {
   citySamples: number; // candidate tiles scored per city placement (engine: 25)
   // --- diplomacy -------------------------------------------------------------
   ally: number; // 1 = actively request alliances with nearby nations, renew, accept all
+  allyMax: number; // max simultaneous alliances (adapter-fed view cap; engine itself has none)
   allyRange: number; // request alliances with nations spawning within this range (+ all bordering)
   betray: number; // 1 = allow betrayal when "safe", 0 = never
   allyHumans: number; // 1 = also request alliances with nearby Human players
@@ -125,7 +126,7 @@ export const DEFAULT_PARAMS: BotParams = {
   counter: 0, cExtra: 0.5, counterMax: 0.6, cFloor: 0, cPart: 0,
   econ: 0, factRatio: 0, portRatio: 0, earlyCity: 0, earlyCityMin: 0,
   cityPlace: 0, cityDepth: 30, cityDeepW: 1, cityShoreW: 0.5, cityRailW: 1, citySamples: 25,
-  ally: 0, allyRange: 250, betray: 1, allyHumans: 0, allySelect: 0, allyStrong: 0.8,
+  ally: 0, allyMax: 5, allyRange: 250, betray: 1, allyHumans: 0, allySelect: 0, allyStrong: 0.8,
   betrayOk: 0, betrayMin: 5, lapseStrike: 0,
   boatPick: 0, snipe: 0, snipeK: 1, snipeMax: 0.3, snipeRange: 400, snipeEvery: 100,
   snipeHome: 0.5, snipeWeak: 1, pirate: 0, pirateMax: 3, pirateRange: 300, pirateMin: 3,
@@ -170,7 +171,7 @@ export const PARAM_RANGES: Partial<Record<keyof BotParams, [number, number]>> = 
 /** String-valued keys (everything else must be a finite number). */
 const STRING_KEYS = new Set(["teamAnchor", "teamIds"]);
 /** Integer-valued keys (tick/sample counts — fractional values break tick gating). */
-const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot"]);
+const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot", "allyMax"]);
 /** Keys that are fractions of a max/troop ratio and must stay in [0,1]. */
 const UNIT_INTERVAL_KEYS = [
   "defCap", "defMin", "openCap", "counterMax", "cFloor",
@@ -219,6 +220,7 @@ export function validateParams(p: BotParams): BotParams {
   if (p.citySamples < 1) throw new Error("citySamples must be >= 1");
   if (p.distCap <= 0) throw new Error("distCap must be > 0");
   if (p.teamSlot < 0 || p.teamSlot > 3) throw new Error("teamSlot must be in [0,3]");
+  if (p.allyMax < 0 || p.allyMax > 50) throw new Error("allyMax must be in [0,50]");
   for (const k of UNIT_INTERVAL_KEYS) {
     if (p[k] < 0 || p[k] > 1) throw new Error(`${k} must be in [0,1], got ${p[k]}`);
   }

@@ -1,0 +1,115 @@
+# Real-engine Tune cycle #1 + shadow determinism (2027-01-01)
+
+Records the first bounded real-engine Tune cycle (roadmap #4), its
+adoption-check verdict, the proxy-refit attempt, the shadow-engine
+headless determinism measurement (roadmap #2 headless stage), and the
+synthetic roulette mix (roadmap #3). All runs: real engine
+`real-v0.38.2`, results in gitignored `results/*.jsonl` + the games
+cache (`results/games_cache.jsonl` carries engine rows).
+
+## Tune cycle `realmed1` (Medium, 10-min cap)
+
+`Tune.mjs --difficulty Medium --gens 3 --pop 6 --seeds 2 --jobs 4
+--maxMin 10 --extra "--roulette --bot us --autoplay" --base
+config/bot-params.autoplay.json` (seeded from the adopted set).
+Generation bests (fitness is per-generation — fresh seeds each gen, so
+cross-gen numbers are not comparable):
+
+| Gen | Best fit | Wins | Deaths | Best params (tuned keys) |
+|---|---|---|---|---|
+| 0 | 0.205 | 0 | 0 | trigger .644, defK .492, cExtra 1.489, … |
+| 1 | 0.575 | 0 | 1 | trigger .606, defK .579, cExtra 1.5, … |
+| 2 | 0.361 | 0 | 0 | trigger .606, defK 1.391, cExtra .491, counterMax .9, … |
+
+Full gen-2 candidate:
+`{"trigger":0.606,"reserve":0.242,"expand":0.379,"rate":53,"wDist":1.148,"wLand":0.859,"wTribe":1.313,"distCap":452,"defK":1.391,"defMin":0.131,"allyRange":270,"defCap":0.801,"cExtra":0.491,"counterMax":0.9,"cFloor":0.304,"cPart":0.568,"dumpAt":1,"dumpKeep":0.291,"dumpRel":2.352}`
+
+(Note: an earlier accidental launch used Tune's default Impossible
+difficulty; it was discarded and rerun as above. Tune defaults to
+Impossible — always pass --difficulty explicitly.)
+
+## Adoption check (paired Eval, CI>0 rule) — REJECTED
+
+`Eval.mjs --tag adopt1 --difficulty Medium --seeds 16 --maxMin 10
+--extra "--roulette --bot us --autoplay" --sets '[{}, <gen-2 candidate>]'`
+(control `{}` = adopted `AUTOPLAY_PARAMS`):
+
+| Set | n | Win | Dead | Timeout | phaseFit | finalShare |
+|---|---|---|---|---|---|---|
+| Control (adopted) | 16 | 1 | 6 | 9 | 1.129 | 0.065 |
+| Gen-2 candidate | 16 | 0 | 6 | 10 | 0.901 | 0.038 |
+
+Paired vs control: mean **−0.228**, 95% CI **[−1.634, +0.733]**, W7/L6/T3,
+sign p=1.0, verdict `open` — the CI does not clear 0, so per the
+adoption rule the candidate is **not adopted**; `AUTOPLAY_PARAMS` is
+unchanged. The same eval doubles as the StandIn online-FFA-style run
+(`--roulette --bot us` on the real engine): Medium roulette lobbies at
+10 min are deadly (37% dead for both sets) — more signal that
+late-game closing, not early survival, is the binding constraint.
+
+## Proxy refit — attempted, not viable yet
+
+`proxy_fit.py` on the cache (127 real rows after this round, 2 wins
+total): alive@15m = **0**, alive@10m = 4 — below the ≥10-alive floor,
+so `pwin15` weights are **unchanged**. A 5-minute fit exists
+(CV AUC 0.936 among alive@5m) but with 2 wins it mostly learns
+death-avoidance, not winning; not pasted into `stats.mjs`. Refit
+becomes viable once longer games (≥25 min) with wins accumulate —
+the new `--recordViews` dataset (below) is joined by seed to cache
+outcomes for per-minute buckets, with the same sufficiency floors.
+
+## Shadow determinism (`ShadowCheck.mjs`, roadmap #2 headless)
+
+Three-way runs (uninterrupted vs snap→restore→continue), same
+seed/params; resumed bots are fresh `BotExecution`s (engine snapshots
+store bot slots as `NationExecution`), so adapter-ephemeral state
+(seen attackers, alliance cooldowns, nuke episodes) resets by
+construction. All three seeds **DIVERGED** beyond the CLOSE band
+(finalShare diff < 0.002), outcomes matched (`timeout`) in all:
+
+| Run | Setup | Snap share | Uninterrupted | Resumed | Max cp diff |
+|---|---|---|---|---|---|
+| s1 | Oceania compact, snap@1m→6m | 0.0275 | 0.0568 (rank 3) | 0.0312 (rank 5) | 0.0142 @5m |
+| s2 | Oceania compact, snap@3m→8m | 0.4015 | 0.4551 | 0.4796 | 0.0058 |
+| s3 | World Normal, snap@2m→8m | 0.0473 | 0.0273 | 0.0541 | 0.0223 |
+
+The leader's share also diverges (s1 @5m: 0.565 vs 0.471), so the
+round trip perturbs engine-wide evolution (execution-list order /
+nation-internal RNG), not just the bot's memory. Takeaway for the
+browser shadow engine: even with a perfect snapshot, a
+re-simulated bot instance must tolerate share-level divergence of
+~0.005–0.03 within a few minutes — hash-exact sync is achievable
+only if the shadow bot's ephemeral state (alliance cooldowns, seen
+sets, decision timers) is itself snapshotted/restored, which the
+current `BotExecutionSnapshot` v1 does only partially (see
+`src/bot/BotExecution.ts` header). Desync policy for play: treat
+>0.05 share divergence *at the same tick* as a hard desync stop;
+share drift below that is expected noise. Re-run:
+`npm run shadow-check -- --name s1 --seed shadow1 --map Oceania --compact --snapAt 1 --maxMin 6`.
+
+## Roulette mix (roadmap #3, synthetic)
+
+`config/ffa_cells.json`: 154 engine maps × Normal tiers
+[30,50,100,200,500] + Compact tiers [30,50,100] = **1,232 cells**,
+generated by `scripts/generate-ffa-cells.mjs` from the v0.38.2 map
+list (Tutorial excluded). Labelled synthetic in-file — it is a
+coverage mix, not the v0.35 live-playlist weighting.
+`src/harness/roulette.ts` draws from the file (env
+`OFML_FFA_CELLS` override; legacy inline 8-map table fallback) and
+is shared by mock `BotGame` and the real runner, so a seed means
+the same lobby on both engines. Verified live: seed `smokeR` draws
+`{PulicatLake, 200, Normal}` and the real run reports
+`nations=200, map=PulicatLake`.
+
+## Value instrumentation (roadmap #6 increment)
+
+`BotGame --recordViews <path> [--recordEveryMin m]` samples flat
+`GameView` features (`src/bot/recordViews.ts`: share, rank,
+troops home/out, structures, incoming-nuke ETA, alliances, …) to
+JSONL on both engines without perturbing play (recording is a pure
+read; mock determinism test included). `proxy_fit.py --views
+<path> [--cache <path>]` joins samples to cache outcomes by seed
+and fits per-minute-bucket logistic value models with explicit
+sufficiency floors. Verified end-to-end (1-seed Eval → 3 joined
+samples, buckets correctly report insufficient data). Full RL
+remains gated on params settling (roadmap non-goal).

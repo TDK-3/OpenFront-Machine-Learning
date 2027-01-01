@@ -32,12 +32,25 @@
 2. **Full shadow engine in the userscript** (port the pattern from
    `userscript-source/src/shadow.ts`): re-simulate + hash-compare,
    stop the bot on desync. Without it, browser play is untrusted.
+   **Headless stage done 2027-01-01:** `ShadowCheck.mjs`
+   snap→restore→continue vs uninterrupted diverges 0.006–0.027 final
+   share (outcomes match) — quantified tolerance in
+   `docs/research/real-engine-tune1.md`. Browser port still needs a
+   live page to validate against.
 3. **Full online-FFA mix:** copy `ffa_cells_v035.json` from the
    reference repo into `config/`; make `--roulette` draw from it
    (map, players, compact) instead of the built-in list.
+   **Synthetic fallback done 2027-01-01:** `config/ffa_cells.json`
+   (1,232 cells from the engine map list, labelled synthetic) +
+   shared `src/harness/roulette.ts` draw with inline fallback
+   (see `docs/research/real-engine-tune1.md`).
 4. **First real training runs:** local Impossible eval (64 seeds,
    phaseFit) → tune (10 gens) → online-FFA eval (fit) → refit
    `proxy_fit.py` on the cache. Record results in `docs/research/`.
+   **First bounded cycle done 2027-01-01** (Medium, 3-gen tune +
+   adoption-check paired eval): candidate **rejected** (CI crossed
+ 0); proxy refit blocked on corpus (0 alive@15m, 2 wins). See
+   `docs/research/real-engine-tune1.md`. Larger/longer cycles remain.
 5. **Replay-driven knowledge:** port the reference `review-tools/`
    pattern (spawn atlas, expansion sim, tactic checks) to study real
    replays and extract new params (e.g. Big Mama feints, boat
@@ -47,6 +60,10 @@
    consider a small policy net over the same `GameView`. The
    `GameView`/`Action` seam already supports this — the policy becomes
    one implementation of `decide(view)`.
+   **Instrumentation increment done 2027-01-01:** `BotGame
+   --recordViews` sampled-feature JSONL (both engines, pure-read) +
+   `proxy_fit.py --views` per-minute-bucket fits with sufficiency
+   floors. Net itself still gated on params settling.
 7. **Team games:** finish `teamSpawn` ring logic in the adapter — **done 2027-01-01** (`resolveTeamRingTile` + anchor-wait/`teamLead` in `BotExecution`, kin/focus in the policy; see TODO.md)
    (currently policy-side only).
 8. **Real-engine BotGame runner:** port a genuine headless runner
