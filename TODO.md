@@ -108,17 +108,13 @@ worked top-down; each notes its blockers/feed-ins.
       32 (+0.029, CI open, W5/L1/T26) → stays implemented, **off**
       until atoms pair with a pushable force. Record:
       `docs/research/real-engine-r5tune-r6atom.md`.
-      *Win accumulation*: `winacc1` (24 games, adopted set, 30m) =
-      0 wins (20D/3T/1L); `winacc2` (24 games, same set) = 0 wins
-      (20D/2T/2L). Combined 48 games, **0 wins**. Measured lobby-size
-      split (winacc1): ≤100-player lobbies survive longer (median
-      death 9.6m vs 4.8m in >100p). The only real-engine win so far
-      is `r5cand_5` (control arm of the r5cand eval, 56p, 16.3m),
-      not a winacc batch. Next batches 3+: consider a small-lobby-skewed
-      draw (`--maxPlayers 100`, harness-side, labelled) implemented
-      BETWEEN batches (never mid-run — Eval spawns fresh processes
-      per game and reads current code), to raise wins/game while the
-      proxy's `log players/50` feature absorbs the mix shift.
+      *Win accumulation* (record: `docs/research/winacc-smalllobby.md`):
+      `winacc1` 0/24, `winacc2` 0/24, `winsmall1` (40 small-lobby
+      seeds, 56/76p, 30m) 0/40, `winsmall60` (14 non-dead extended to
+      60m) 0/14 → 0 wins in 88 game-runs on the adopted set. The only
+      real-engine win remains `r5cand_5`. Sampling is not converging;
+      stopped. Needs a decision: change the refit floor/data source,
+      or first raise the late-game win rate (policy work).
       Proxy refit dry-run on the current cache: games 221, alive@15m
       44 (floor 10 ✓), **wins_alive 1** (floor 3), CV AUC 0.884/0.977.
       Proxy refit **still blocked, precisely**: two fresh
