@@ -85,6 +85,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `mirvBank` | 0 | 1 = bank gold for a MIRV, then MIRV the rival + land-attack within 10 s |
 | `earlySilo` | 0 | >0 = first missile silo from this minute |
 | `counterNuke` | 0 | 1 = enemy nuke aimed near our land gets a nuke back within 30 s |
+| `atomPush` | 0 | 0–5 | >0 = offensive atoms: with gold ≥ atomBomb × atomPush, bomb the biggest bordering non-ally (garrison break + land push behind it); the multiple is the gold reserve, so income paces the fire rate. 0 = off |
 | `nukeRisk` | 0 | >0 = attacks on a nuke-armed player need a bigger edge |
 | `samSave` | 0 | >0 = while a SAM is due but gold is short, other builds wait |
 

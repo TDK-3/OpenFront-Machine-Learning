@@ -88,6 +88,7 @@ export interface BotParams {
   mirvBank: number; // 1 = bank gold for a MIRV, then MIRV the rival and land-attack within 10 s
   earlySilo: number; // >0 = first missile silo from this minute (gold saved once half-affordable)
   counterNuke: number; // 1 = an enemy nuke aimed near our land gets a nuke back at its owner within 30 s
+  atomPush: number; // >0 = offensive atoms: with no free land and gold >= atomBomb x atomPush, bomb the biggest bordering non-ally (0 = off)
   nukeRisk: number; // >0 = AI attacks on a nuke-armed player need a bigger edge
   samSave: number; // >0 = while a SAM is due but gold is short, other builds wait (max samSave min/SAM)
   // --- endgame / misc ------------------------------------------------------------
@@ -134,7 +135,7 @@ export const DEFAULT_PARAMS: BotParams = {
   boatPick: 0, snipe: 0, snipeK: 1, snipeMax: 0.3, snipeRange: 400, snipeEvery: 100,
   snipeHome: 0.5, snipeWeak: 1, pirate: 0, pirateMax: 3, pirateRange: 300, pirateMin: 3,
   pirateKeep: 0.5, pirateEvery: 100, boatStrike: 0, boatChain: 0, chainEvery: 100, sailMax: 0,
-  mirvSave: 0, mirvRich: 0, mirvBank: 0, earlySilo: 0, counterNuke: 0, nukeRisk: 0, samSave: 0,
+  mirvSave: 0, mirvRich: 0, mirvBank: 0, earlySilo: 0, counterNuke: 0, atomPush: 0, nukeRisk: 0, samSave: 0,
   dump: 0, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2,
   grab: 0, grabUntil: 10, grabRel: 0.8, grabK: 1, grabDist: 40,
   defPost: 0, defPostK: 1, richTarget: 0, richW: 1,
@@ -192,7 +193,7 @@ export const PARAM_RANGES: Partial<Record<keyof BotParams, [number, number]>> = 
   defK: [0, 1.5], defMin: [0, 0.4], allyRange: [80, 500], defCap: [0.3, 0.9],
   cExtra: [0, 1.5], counterMax: [0.3, 0.9], cFloor: [0.1, 0.6], cPart: [0, 1.5],
   dumpAt: [0.6, 1], dumpKeep: [0.2, 0.7], dumpRel: [0.3, 4],
-  chainEvery: [0, 600],
+  chainEvery: [0, 600], atomPush: [0, 5],
 };
 
 /** String-valued keys (everything else must be a finite number). */

@@ -94,11 +94,27 @@ worked top-down; each notes its blockers/feed-ins.
       once, provoking a seven-nation dogpile). Both knobs stay
       implemented but explicitly 0; retry only with gate-compliant
       semantics. Record: `docs/research/real-engine-r4wire.md`.
+      *Cycles `r5tune`/`r5cand`/`r6atom` (2027-01-01)*: expanded-range
+      Tune (incl. `commit`/`chainEvery`) gen-2 best (trigger .764,
+      rate 18) **rejected** by the 16-seed 30m paired eval (died
+      14/16 vs 10/16, share 1.7% vs 7.3%) — 2-seed tune fitness does
+      not transfer. The control arm recorded the **first real-engine
+      win** (`r5cand_5`, 16.3m, 80.1% share, rank 1/56, 56-player
+      lobby): post-15m, so **wins_alive = 1/3** toward the proxy-refit
+      floor. New knob `atomPush` (offensive atoms on a flush treasury
+      + silo): v1's `freeLandBorderTiles === 0` gate was dead logic
+      (all 16 seeds tied — unowned land keeps existing on roulette),
+      v2 (gold-only) gave +0.143 CI>0 at 16 seeds but washed out at
+      32 (+0.029, CI open, W5/L1/T26) → stays implemented, **off**
+      until atoms pair with a pushable force. Record:
+      `docs/research/real-engine-r5tune-r6atom.md`.
       Proxy refit **still blocked, precisely**: two fresh
       Medium-roulette batches with the adopted params (`audit15`:
       16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10
       T1 L1) lifted fit-eligible alive@15m 8 → **12** (floor 10 ✓),
-      but **wins_alive = 0** (floor 3): all 5 cached wins are Oceania
+      but wins_alive is now **1** of the 3 needed (the `r5cand_5`
+      first real-engine win, 16.3m; previously wins_alive = 0 — all
+      5 cached wins were Oceania
       compact ending <15m, so the alive@15m class is all-negative
       (CV AUC 0.0). `pwin15` weights therefore stay unchanged — do
       not refit until wins_alive ≥ 3 in the fit-eligible cache

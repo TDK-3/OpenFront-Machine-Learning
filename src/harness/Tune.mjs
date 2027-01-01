@@ -115,6 +115,9 @@ const RANGES = {
   dumpAt: [0.6, 1],
   dumpKeep: [0.2, 0.7],
   dumpRel: [0.3, 4],
+  commit: [0, 3],
+  chainEvery: [0, 600],
+  atomPush: [0, 5],
 };
 // Fixed (not tuned) params passed to every game, e.g. --fixed '{"ally":1,"betray":0}'
 let FIXED;
@@ -122,7 +125,7 @@ try { FIXED = JSON.parse(arg("fixed", "{}")); } catch (e) { fail(`--fixed is not
 if (!FIXED || typeof FIXED !== "object" || Array.isArray(FIXED)) fail("--fixed must be a JSON object");
 const BASE = { trigger: 0.55, reserve: 0.35, expand: 0.15, rate: 40, wDist: 2, wLand: 1, wTribe: 0.5,
   distCap: 400, defK: 0.75, defMin: 0.15, allyRange: 250, defCap: 0.6, cExtra: 0.5, counterMax: 0.6, cFloor: 0,
-  cPart: 0.75, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2 };
+  cPart: 0.75, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2, commit: 1.2, chainEvery: 100, atomPush: 0 };
 // --base file.json: start from a saved best set (only tuned keys are taken).
 if (arg("base", "")) {
   let b;
@@ -136,7 +139,7 @@ const rand = () => ((rngState = (rngState * 1103515245 + 12345) % 2147483648) / 
 const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math.PI * rand());
 const clip = (k, v) => Math.min(RANGES[k][1], Math.max(RANGES[k][0], v));
 const round = (p) =>
-  Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "rate" || k === "distCap" || k === "allyRange" ? Math.round(v) : +v.toFixed(3)]));
+  Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "rate" || k === "distCap" || k === "allyRange" || k === "chainEvery" ? Math.round(v) : +v.toFixed(3)]));
 // Cache keys are built per (candidate, seed) game; candidate objects are
 // stable within a generation, so memoize the rounded serialization.
 const keyCache = new WeakMap();

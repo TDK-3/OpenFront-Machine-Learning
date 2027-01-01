@@ -7,6 +7,7 @@ import { defenseFloor, pickTarget, spareTroops } from "../src/bot/attack.js";
 import { decideBuild } from "../src/bot/economy.js";
 import { decideDiplomacy } from "../src/bot/diplomacy.js";
 import { decideBoats } from "../src/bot/navy.js";
+import { decideNukes } from "../src/bot/nukes.js";
 import { BotPolicy } from "../src/bot/policy.js";
 import type { GameView, PlayerView } from "../src/bot/types.js";
 
@@ -281,5 +282,36 @@ describe("grab + navyFreeze (wired knobs)", () => {
     const tribe = player({ id: "tribe", type: "tribes", troops: 20000, effectiveTroops: 20000, coastalStructures: 3, borderTiles: 4 });
     const acts = new BotPolicy(mergeParams({ navyFreeze: 1 })).decide(view({ players: [inland, tribe] }));
     assert.ok(!acts.some((a) => a.type === "attack" && (a.targetId === "inland" || a.targetId === "tribe") && a.troops === 1));
+  });
+});
+
+describe("atomPush (offensive atoms when stalled)", () => {
+  const siloed = (gold: number, free = 0) =>
+    view({
+      me: { ...view().me, gold, silos: 2 },
+      freeLandBorderTiles: free,
+      players: [
+        player({ id: "big", tiles: 9000, troops: 30000, effectiveTroops: 30000, borderTiles: 6 }),
+        player({ id: "allybig", tiles: 9500, troops: 30000, effectiveTroops: 30000, borderTiles: 6, isAlly: true }),
+      ],
+    });
+  it("fires at the biggest bordering non-ally when stalled and flush", () => {
+    const out = decideNukes(siloed(500_000), mergeParams({ atomPush: 2 }));
+    assert.equal(out.length, 1);
+    assert.equal(out[0].kind, "atom");
+    assert.equal(out[0].targetId, "big"); // allybig excluded
+    assert.equal(out[0].reason, "atomPush");
+  });
+  it("stays home when gold is short or the knob is off; fires even with free land", () => {
+    assert.equal(decideNukes(siloed(300_000), mergeParams({ atomPush: 2 })).length, 0); // < 2x cost
+    assert.equal(decideNukes(siloed(500_000), mergeParams({ atomPush: 0 })).length, 0); // off
+    // no free-land gate: flush gold fires regardless (the gate variant tied all 16 seeds)
+    assert.equal(decideNukes(siloed(500_000, 40), mergeParams({ atomPush: 2 })).length, 1);
+    assert.equal(decideNukes(siloed(500_000), mergeParams({ atomPush: 2 })).length, 1);
+  });
+  it("no silo, no atoms (existing gate unchanged)", () => {
+    const v = siloed(500_000);
+    v.me.silos = 0;
+    assert.equal(decideNukes(v, mergeParams({ atomPush: 2 })).length, 0);
   });
 });
