@@ -47,14 +47,29 @@ export const NULL_SINK: EventSink = { record() {} };
 export class MemoryEventSink implements EventSink {
   readonly events: GameEvent[] = [];
   private ring: GameEvent[] = [];
+  private ringWrite = 0;
+  private ringCount = 0;
   constructor(private maxRetained = 100_000, private ringSize = 50) {}
   record(event: GameEvent): void {
     if (this.events.length < this.maxRetained) this.events.push(event);
-    this.ring.push(event);
-    if (this.ring.length > this.ringSize) this.ring.shift();
+    // Circular buffer: O(1) per record instead of push+shift memmoves.
+    const cap = this.ringSize;
+    if (cap > 0) {
+      if (this.ringCount < cap) { this.ring.push(event); this.ringCount++; }
+      else this.ring[this.ringWrite] = event;
+      this.ringWrite = (this.ringWrite + 1) % cap;
+    }
   }
   get count(): number { return this.events.length; }
-  lastEvents(n = this.ringSize): GameEvent[] { return this.ring.slice(-n); }
+  lastEvents(n = this.ringSize): GameEvent[] {
+    const want = Math.max(0, Math.min(n, this.ringCount));
+    if (want === 0) return [];
+    const cap = this.ringSize;
+    const start = (this.ringWrite - want + cap * 2) % cap;
+    const out: GameEvent[] = new Array(want);
+    for (let i = 0; i < want; i++) out[i] = this.ring[(start + i) % cap];
+    return out;
+  }
 }
 
 export interface EventContext {
@@ -116,35 +131,64 @@ export interface AggressionSummary {
  * the weights can be audited instead of trusting a magic scalar.
  */
 export function summarizeAggression(events: readonly GameEvent[], durationMin: number): AggressionSummary {
-  const attacks = events.filter((e) => e.type === "action.attack");
-  const boats = events.filter((e) => e.type === "action.boat");
-  const builds = events.filter((e) => e.type === "action.build");
+  // Single pass (was ~8 separate filter/map/reduce/spread passes over
+  // the whole stream; the Math.min/max spreads also risked stack
+  // overflow on very long event streams).
+  let attackCount = 0;
+  let boatCount = 0;
+  let buildCount = 0;
+  let allyActions = 0;
+  let nukes = 0;
+  let oppAttacks = 0;
+  let attackTroops = 0;
+  let ratioSum = 0;
+  let ratioCount = 0;
+  let firstAttackMin: number | null = null;
+  let lastAttackMin: number | null = null;
   const buildsByUnit: Record<string, number> = {};
-  for (const b of builds) buildsByUnit[b.unit ?? "?"] = (buildsByUnit[b.unit ?? "?"] ?? 0) + 1;
+  for (const e of events) {
+    switch (e.type) {
+      case "action.attack":
+        attackCount++;
+        attackTroops += e.troops ?? 0;
+        if (typeof e.ratio === "number" && Number.isFinite(e.ratio)) { ratioSum += e.ratio; ratioCount++; }
+        // Math.min/max accumulation (not </>) so NaN minutes propagate
+        // exactly like the previous Math.min(...)/Math.max(...) spreads.
+        firstAttackMin = firstAttackMin === null ? e.minute : Math.min(firstAttackMin, e.minute);
+        lastAttackMin = lastAttackMin === null ? e.minute : Math.max(lastAttackMin, e.minute);
+        break;
+      case "action.boat": boatCount++; break;
+      case "action.build":
+        buildCount++;
+        buildsByUnit[e.unit ?? "?"] = (buildsByUnit[e.unit ?? "?"] ?? 0) + 1;
+        break;
+      case "action.ally": allyActions++; break;
+      case "action.nuke": nukes++; break;
+      case "opponent.attack": oppAttacks++; break;
+      default: break;
+    }
+  }
   const dur = Math.max(durationMin, 1 / 60);
-  const attackTroops = attacks.reduce((s, e) => s + (e.troops ?? 0), 0);
-  const ratios = attacks.map((e) => e.ratio).filter((r): r is number => typeof r === "number" && Number.isFinite(r));
-  const meanAttackRatio = ratios.length ? ratios.reduce((s, r) => s + r, 0) / ratios.length : 0;
-  const oppAttacks = events.filter((e) => e.type === "opponent.attack").length;
+  const meanAttackRatio = ratioCount ? ratioSum / ratioCount : 0;
   const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
   const components = {
-    tempo: clamp01((attacks.length / dur) / 3),
+    tempo: clamp01((attackCount / dur) / 3),
     commitment: clamp01(meanAttackRatio / 0.5),
-    reach: clamp01((boats.length + events.filter((e) => e.type === "action.nuke").length) / Math.max(1, dur)),
+    reach: clamp01((boatCount + nukes) / Math.max(1, dur)),
   };
   return {
     durationMin: +dur.toFixed(3),
-    attackCount: attacks.length,
-    attacksPerMin: +(attacks.length / dur).toFixed(3),
+    attackCount,
+    attacksPerMin: +(attackCount / dur).toFixed(3),
     attackTroops: Math.round(attackTroops),
     meanAttackRatio: +meanAttackRatio.toFixed(3),
-    firstAttackMin: attacks.length ? +Math.min(...attacks.map((e) => e.minute)).toFixed(2) : null,
-    lastAttackMin: attacks.length ? +Math.max(...attacks.map((e) => e.minute)).toFixed(2) : null,
-    boatCount: boats.length,
-    buildCount: builds.length,
+    firstAttackMin: firstAttackMin !== null ? +firstAttackMin.toFixed(2) : null,
+    lastAttackMin: lastAttackMin !== null ? +lastAttackMin.toFixed(2) : null,
+    boatCount,
+    buildCount,
     buildsByUnit,
-    allyActions: events.filter((e) => e.type === "action.ally").length,
-    nukes: events.filter((e) => e.type === "action.nuke").length,
+    allyActions,
+    nukes,
     countersApprox: oppAttacks,
     index: +(0.5 * components.tempo + 0.3 * components.commitment + 0.2 * components.reach).toFixed(3),
     components: { tempo: +components.tempo.toFixed(3), commitment: +components.commitment.toFixed(3), reach: +components.reach.toFixed(3) },
@@ -184,7 +228,9 @@ export interface AnalyzableResult {
  * human (or the tuner) can audit the claim.
  */
 export function analyzeGame(result: AnalyzableResult, events: readonly GameEvent[], aggression?: AggressionSummary): GameAnalysis {
-  const dur = result.minutes ?? (events.length ? Math.max(...events.map((e) => e.minute)) : 0);
+  let maxEventMinute = -Infinity;
+  for (const e of events) maxEventMinute = Math.max(maxEventMinute, e.minute);
+  const dur = result.minutes ?? (events.length ? maxEventMinute : 0);
   const aggr = aggression ?? summarizeAggression(events, dur);
   const reasons: LossReason[] = [];
   const add = (code: string, detail: string, value?: number) => { reasons.push({ code, detail, ...(value !== undefined ? { value: +value.toFixed(4) } : {}) }); };
@@ -260,7 +306,11 @@ export function analyzeGame(result: AnalyzableResult, events: readonly GameEvent
   }
   const specific: LossReason[] = [];
   if (lastNukeMin !== null) {
-    const cp = [...events].reverse().find((e) => e.type === "state.checkpoint" && typeof e.details?.sams === "number");
+    let cp: GameEvent | undefined;
+    for (let i = events.length - 1; i >= 0; i--) {
+      const e = events[i];
+      if (e.type === "state.checkpoint" && typeof e.details?.sams === "number") { cp = e; break; }
+    }
     const samNote = cp ? ` (SAMs at last checkpoint: ${String(cp.details?.sams)})` : "";
     specific.push({
       code: "nuked",

@@ -31,7 +31,15 @@ export function decideBuild(view: GameView, p: BotParams): BuildDecision | null 
 
   // 1. SAM due? A silo-holding non-friend with no SAM cover is a nuke
   //    delivery date. SAMs beat cities (samSave blocks other builds).
-  const samDue = hostiles(view).some((h) => h.silos > 0 && me.sams < h.silos);
+  // One pass over hostiles for both stats below (samDue + defPost threat)
+  // instead of two scans (hostiles() itself is memoized per view).
+  let maxSilos = 0;
+  let threat = 0;
+  for (const h of hostiles(view)) {
+    if (h.silos > maxSilos) maxSilos = h.silos;
+    threat += h.troops;
+  }
+  const samDue = maxSilos > 0 && me.sams < maxSilos;
   if (samDue && gold >= c.sam) return { unit: "sam", reason: "samDue" };
   if (samDue && p.samSave > 0 && gold < c.sam) return null; // save for the SAM
 
@@ -44,7 +52,6 @@ export function decideBuild(view: GameView, p: BotParams): BuildDecision | null 
 
   // 3. Defense posts on threatened fronts (defPost).
   if (p.defPost) {
-    const threat = hostiles(view).reduce((s, h) => s + h.troops, 0);
     if (threat >= p.defPostK * Math.max(1, me.troops) && me.defensePosts < 3 && gold >= c.defensePost) {
       return { unit: "defensePost", reason: "threatenedFront" };
     }

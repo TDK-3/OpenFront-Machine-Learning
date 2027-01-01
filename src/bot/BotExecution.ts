@@ -87,10 +87,16 @@ function goldIncomePerSecond(mg: Game, me: Player): number {
   const tick = mg.ticks();
   const earned = Number(me.goldEarned());
   const prev = incomeSamples.get(me);
-  incomeSamples.set(me, { earned, tick });
-  if (!prev || tick <= prev.tick) return 0;
+  if (!prev) {
+    incomeSamples.set(me, { earned, tick });
+    return 0;
+  }
+  if (tick <= prev.tick) { prev.earned = earned; prev.tick = tick; return 0; }
   const dSec = (tick - prev.tick) / 10;
-  return dSec > 0 ? Math.max(0, (earned - prev.earned) / dSec) : 0;
+  const rate = dSec > 0 ? Math.max(0, (earned - prev.earned) / dSec) : 0;
+  prev.earned = earned;
+  prev.tick = tick;
+  return rate;
 }
 
 function unitCost(mg: Game, me: Player, type: UnitType, fallback: number): number {
@@ -131,7 +137,7 @@ function isWater(mg: Game, ref: TileRef): boolean {
 
 function hasWaterNeighbor(mg: Game, ref: TileRef): boolean {
   let found = false;
-  mg.forEachNeighbor(ref, (n) => { if (isWater(mg, n)) found = true; });
+  mg.forEachNeighbor(ref, (n) => { if (!found && isWater(mg, n)) found = true; });
   return found;
 }
 
@@ -152,12 +158,14 @@ export function buildGameView(
   const now = game.ticks();
   const myId = me.id();
   const myPortCount = me.unitCount(UnitType.Port);
-  const maxTroopsOf = (p: Player): number => {
+  const myTroops = me.troops();
+  const myTiles = me.numTilesOwned();
+  const maxTroopsOf = (p: Player, fallbackTroops: number): number => {
     try {
       const v = cfg.maxTroops(p);
-      return Number.isFinite(v) && v > 0 ? v : Math.max(1, p.troops());
+      return Number.isFinite(v) && v > 0 ? v : Math.max(1, fallbackTroops);
     } catch {
-      return Math.max(1, p.troops());
+      return Math.max(1, fallbackTroops);
     }
   };
 
@@ -173,8 +181,9 @@ export function buildGameView(
         touchesFree = true;
         return;
       }
-      if (o.id() === myId) return;
-      borderCounts.set(o.id(), (borderCounts.get(o.id()) ?? 0) + 1);
+      const oid = o.id();
+      if (oid === myId) return;
+      borderCounts.set(oid, (borderCounts.get(oid) ?? 0) + 1);
     });
     if (touchesFree) freeLandBorderTiles++;
   }
@@ -198,7 +207,7 @@ export function buildGameView(
       const tile = u.tile();
       let near = false;
       game.forEachNeighbor(tile, (n) => {
-        if (game.owner(n).id() === me.id()) near = true;
+        if (!near && game.owner(n).id() === myId) near = true;
       });
       if (near) count++;
     }
@@ -206,7 +215,8 @@ export function buildGameView(
   };
 
   for (const p of game.players()) {
-    if (p.id() === me.id()) continue;
+    const pid = p.id();
+    if (pid === myId) continue;
     const tiles = p.numTilesOwned();
     const troops = p.troops();
     const incoming = p.incomingAttacks();
@@ -219,23 +229,25 @@ export function buildGameView(
         incomingTroops += n;
         if (a.sourceTile() !== null) incomingBoatTroops += n;
       }
-      if (a.attacker().id() !== me.id()) underAttackByOthers = true;
+      if (a.attacker().id() !== myId) underAttackByOthers = true;
     }
-    const outgoing = outgoingByTarget.get(p.id()) ?? 0;
-    const coastalStructures = p.units([UnitType.City, UnitType.Port])
-      .filter((u: any) => hasWaterNeighbor(game, u.tile())).length;
+    const outgoing = outgoingByTarget.get(pid) ?? 0;
+    let coastalStructures = 0;
+    for (const u of p.units([UnitType.City, UnitType.Port])) {
+      if (hasWaterNeighbor(game, u.tile())) coastalStructures++;
+    }
     const alliance = me.allianceWith(p);
-    const borderTiles = borderCounts.get(p.id()) ?? 0;
+    const borderTiles = borderCounts.get(pid) ?? 0;
     const distance = borderTiles > 0 ? 0 : boxDistance(myBox, p.largestClusterBoundingBox);
     const boatReachable = myPortCount > 0 && coastalStructures > 0;
     players.push({
-      id: p.id(),
+      id: pid,
       name: p.name(),
       type: mapPlayerType(p.type()),
       alive: p.isAlive(),
       tiles,
       troops,
-      maxTroops: maxTroopsOf(p),
+      maxTroops: maxTroopsOf(p, troops),
       gold: Number(p.gold()),
       share: tiles / totalLand,
       // Engine: isAlliedWith(p) === (allianceWith(p) !== null) — reuse the
@@ -283,7 +295,8 @@ export function buildGameView(
     let speed = Number.NaN;
     try { speed = Number(cfg.nukeSpeed(type)); } catch { /* fall through to the 15s fallback */ }
     for (const u of game.units(type)) {
-      if (u.owner().id() === me.id()) continue;
+      const ownerId = u.owner().id();
+      if (ownerId === myId) continue;
       const dst = u.targetTile();
       if (dst === undefined || game.owner(dst).id() !== me.id()) continue;
       let eta = 15;
@@ -294,7 +307,7 @@ export function buildGameView(
           eta = Math.max(0, d / speed / 10);
         }
       } catch { /* keep fallback ETA */ }
-      incomingNukes.push({ ownerId: u.owner().id(), secondsToImpact: eta });
+      incomingNukes.push({ ownerId, secondsToImpact: eta });
     }
   }
 
@@ -306,7 +319,6 @@ export function buildGameView(
     }
   } catch { /* no doomsday clock in this lobby */ }
 
-  const myTroops = me.troops();
   return {
     tick: now,
     minute: now / 600, // 10 ticks/s
@@ -318,9 +330,9 @@ export function buildGameView(
     winShare: (typeof gc.winThresholdTenths === "number" && gc.winThresholdTenths > 0
       ? gc.winThresholdTenths : 800) / 1000,
     me: {
-      id: me.id(), tiles: me.numTilesOwned(), troops: myTroops, maxTroops: maxTroopsOf(me),
-      gold: Number(me.gold()), share: me.numTilesOwned() / totalLand,
-      cities: me.unitCount(UnitType.City), ports: me.unitCount(UnitType.Port),
+      id: myId, tiles: myTiles, troops: myTroops, maxTroops: maxTroopsOf(me, myTroops),
+      gold: Number(me.gold()), share: myTiles / totalLand,
+      cities: me.unitCount(UnitType.City), ports: myPortCount,
       factories: me.unitCount(UnitType.Factory),
       silos: me.unitCount(UnitType.MissileSilo), sams: me.unitCount(UnitType.SAMLauncher),
       warships: me.unitCount(UnitType.Warship),
@@ -379,15 +391,15 @@ export function sampleSpawnCandidates(game: Game, me: Player, gameID: string, co
   const random = new PseudoRandom(simpleHash(gameID) + simpleHash(me.id()));
   const width = game.width();
   const height = game.height();
-  const rivalRefs: TileRef[] = [];
+  const rivalCoords: { x: number; y: number }[] = [];
   for (const p of game.players()) {
     if (p.id() === me.id()) continue;
     const s = p.spawnTile();
-    if (s !== undefined) rivalRefs.push(s);
+    if (s !== undefined) rivalCoords.push({ x: game.x(s), y: game.y(s) });
   }
   for (const n of game.nations()) {
     const cell = (n as unknown as { spawnCell?: { x: number; y: number } }).spawnCell;
-    if (cell && game.isValidCoord(cell.x, cell.y)) rivalRefs.push(game.ref(cell.x, cell.y));
+    if (cell && game.isValidCoord(cell.x, cell.y)) rivalCoords.push({ x: cell.x, y: cell.y });
   }
   const componentSize = landComponentSizes(game);
   const out: SpawnCandidate[] = [];
@@ -417,15 +429,13 @@ export function sampleSpawnCandidates(game: Game, me: Player, gameID: string, co
       }
     }
     let distanceToRival = 9999;
-    const tx = game.x(tile);
-    const ty = game.y(tile);
-    for (const r of rivalRefs) {
-      const d = Math.abs(game.x(r) - tx) + Math.abs(game.y(r) - ty);
+    for (const r of rivalCoords) {
+      const d = Math.abs(r.x - cx) + Math.abs(r.y - cy);
       if (d < distanceToRival) distanceToRival = d;
     }
     out.push({
       tile,
-      distanceToRival: rivalRefs.length ? distanceToRival : 200,
+      distanceToRival: rivalCoords.length ? distanceToRival : 200,
       landDensity: landNeighbors / 9,
       landTiles: componentSize(tile),
       tribesNearby,
@@ -648,9 +658,13 @@ export class BotExecution extends NationExecution {
         const tile = spawn && Number.isFinite(spawn.tile) ? spawn.tile : candidates[0]?.tile;
         if (tile === undefined) return;
         this.spawnQueued = true;
-        try {
-          this.events.record(eventForAction({ type: "spawn", tile }, { tick: ticks, minute: view.minute, myTroops: view.me.troops, myShare: view.me.share }, this.actor));
-        } catch { /* a broken sink must never kill the bot */ }
+        // Skip building the event object entirely for the discard sink
+        // (the production default): eventForAction allocates per action.
+        if (this.events !== NULL_SINK) {
+          try {
+            this.events.record(eventForAction({ type: "spawn", tile }, { tick: ticks, minute: view.minute, myTroops: view.me.troops, myShare: view.me.share }, this.actor));
+          } catch { /* a broken sink must never kill the bot */ }
+        }
         mg.addExecution(new SpawnExecution(this.myGameID as GameID, me.info(), tile));
       } catch {
         return; // retry next tick with fresh state
@@ -684,47 +698,53 @@ export class BotExecution extends NationExecution {
       this.lastRecordTick = ticks;
       try { this.recordView(sampleViewFeatures(view)); } catch { /* recorder failures are never fatal */ }
     }
+    const emitEvents = this.events !== NULL_SINK;
     if (!this.started) {
       this.started = true;
-      try {
-        this.events.record({ minute: view.minute, tick: ticks, type: "game.start", actor: this.actor, details: { engine: "real-v0.38.2" } });
-      } catch { /* sink failures are never fatal */ }
+      if (emitEvents) {
+        try {
+          this.events.record({ minute: view.minute, tick: ticks, type: "game.start", actor: this.actor, details: { engine: "real-v0.38.2" } });
+        } catch { /* sink failures are never fatal */ }
+      }
     }
     // Opponent telemetry: first sighting of each current attacker (boat
     // landings carry a sourceTile — stamped details.viaBoat for the loss
     // taxonomy), enemy-nuke episodes, and periodic checkpoints.
     try {
+      const meId = me.id();
       const attackers = new Map<string, { troops: number; viaBoat: boolean }>();
       for (const a of me.incomingAttacks()) {
         const id = a.attacker().id();
-        if (!id || id === me.id()) continue;
+        if (!id || id === meId) continue;
         const cur = attackers.get(id) ?? { troops: 0, viaBoat: false };
         cur.troops += Number(a.troops()) || 0;
         if (a.sourceTile() !== null) cur.viaBoat = true;
         attackers.set(id, cur);
       }
       for (const [id, info] of attackers) {
-        if (!this.seenAttackers.has(id)) {
-          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.attack", actor: id, targetId: me.id(), troops: info.troops, myShare: view.me.share, myTroops: view.me.troops, ...(info.viaBoat ? { details: { viaBoat: true } } : {}) });
+        if (emitEvents && !this.seenAttackers.has(id)) {
+          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.attack", actor: id, targetId: meId, troops: info.troops, myShare: view.me.share, myTroops: view.me.troops, ...(info.viaBoat ? { details: { viaBoat: true } } : {}) });
         }
       }
       this.seenAttackers = new Set(attackers.keys());
       const nukeNow = new Set<string>();
       for (const n of view.incomingNukes) {
         nukeNow.add(n.ownerId);
-        if (!this.nukeOwnersActive.has(n.ownerId)) {
-          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.nuke", actor: n.ownerId, targetId: me.id(), myShare: view.me.share, myTroops: view.me.troops, details: { secondsToImpact: n.secondsToImpact } });
+        if (emitEvents && !this.nukeOwnersActive.has(n.ownerId)) {
+          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.nuke", actor: n.ownerId, targetId: meId, myShare: view.me.share, myTroops: view.me.troops, details: { secondsToImpact: n.secondsToImpact } });
         }
       }
       this.nukeOwnersActive = nukeNow;
-      if (ticks % 600 < this.params.rate) {
+      if (emitEvents && ticks % 600 < this.params.rate) {
         this.events.record({ minute: view.minute, tick: ticks, type: "state.checkpoint", actor: this.actor, myShare: view.me.share, myTroops: view.me.troops, details: { gold: view.me.gold, tiles: view.me.tiles, sams: view.me.sams, silos: view.me.silos, cities: view.me.cities } });
       }
     } catch { /* telemetry must never kill the bot */ }
     for (const a of actions) {
-      try {
-        this.events.record(eventForAction(a, { tick: ticks, minute: view.minute, myTroops: view.me.troops, myShare: view.me.share }, this.actor));
-      } catch { /* a broken sink must never kill the bot */ }
+      if (emitEvents) {
+        try {
+          this.events.record(eventForAction(a, { tick: ticks, minute: view.minute, myTroops: view.me.troops, myShare: view.me.share }, this.actor));
+        } catch { /* a broken sink must never kill the bot */ }
+      }
       this.execute(mg, me, a, ticks);
     }
   }
@@ -770,12 +790,13 @@ export class BotExecution extends NationExecution {
       if (placed !== null && placed !== undefined) return placed;
     } catch { /* fall through to the bounded search */ }
     const preferBorder = type === UnitType.DefensePost || type === UnitType.SAMLauncher;
-    const total = me.tiles().size;
+    const myTilesSet = me.tiles();
+    const total = myTilesSet.size;
     const stride = Math.max(1, Math.floor(total / 200));
     const border = me.borderTiles();
     let fallback: TileRef | undefined;
     let i = 0;
-    for (const t of me.tiles()) {
+    for (const t of myTilesSet) {
       if ((i++ % stride) !== 0) continue;
       const onBorder = border.has(t);
       if (preferBorder !== onBorder && fallback === undefined) {
@@ -786,7 +807,7 @@ export class BotExecution extends NationExecution {
     }
     if (fallback !== undefined) return fallback;
     // Last resort: first tile at all (canBuild may still accept it).
-    for (const t of me.tiles()) return t;
+    for (const t of myTilesSet) return t;
     return me.spawnTile();
   }
 
@@ -828,10 +849,15 @@ export class BotExecution extends NationExecution {
         }
         case "build": {
           if (a.unit === "upgradeCity") {
-            const cities = me.units(UnitType.City)
-              .filter((u) => me.canUpgradeUnit(u))
-              .sort((u1, u2) => u1.level() - u2.level());
-            const target = cities[0];
+            // Min-level scan == filter + stable sort-by-level + take[0]
+            // (strict < keeps the first minimum in iteration order).
+            let target: any;
+            let bestLevel = Infinity;
+            for (const u of me.units(UnitType.City)) {
+              if (!me.canUpgradeUnit(u)) continue;
+              const lvl = u.level();
+              if (lvl < bestLevel) { bestLevel = lvl; target = u; }
+            }
             if (target) mg.addExecution(new UpgradeStructureExecution(me, target.id(), 1));
             break;
           }

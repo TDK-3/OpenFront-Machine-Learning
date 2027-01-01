@@ -35,36 +35,34 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
   // the engine tick; at 10 ticks/s, snipeEvery=100 checks ~every 10 s).
   const snipeDue = p.snipeEvery <= 0 || view.tick % Math.max(1, Math.round(p.snipeEvery)) < Math.max(1, p.rate);
   const kin = kinIdsOf(p.teamIds);
-  if (p.snipe && snipeDue && me.troops >= p.snipeHome * me.maxTroops) {
-    // Min-scan == sort-ascending + take[0] (strict < keeps the first
-    // minimum, matching stable-sort tie order) without the O(n log n).
+  const snipeActive = p.snipe && snipeDue && me.troops >= p.snipeHome * me.maxTroops;
+  const strikeActive = p.boatStrike > 0;
+  if (snipeActive || strikeActive) {
+    // One fused pass computes both extrema (was two full players[]
+    // scans). Min/max scans == sort + take[0]: strict </> keeps the
+    // first extremum, matching stable-sort tie order.
     let weakest: PlayerView | null = null;
-    for (const t of view.players) {
-      if (t.alive && !t.isAlly && !kin.has(t.id) && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange) {
-        if (!weakest || t.troops < weakest.troops) weakest = t;
-      }
-    }
-    for (const t of weakest ? [weakest] : []) {
-      const losing = t.incomingTroops > 0 || t.troops < p.snipeWeak * t.maxTroops;
-      if (!losing) continue;
-      const troops = Math.min(p.snipeMax * me.troops, Math.max(100, p.snipeK * (t.troops / Math.max(1, t.tiles)) * 40));
-      out.push({ targetId: t.id, troops, kind: "snipe", reason: "coastalStructure" });
-    }
-  }
-
-  // --- overseas strike -------------------------------------------------------
-  if (p.boatStrike > 0) {
     let richest: PlayerView | null = null;
     for (const t of view.players) {
-      if (t.alive && !t.isAlly && !kin.has(t.id) && t.boatReachable && t.borderTiles === 0 &&
+      if (snipeActive && t.alive && !t.isAlly && !kin.has(t.id) && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange) {
+        if (!weakest || t.troops < weakest.troops) weakest = t;
+      }
+      if (strikeActive && t.alive && !t.isAlly && !kin.has(t.id) && t.boatReachable && t.borderTiles === 0 &&
         (p.boatStrike >= 2 || t.isTraitor || t.isAFK)) {
         if (!richest || t.tiles > richest.tiles) richest = t;
       }
     }
-    for (const t of richest ? [richest] : []) {
-      const need = 1.3 * (t.isTraitor ? 0.6 : 1) * (t.effectiveTroops || t.troops);
+    if (snipeActive && weakest) {
+      const losing = weakest.incomingTroops > 0 || weakest.troops < p.snipeWeak * weakest.maxTroops;
+      if (losing) {
+        const troops = Math.min(p.snipeMax * me.troops, Math.max(100, p.snipeK * (weakest.troops / Math.max(1, weakest.tiles)) * 40));
+        out.push({ targetId: weakest.id, troops, kind: "snipe", reason: "coastalStructure" });
+      }
+    }
+    if (strikeActive && richest) {
+      const need = 1.3 * (richest.isTraitor ? 0.6 : 1) * (richest.effectiveTroops || richest.troops);
       if (need <= me.troops * 0.3) {
-        out.push({ targetId: t.id, troops: need, kind: "strike", reason: t.isTraitor ? "traitor" : "overseas" });
+        out.push({ targetId: richest.id, troops: need, kind: "strike", reason: richest.isTraitor ? "traitor" : "overseas" });
       }
     }
   }

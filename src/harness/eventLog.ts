@@ -16,11 +16,15 @@ import { analyzeGame, type EventSink, type GameEvent } from "../bot/events.js";
 import { log } from "./log.mjs";
 import type { MockResult } from "./mockEngine.js";
 
+/** Flush the file sink when the buffered tail reaches this many chars (~32KB). */
+const FLUSH_CHARS = 32_768;
+
 export class FileEventSink implements EventSink {
   private ring: GameEvent[] = [];
   /** Full retained stream (capped) so end-of-game analysis is exact, not windowed. */
   readonly events: GameEvent[] = [];
   count = 0;
+  private buffer = "";
   constructor(readonly filePath: string, private maxRetained = 200_000) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, ""); // truncate/create eagerly so failures surface early
@@ -30,8 +34,20 @@ export class FileEventSink implements EventSink {
     if (this.events.length < this.maxRetained) this.events.push(event);
     this.ring.push(event);
     if (this.ring.length > 50) this.ring.shift();
+    // Buffered appends: one open/write/close per ~32KB instead of per
+    // event (appendFileSync per record dominated sink cost in bulk
+    // logging). writeGameSummary flushes, so completed games always
+    // have full files; a hard-killed process loses at most the tail.
+    this.buffer += JSON.stringify(event) + "\n";
+    if (this.buffer.length >= FLUSH_CHARS) this.flush();
+  }
+  /** Write any buffered tail to disk. Also called by writeGameSummary. */
+  flush(): void {
+    if (!this.buffer) return;
+    const data = this.buffer;
+    this.buffer = "";
     try {
-      fs.appendFileSync(this.filePath, JSON.stringify(event) + "\n");
+      fs.appendFileSync(this.filePath, data);
     } catch (e) {
       log.warn(`event log write failed (${this.filePath}): ${(e as Error).message}`);
     }
@@ -80,6 +96,9 @@ export function writeGameSummary(
   sink: FileEventSink | { count: number; lastEvents(n?: number): GameEvent[]; filePath?: string },
   allEvents?: readonly GameEvent[],
 ): GameSummary {
+  // Ensure the .events.jsonl on disk is complete (incl. the game.end
+  // record the runner just wrote) before the summary points at it.
+  (sink as { flush?: () => void }).flush?.();
   const retained = (sink as { events?: readonly GameEvent[] }).events;
   const events = allEvents ?? retained ?? sink.lastEvents(50);
   const analysis = analyzeGame(result, events);

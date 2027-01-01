@@ -144,27 +144,42 @@ export type Action =
   | { type: "none" };
 
 // Memoized per GameView (adapters build a fresh view per decision, and
-// hostiles/bordering are recomputed several times per decide). The
-// cache validates on players-array identity + length; callers must NOT
-// mutate the returned array (sort a copy — hostiles() already returns a
-// fresh filtered array, which is the one callers sort).
-const borderingCache = new WeakMap<GameView, { players: PlayerView[]; list: PlayerView[] }>();
-export function borderingPlayers(view: GameView): PlayerView[] {
-  const hit = borderingCache.get(view);
-  if (hit && hit.players === view.players && hit.list.length >= 0 && view.players.length >= 0 && hit.players.length === view.players.length) return hit.list;
-  const list = view.players.filter((p) => p.alive && p.borderTiles > 0);
-  borderingCache.set(view, { players: view.players, list });
-  return list;
+// hostiles/bordering are recomputed several times per decide). One pass
+// builds both lists; caches validate on players-array identity + length.
+// IMPORTANT: the returned arrays are SHARED cache entries — callers must
+// not mutate or sort them in place (filter/scan instead, or copy first).
+// All in-repo callers only read them (audited: the only .sort in src/bot
+// operates on scoreTargets' own freshly mapped array).
+interface ViewLists { players: PlayerView[]; n: number; bordering: PlayerView[]; hostiles: PlayerView[] }
+const viewListsCache = new WeakMap<GameView, ViewLists>();
+function viewLists(view: GameView): ViewLists {
+  const hit = viewListsCache.get(view);
+  if (hit && hit.players === view.players && hit.n === view.players.length) return hit;
+  const bordering: PlayerView[] = [];
+  const hostilesList: PlayerView[] = [];
+  for (const p of view.players) {
+    if (!p.alive || p.borderTiles <= 0) continue;
+    bordering.push(p);
+    if (!p.isAlly) hostilesList.push(p);
+  }
+  const entry: ViewLists = { players: view.players, n: view.players.length, bordering, hostiles: hostilesList };
+  viewListsCache.set(view, entry);
+  return entry;
 }
-
+export function borderingPlayers(view: GameView): PlayerView[] {
+  return viewLists(view).bordering;
+}
 export function hostiles(view: GameView): PlayerView[] {
-  return borderingPlayers(view).filter((p) => !p.isAlly);
+  return viewLists(view).hostiles;
 }
 
 export function strongestHostile(view: GameView): PlayerView | null {
-  const h = hostiles(view);
-  if (!h.length) return null;
-  return h.reduce((a, b) => (b.troops > a.troops ? b : a));
+  let best: PlayerView | null = null;
+  for (const p of borderingPlayers(view)) {
+    if (p.isAlly) continue;
+    if (!best || p.troops > best.troops) best = p;
+  }
+  return best;
 }
 
 /**
@@ -172,10 +187,30 @@ export function strongestHostile(view: GameView): PlayerView | null {
  * ids). Kin are never attacked (land/boat/nuke/counter), never
  * betrayed, and are allied at spawn. Pure helper shared by attack,
  * diplomacy, navy, nukes and the policy counters.
+ *
+ * Parsed sets are cached by the raw string (small bounded LRU) and
+ * returned frozen: kinIdsOf was re-splitting/rebuilding a Set in every
+ * policy module on every decision tick. Callers only read (.has/.size).
  */
-export function kinIdsOf(teamIds: string): Set<string> {
-  if (!teamIds) return new Set();
-  return new Set(teamIds.split(",").map((s) => s.trim()).filter(Boolean));
+const kinCache = new Map<string, ReadonlySet<string>>();
+const EMPTY_KIN: ReadonlySet<string> = Object.freeze(new Set<string>());
+const KIN_CACHE_MAX = 16;
+export function kinIdsOf(teamIds: string): ReadonlySet<string> {
+  if (!teamIds) return EMPTY_KIN;
+  const hit = kinCache.get(teamIds);
+  if (hit) {
+    // Refresh recency (true LRU): re-insert at the tail.
+    kinCache.delete(teamIds);
+    kinCache.set(teamIds, hit);
+    return hit;
+  }
+  const frozen: ReadonlySet<string> = Object.freeze(new Set(teamIds.split(",").map((s) => s.trim()).filter(Boolean)));
+  if (kinCache.size >= KIN_CACHE_MAX) {
+    const oldest = kinCache.keys().next().value;
+    if (oldest !== undefined) kinCache.delete(oldest);
+  }
+  kinCache.set(teamIds, frozen);
+  return frozen;
 }
 
 export function leaderShare(view: GameView): number {
