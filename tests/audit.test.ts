@@ -208,57 +208,109 @@ describe("spawn (audit)", () => {
 });
 
 describe("BotExecution adapter (audit)", () => {
+  // Fakes mirror the REAL v0.38.2 engine surface (Game/Player in
+  // packages/engine/src/game/Game.ts): troops()/gold()/unitCount(),
+  // config().maxTroops(player), unitInfo(type).cost(), tile sets,
+  // incoming/outgoing Attacks. The adapter must never call the old
+  // stub-era methods (p.maxTroops(), game.borderSize(), mg.attack()).
   function fakePlayer(id: string, over: Record<string, unknown> = {}) {
+    const tiles = [1, 2, 3];
     return {
-      id: () => id, name: () => id, type: () => "nation", isAlive: () => true,
-      numTilesOwned: () => 1000, troops: () => 10000, maxTroops: () => 20000, gold: () => 50000,
-      isAlly: () => false, isTraitor: () => false, isAFK: () => false,
-      numUnits: () => 0, cityLevels: () => 0, goldIncome: () => 100,
+      id: () => id, smallID: () => 1, name: () => id, displayName: () => id,
+      type: () => "NATION", info: () => ({ id }),
+      isAlive: () => true, isPlayer: () => true, hasSpawned: () => true,
+      spawnTile: () => 1,
+      numTilesOwned: () => 1000, troops: () => 10000, gold: () => 50000n,
+      goldEarned: () => 100000n,
+      unitCount: () => 0, units: () => [],
+      tiles: () => new Set(tiles), borderTiles: () => new Set([1]),
+      canBuild: () => 1, canUpgradeUnit: () => false,
+      isAlliedWith: () => false, isFriendly: () => false, isOnSameTeam: () => false,
+      team: () => null, allianceWith: () => null, alliances: () => [],
+      incomingAllianceRequests: () => [], outgoingAllianceRequests: () => [],
+      canSendAllianceRequest: () => true,
+      incomingAttacks: () => [], outgoingAttacks: () => [],
+      canAttackPlayer: () => true,
+      isTraitor: () => false, isDisconnected: () => false,
+      lastTileChange: () => 600, largestClusterBoundingBox: null,
+      inDoomsdayClock: () => false, doomsdayClockTicks: () => 0,
+      sharesBorderWith: () => true,
       ...over,
     };
   }
   function fakeGame(players: ReturnType<typeof fakePlayer>[], me: ReturnType<typeof fakePlayer>) {
     let playersCalls = 0;
+    const added: unknown[] = [];
+    const byId = new Map(players.map((player) => [player.id(), player]));
     const game = {
-      config: () => ({ mapName: "World", gameConfig: () => ({ difficulty: "Impossible", mirv: 9_000_000 }) }),
+      config: () => ({
+        gameConfig: () => ({ difficulty: "Impossible", gameMap: "World", winThresholdTenths: 800 }),
+        maxTroops: () => 20000,
+        unitInfo: (type: string) => ({
+          cost: () => {
+            if (type === "MIRV") return 9_000_000n;
+            throw new Error("no cost");
+          },
+        }),
+        doomsdayClockConfig: () => ({ enabled: false, warnSeconds: 30 }),
+      }),
       players: () => { playersCalls++; return players; },
-      player: (_id: string) => undefined,
+      allPlayers: () => players,
+      player: (id: string) => byId.get(id),
+      hasPlayer: (id: string) => byId.has(id),
       ticks: () => 600,
+      totalLandTiles: () => 10000,
       numLandTiles: () => 10000,
-      borderSize: (_a: unknown, b: unknown) => (b === me ? 0 : 5),
-      distance: () => 0,
-      incomingTroops: () => 0,
-      outgoingTroops: (a: unknown, b: unknown) => (a === me && b !== me ? 300 : 0),
-      freeLandBorderTiles: () => 5,
-      spawn: () => { throw new Error("must not be called here"); },
-      attack: () => { throw new Error("attack on missing target must be guarded"); },
-      boat: () => {}, build: () => {}, requestAlliance: () => {},
-      renewAlliance: () => {}, breakAlliance: () => {}, nuke: () => {},
+      owner: (ref: number) => (ref === 2 ? other : me),
+      forEachNeighbor: (_t: number, cb: (n: number) => void) => cb(2),
+      nations: () => [],
+      unitInfo: (type: string) => ({
+        cost: () => {
+          if (type === "MIRV") return 9_000_000n;
+          throw new Error("no cost");
+        },
+      }),
+      units: () => [],
+      inSpawnPhase: () => false,
+      terrainType: () => 0,
+      isLand: () => true,
+      hasOwner: () => true,
+      isImpassable: () => false,
+      isValidCoord: () => true,
+      width: () => 100, height: () => 100,
+      x: (r: number) => r, y: () => 0, ref: (x: number) => x,
+      addExecution: (...execs: unknown[]) => { added.push(...execs); },
+      getWinner: () => null,
     };
-    return { game: game as never, calls: () => playersCalls };
+    const other = players.find((player) => player.id() !== me.id()) ?? me;
+    return { game: game as never, calls: () => playersCalls, added };
   }
 
   it("buildGameView derives troopsHome/troopsOut and config costs", () => {
-    const me = fakePlayer("me");
     const other = fakePlayer("other");
+    const me = fakePlayer("me", {
+      outgoingAttacks: () => [{ troops: () => 300, target: () => other, sourceTile: () => null }],
+    });
     const { game } = fakeGame([me, other], me);
     const v = buildGameView(game, me as never);
     assert.equal(v.me.troopsOut, 300);
     assert.equal(v.me.troopsHome, 9700);
-    assert.equal(v.costs.mirv, 9_000_000); // engine-config override wins
+    assert.equal(v.costs.mirv, 9_000_000); // engine unitInfo cost wins
     assert.equal(v.costs.city, 100_000); // fallback otherwise
   });
 
-  it("tick() survives missing targets and is rate-gated", () => {
-    const me = fakePlayer("me");
+  it("tick(ticks) survives the decision path and is rate-gated", () => {
     const attacker = fakePlayer("attacker", { troops: () => 9000 });
+    const me = fakePlayer("me", {
+      // An incoming 5000-troop attack triggers a counter (params.counter=1).
+      incomingAttacks: () => [{ troops: () => 5000, attacker: () => attacker, target: () => me, sourceTile: () => null }],
+    });
     const { game, calls } = fakeGame([me, attacker], me);
-    const g = game as unknown as { incomingTroops: () => number; player: (id: string) => unknown };
-    g.incomingTroops = () => 5000; // triggers a counter-attack at a missing player
-    const exec = new BotExecution("g1", {} as never, mergeParams({ counter: 1, rate: 40 }));
-    assert.doesNotThrow(() => exec.tick(game, me as never));
+    const exec = new BotExecution("g1", { playerInfo: { id: "me" } } as never, mergeParams({ counter: 1, rate: 40 }));
+    exec.init(game);
+    assert.doesNotThrow(() => exec.tick(600));
     assert.equal(calls(), 1);
-    assert.doesNotThrow(() => exec.tick(game, me as never)); // same game tick: gated
+    assert.doesNotThrow(() => exec.tick(600)); // same tick: gated by rate
     assert.equal(calls(), 1, "second tick at same game tick must be gated by rate");
   });
 });

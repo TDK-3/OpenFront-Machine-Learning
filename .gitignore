@@ -4,6 +4,8 @@ results/*.jsonl
 results/*.json
 results/*.snap
 results/*.log
+results/logs/
+results/live/
 !results/.gitkeep
 !results/README.md
 bot_runs/

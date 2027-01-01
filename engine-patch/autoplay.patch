@@ -12,7 +12,7 @@ index 62e9cfe05..8513e1be5 100644
      disableAlliances: z.boolean().nullable().optional(),
      disableClanTags: z.boolean().optional(),
 diff --git a/packages/engine/src/GameRunner.ts b/packages/engine/src/GameRunner.ts
-index adb668baf..9ab8ee32e 100644
+index adb668baf..2660157ab 100644
 --- a/packages/engine/src/GameRunner.ts
 +++ b/packages/engine/src/GameRunner.ts
 @@ -15,6 +15,7 @@ import {
@@ -31,7 +31,7 @@ index adb668baf..9ab8ee32e 100644
  import { DoomsdayClockExecution } from "./execution/DoomsdayClockExecution";
  import { Executor } from "./execution/ExecutionManager";
  import { PlayerExecution } from "./execution/PlayerExecution";
-@@ -116,10 +118,37 @@ export async function createGameRunner(
+@@ -116,10 +118,41 @@ export async function createGameRunner(
      callBack,
      editor ? map.manifest : null,
    );
@@ -45,7 +45,10 @@ index adb668baf..9ab8ee32e 100644
  
 +/**
 + * Solo autoplay: the code bot plays each human (it spawns them and then
-+ * attacks, builds and makes alliances on its own).
++ * attacks, builds and makes alliances on its own). nationFallback lets
++ * the inherited NationExecution behaviors (structures/warships/nukes)
++ * run alongside the policy overlay — league training via the headless
++ * runner leaves it off for clean param signal.
 + */
 +export function autoplayExecutions(
 +  gameStart: GameStartInfo,
@@ -63,6 +66,7 @@ index adb668baf..9ab8ee32e 100644
 +        `${gameStart.gameID}:${h.id}`,
 +        new Nation(undefined, h),
 +        AUTOPLAY_PARAMS,
++        { nationFallback: true },
 +      ),
 +  );
 +}

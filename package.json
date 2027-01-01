@@ -18,6 +18,7 @@
     "botgame": "node --import tsx src/harness/BotGame.ts",
     "eval": "node src/harness/Eval.mjs",
     "tune": "node src/harness/Tune.mjs",
+    "dashboard": "node src/dashboard/server.mjs",
     "analyze": "node scripts/run-python.mjs tools/analysis/analyze_runs.py",
     "proxy-fit": "node scripts/run-python.mjs tools/analysis/proxy_fit.py"
   },

@@ -6,7 +6,15 @@
  *     [--params '{"trigger":0.55,...}'] [--maxMin 40] [--map World] \
  *     [--players 30] [--fast] [--roulette] [--bot us] [--autoplay] \
  *     [--hopeless --earlyMin 10 --earlyShare 0.01] \
- *     [--snapAt 20 --snapOut game.snap] [--fromSnap game.snap]
+ *     [--snapAt 20 --snapOut game.snap] [--fromSnap game.snap] \
+ *     [--logLevel debug|info|warn|error|off] [--verbose|--quiet] \
+ *     [--noEventLog] [--logDir results/logs]
+ *
+ * Logging (docs/12-logging-dashboard.md): leveled logs go to stderr
+ * (OFML_LOG_LEVEL; --verbose=debug, --quiet=warn). Per-game event
+ * streams + end-of-game summaries (aggression + win/loss analysis) are
+ * written under results/logs/ unless --noEventLog / OFML_EVENT_LOG=0.
+ * Eval/Tune pass --noEventLog by default (bulk runs keep only JSONL).
  *
  * Prints ONE JSON line (the result) on stdout — Eval.mjs / Tune.mjs parse
  * the last line starting with "{". All diagnostics go to stderr.
@@ -34,12 +42,22 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
 import { runMockGame } from "./mockEngine.js";
+import { FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
+import { log, parseLevel } from "./log.mjs";
 
 const arg = (name: string, def = ""): string => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : def;
 };
 const has = (name: string) => process.argv.includes(`--${name}`);
+
+// Verbosity: explicit flag wins, then --verbose/--quiet, then env.
+{
+  const lvl = arg("logLevel", "");
+  const chosen = lvl || (has("verbose") ? "debug" : has("quiet") ? "warn" : "");
+  if (chosen) process.env.OFML_LOG_LEVEL = parseLevel(chosen);
+}
+const blog = log.child("botgame");
 
 const seed = arg("seed", "s1");
 const difficulty = arg("difficulty", "Impossible");
@@ -95,8 +113,35 @@ if (roulette) {
   lobbyPlayers = r.players;
 }
 
+// --league: bot-vs-bot param sets for the REAL engine runner. The mock
+// engine plays only set 0 (warned below); genuine multi-bot games need
+// setup-engine.mjs (see src/harness/RealBotGame.ts).
+const leagueJson = arg("league", "");
+let leagueSets: unknown[] = [];
+if (leagueJson) {
+  try {
+    const parsed: unknown = JSON.parse(leagueJson);
+    if (!Array.isArray(parsed) || parsed.length < 1 || parsed.length > 16) throw new Error("must be a JSON array of 1..16 param sets");
+    leagueSets = parsed;
+  } catch (e) {
+    console.error(`[BotGame] invalid --league: ${(e as Error).message}`);
+    process.exit(2);
+  }
+}
+
 let params: BotParams = { ...DEFAULT_PARAMS };
 if (autoplay || botUs) params = { ...AUTOPLAY_PARAMS };
+if (leagueSets.length) {
+  // Mock fallback uses set 0 as the single-bot params (real runner gets all).
+  try {
+    const first = leagueSets[0];
+    const obj = typeof first === "string" ? JSON.parse(first) : first;
+    if (obj && typeof obj === "object") params = mergeParams({ ...params, ...(obj as Partial<BotParams>) });
+  } catch (e) {
+    console.error(`[BotGame] invalid --league[0]: ${(e as Error).message}`);
+    process.exit(2);
+  }
+}
 if (paramsJson) {
   try {
     params = mergeParams({ ...params, ...JSON.parse(paramsJson) });
@@ -129,7 +174,16 @@ const realMarker = path.resolve(here, "../../tools/game/tests/bot/OFML_REAL_RUNN
 if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_USE_MOCK !== "1") {
   const fwd = [
     "--seed", seed, "--difficulty", difficulty, "--maxMin", String(maxMin),
-    "--params", paramsJson || "{}", "--fast",
+    "--map", lobbyMap,
+    ...(players !== undefined ? ["--players", String(players)] : []),
+    ...(has("compact") ? ["--compact"] : []),
+    ...(has("nationFallback") ? ["--nationFallback"] : []),
+    ...(leagueJson ? ["--league", leagueJson] : []),
+    ...(has("bots") ? ["--bots", arg("bots", "25")] : []),
+    "--params", paramsJson || "{}",
+    "--logDir", path.resolve(here, "../../results/logs"),
+    ...(has("noEventLog") ? ["--noEventLog"] : []),
+    "--fast",
     ...(roulette ? ["--roulette"] : []),
     ...(botUs ? ["--bot", "us"] : []),
     ...(autoplay ? ["--autoplay"] : []),
@@ -139,6 +193,7 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
     ...(snapAt > 0 ? ["--snapAt", String(snapAt)] : []),
     ...(snapOut ? ["--snapOut", snapOut] : []),
     ...(fromSnap ? ["--fromSnap", fromSnap] : []),
+    ...(process.env.OFML_LOG_LEVEL ? ["--logLevel", process.env.OFML_LOG_LEVEL] : []),
   ];
   const r = spawnSync(process.execPath, ["--import", "tsx", realEngine, ...fwd], {
     // windowsHide: no-op on POSIX, stops console flashes on Windows (docs/11-platforms.md)
@@ -147,17 +202,38 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
   process.exit(r.status ?? 1);
 }
 
+if (leagueSets.length > 1) {
+  blog.warn(`mock engine runs league set 0 only (${leagueSets.length} sets given); bot-vs-bot needs the real engine (scripts/setup-engine.mjs)`);
+}
 if (fromSnap) {
   // The mock engine cannot resume a snapshot; it replays from tick 0 with
   // the given params. Branching semantics require the real engine runner.
-  console.error("[BotGame] WARNING: mock engine ignores --fromSnap (replays from scratch); branching needs the real engine");
+  blog.warn("mock engine ignores --fromSnap (replays from scratch); branching needs the real engine");
 }
 
+const eventLogEnabled = !has("noEventLog") && process.env.OFML_EVENT_LOG !== "0";
+const logsDir = arg("logDir", path.resolve(here, "../../results/logs"));
+let sink: FileEventSink | undefined;
+let stem = "";
+if (eventLogEnabled) {
+  stem = gameLogStem(seed);
+  sink = new FileEventSink(path.join(logsDir, `${stem}.events.jsonl`));
+}
+blog.info(`start seed=${seed} diff=${difficulty} maxMin=${maxMin} players=${lobbyPlayers ?? "default"} roulette=${roulette} autoplay=${autoplay} events=${eventLogEnabled}`);
+blog.debug("params", params);
 const result = runMockGame(seed, params, maxMin, {
   difficulty, map: lobbyMap, players: lobbyPlayers,
   hopeless, earlyMin, earlyShare,
   snapAt: snapAt > 0 ? snapAt : undefined, snapOut: snapOut || undefined,
+  events: sink,
 });
+if (sink) {
+  try {
+    writeGameSummary(logsDir, stem, result, sink);
+  } catch (e) {
+    blog.warn(`summary write failed: ${(e as Error).message}`);
+  }
+}
 
 // Single JSON line on stdout (Eval/Tune parse the last "{" line).
 console.log(JSON.stringify(result));

@@ -99,6 +99,7 @@ budget (default **10 s**, `OFML_TEST_BUDGET_MS` to override locally):
 - [ ] `npm run typecheck` clean
 - [ ] `npm run smoke` OK (or N/A with reason)
 - [ ] No new platform-coupled code outside `src/platform/`; wrappers stay thin (docs/11)
+- [ ] Logs/events never touch stdout's JSON contract; dashboard stays read-only + localhost-default (docs/12)
 - [ ] No secrets / results committed; inputs validated at boundaries
 - [ ] Hot paths not slowed down (no per-tick waste added)
 - [ ] Docs updated (params/architecture/training as applicable)

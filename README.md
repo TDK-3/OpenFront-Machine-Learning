@@ -18,7 +18,7 @@ idea, proven by the reference bot
 
 ```powershell
 npm install            # tsx + typescript only (Node >= 20)
-npm test               # 66 unit tests, time-budgeted (fails if abnormally slow)
+npm test               # 79 unit tests, time-budgeted (fails if abnormally slow)
 npm run typecheck      # tsc --noEmit
 npm run smoke          # one headless game + tiny paired eval (mock engine, no download)
 ```
@@ -46,6 +46,12 @@ cd tools\game; npx tsc --noEmit   # verify the adapter against the real engine A
 `docs/09-roadmap.md`. Until it lands, headless training runs on the mock
 engine and the adapter is verified by typecheck inside `tools/game`.)
 
+Watch training live (dark-mode dashboard, desktop + mobile):
+
+```powershell
+.\scripts\dashboard.ps1   # http://127.0.0.1:4173 — or: npm run dashboard
+```
+
 Train against **players** (stand-in simulation — no real public games):
 
 ```powershell
@@ -70,6 +76,8 @@ src/harness/    training loop
   StandIn.ts    online-human stand-in (Impossible AI, human rules)
   mockEngine.ts deterministic mock simulator (CI/smoke; NOT the real engine)
 src/browser/    userscript panel + page-interaction snippets (openfront.io)
+src/dashboard/  live tracking UI (read-only server + store; docs/12)
+src/harness/log.mjs + live.mjs + eventLog.ts  leveled logging, live status, per-game event logs
 tools/analysis/ proxy_fit.py (P(win|state)), analyze_runs.py, spawn_analysis.py
 config/         bot-params + training configs (local vs online-FFA)
 scripts/        .ps1/.cmd (Windows) + .sh (POSIX) wrappers over shared Node cores (*.mjs)
@@ -77,7 +85,7 @@ src/platform/   the ONE platform seam: Python/npm/jobs/process rules per OS (doc
 engine-patch/   autoplay.patch (bot plays the human slot in solo games)
 reference/      REFERENCE_INDEX.md — what was taken from openfront-bot, with links
 docs/           research + strategy + architecture + training + evaluation
-tests/          node:test suites (66 tests, budgeted — see docs/10-pr-standard.md; platform rules in docs/11)
+tests/          node:test suites (79 tests, budgeted — see docs/10-pr-standard.md; platform rules in docs/11)
 results/        eval/tune outputs + games cache (gitignored)
 ```
 

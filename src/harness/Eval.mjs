@@ -41,6 +41,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { childSpawnOptions, defaultJobs, killChild } from "../platform/platform.mjs";
 import { METRICS, majors, pairedStats } from "./stats.mjs";
+import { createLogger, parseLevel } from "./log.mjs";
+import { writeLiveStatus } from "./live.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOTGAME = path.join(HERE, "BotGame.ts");
@@ -50,6 +52,35 @@ const arg = (n, d) => {
   return i >= 0 ? process.argv[i + 1] : d;
 };
 const fail = (msg) => { console.error(`[Eval] ${msg}`); process.exit(2); };
+// Verbosity (--logLevel/--verbose/--quiet or OFML_LOG_LEVEL) + live dashboard
+// status (--live / OFML_LIVE=1) + per-game event logs (--events; off by
+// default in bulk runs). Logs go to stderr; stdout keeps only JSON summaries.
+{
+  const lvl = arg("logLevel", "") || (process.argv.includes("--verbose") ? "debug" : process.argv.includes("--quiet") ? "warn" : "");
+  if (lvl) process.env.OFML_LOG_LEVEL = parseLevel(lvl);
+}
+const elog = createLogger({ prefix: "eval" });
+const LIVE = process.argv.includes("--live") || process.env.OFML_LIVE === "1";
+const EVENTS = process.argv.includes("--events");
+const EVENT_ARGS = EVENTS ? [] : ["--noEventLog"];
+const RESULTS_DIR = path.resolve(HERE, "../../results");
+const liveState = { played: 0, wins: 0, deaths: 0, timeouts: 0, errors: 0, recent: [] };
+let liveLastWrite = 0;
+function noteLive(r, si) {
+  liveState.played++;
+  if (r.outcome === "win") liveState.wins++;
+  else if (r.outcome === "dead") liveState.deaths++;
+  else if (r.outcome === "timeout") liveState.timeouts++;
+  else if (r.outcome === "error") liveState.errors++;
+  liveState.recent.push({ seed: r.seed, setIndex: si ?? null, outcome: r.outcome, finalShare: r.finalShare ?? 0, finalRank: r.finalRank ?? null, minutes: r.minutes ?? null });
+  if (liveState.recent.length > 50) liveState.recent.shift();
+  if (!LIVE) return;
+  const now = Date.now();
+  if (now - liveLastWrite < 500) return; // throttle atomic rewrites
+  liveLastWrite = now;
+  writeLiveStatus(RESULTS_DIR, { tool: "eval", tag: TAG, metric: METRIC, difficulty: DIFF, maxMin: +MAXMIN, ...liveState, recent: [...liveState.recent] },
+    { onError: (e) => elog.debug(`live status write failed: ${e.message}`) });
+}
 const intArg = (n, d, min) => {
   const v = +arg(n, String(d));
   if (!Number.isInteger(v) || v < min) fail(`--${n} must be an integer >= ${min}, got ${arg(n, String(d))}`);
@@ -127,7 +158,7 @@ function runGame(p, seed, more) {
     const child = spawn(
       process.execPath,
       ["--import", "tsx", BOTGAME, "--seed", seed, "--difficulty", DIFF,
-        "--maxMin", MAXMIN, "--params", JSON.stringify(p), "--fast", ...EARLY, ...EXTRA, ...more],
+        "--maxMin", MAXMIN, "--params", JSON.stringify(p), "--fast", ...EARLY, ...EXTRA, ...EVENT_ARGS, ...more],
       childSpawnOptions({ stdio: ["ignore", "pipe", "pipe"] }),
     );
     let out = "", err = "", settled = false;
@@ -144,7 +175,7 @@ function runGame(p, seed, more) {
     child.on("close", (code) => {
       const line = out.trim().split(/\r?\n/).filter((l) => l.startsWith("{")).pop();
       try { done(JSON.parse(line)); } catch {
-        if (err.trim()) console.error(`[Eval] game seed=${seed} failed (exit ${code}): ${err.trim().slice(0, 500)}`);
+        if (err.trim()) elog.warn(`game seed=${seed} failed (exit ${code}): ${err.trim().slice(0, 500)}`);
         done({ seed, outcome: "error", finalShare: 0, maxShare: 0 });
       }
     });
@@ -154,13 +185,14 @@ function runGame(p, seed, more) {
 const NL = String.fromCharCode(10);
 const cutFor = (i) => (HOPELESS && !(AUDIT > 0 && i % AUDIT === 0) ? ["--hopeless"] : []);
 
-async function play(p, seed, i, more = []) {
+async function play(p, seed, i, more = [], si = null) {
   const cut = cutFor(i);
   const key = [CODE, sorted(p), seed, DIFF, MAXMIN, EARLY.join(" "), EXTRA.join(" "), cut.join(""),
     ...more.map((x) => path.basename(String(x)))].join("|");
   if (USE_CACHE && cache.has(key)) {
     const r = { ...cache.get(key), set: p, cached: true };
     fs.appendFileSync(OUT, JSON.stringify(r) + NL);
+    noteLive(r, si);
     return r;
   }
   const r = await runGame(p, seed, [...cut, ...more]);
@@ -170,6 +202,7 @@ async function play(p, seed, i, more = []) {
   }
   r.set = p;
   fs.appendFileSync(OUT, JSON.stringify(r) + NL);
+  noteLive(r, si);
   return r;
 }
 
@@ -208,7 +241,7 @@ async function runBatch(seedIdx) {
   if (BRANCH > 0) {
     await pool(seedIdx.length, (k) => ensureSnap(seedIdx[k]));
     const skipped = seedIdx.filter((i) => !snapOf.get(i));
-    if (skipped.length) console.error(`[branch] no branch (dead/cut before ${BRANCH}m): seeds ${skipped.join(",")}`);
+    if (skipped.length) elog.warn(`[branch] no branch (dead/cut before ${BRANCH}m): seeds ${skipped.join(",")}`);
     seedIdx = seedIdx.filter((i) => snapOf.get(i));
   }
   const more = (i) => (BRANCH > 0 ? ["--fromSnap", snapOf.get(i)] : []);
@@ -217,7 +250,7 @@ async function runBatch(seedIdx) {
   await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => {
     while (next < tasks.length) {
       const t = tasks[next++];
-      results.push({ si: t.si, i: t.i, r: await play(SETS[t.si], `${SEED_PREFIX}${t.i}`, t.i, more(t.i)) });
+      results.push({ si: t.si, i: t.i, r: await play(SETS[t.si], `${SEED_PREFIX}${t.i}`, t.i, more(t.i), t.si) });
     }
   }));
 }
@@ -241,10 +274,13 @@ for (let b = 0; b < ALL_IDX.length; b += BATCH) {
     else if (s && s.n >= 12 && s.lo > 0) verdict[si] = "better";
   }
   alive = alive.filter((si) => verdict[si] !== "dropped");
-  console.error(`[race] seeds ${ALL_IDX[0]}..${idx[idx.length - 1]}: ` +
+  elog.info(`[race] seeds ${ALL_IDX[0]}..${idx[idx.length - 1]}: ` +
     SETS.map((_, si) => `${si}:${verdict[si]}`).join(" "));
   if (alive.every((si) => si === CONTROL || verdict[si] !== "open")) break;
 }
+
+if (LIVE) writeLiveStatus(RESULTS_DIR, { tool: "eval", tag: TAG, metric: METRIC, difficulty: DIFF, maxMin: +MAXMIN, done: true, ...liveState, recent: [...liveState.recent] }, { onError: () => {} });
+elog.info(`done: played=${liveState.played} wins=${liveState.wins} deaths=${liveState.deaths} timeouts=${liveState.timeouts} errors=${liveState.errors}`);
 
 SETS.forEach((p, si) => {
   const rs = results.filter((x) => x.si === si).map((x) => x.r);

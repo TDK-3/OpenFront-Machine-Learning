@@ -19,9 +19,8 @@
  * (the Proxy cost ~7% of a roulette game's CPU).
  */
 import type { Game } from "@openfront/engine/game/Game";
-import { Difficulty, Nation } from "@openfront/engine-api/game/GameTypes";
-import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
-import { simpleHash } from "@openfront/engine-lib/Util";
+import type { Nation } from "@openfront/engine-api/game/GameTypes";
+import { Difficulty, PseudoRandom, simpleHash } from "../bot/engine-executions.js";
 import { BotExecution, DEFAULT_PARAMS } from "../bot/BotExecution.js";
 
 /**

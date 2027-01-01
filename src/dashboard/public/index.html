@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>OpenFront ML — Tracking Dashboard</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>OpenFront ML <span class="dim">tracking dashboard</span></h1>
+    <p class="sub" id="updated">connecting…</p>
+  </div>
+  <div class="controls">
+    <span class="pill" id="livePill" role="status">—</span>
+    <button id="toggleLive" type="button" aria-pressed="true">Pause updates</button>
+    <button id="toggleTheme" type="button">Light mode</button>
+  </div>
+</header>
+
+<main>
+  <section class="cards" id="cards" aria-label="Totals"></section>
+
+  <section class="panel" id="livePanel" hidden>
+    <h2>Live run</h2>
+    <div id="liveBody"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Recent games</h2>
+    <div id="gamesBody"><p class="dim">No games yet — run a training/eval and results will appear here.</p></div>
+  </section>
+
+  <section class="panel">
+    <h2>Recent events</h2>
+    <div id="eventsBody"><p class="dim">Event-level detail appears here when games are run with event logging (BotGame default; Eval/Tune `--events`).</p></div>
+  </section>
+
+  <section class="panel" id="tunePanel" hidden>
+    <h2>Tuner generations</h2>
+    <div id="tuneBody"></div>
+  </section>
+
+  <footer class="dim small">
+    Read-only local dashboard over <code>results/</code> · dark by default · updates poll every 1s while enabled ·
+    verbosity: <code>OFML_LOG_LEVEL=debug</code> · see <code>docs/12-logging-dashboard.md</code>
+  </footer>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

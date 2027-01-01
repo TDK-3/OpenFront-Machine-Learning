@@ -67,7 +67,16 @@ on CPU, compare param sets on shared seeds, keep what wins more.
     `OFML_JOBS`). New OS-specific behavior goes there + thin
     `.ps1`/`.sh` wrappers over a Node core in `scripts/` — never as
     duplicated logic. See `docs/11-platforms.md`.
-11. **Ethics:** do not add code that plays real public games without
+11. **Logging/events:** stdout is machine-readable only (BotGame JSON
+    line, Eval/Tune summaries) — human logs go to stderr via
+    `src/harness/log.mjs` (levels: error/warn/info/debug/trace,
+    `OFML_LOG_LEVEL`). Game actions/events flow through the pure
+    `EventSink` seam in `src/bot/events.ts`; adapters record, the
+    harness persists (`eventLog.ts`). The dashboard
+    (`src/dashboard/`) is read-only and localhost-by-default — never
+    add write endpoints or non-localhost binding without updating
+    `docs/12-logging-dashboard.md`. See `TODO.md` for the next-update queue.
+12. **Ethics:** do not add code that plays real public games without
    disclosure, bypasses anti-bot checks, or fakes input. Stand-in
    simulation (`--roulette --bot us`) is the sanctioned way to train
    "vs players". See `src/browser/README.md`.
@@ -82,4 +91,5 @@ node --import tsx src/harness/BotGame.ts --seed s1 --maxMin 10 --fast
 node src/harness/Eval.mjs --seeds 12 --maxMin 30 --sets '[{},{"trigger":0.7}]'
 node src/harness/Tune.mjs --name imp1 --gens 10 --pop 12 --seeds 4 --maxMin 45
 npm run analyze -- results/eval_local.jsonl
+.\scripts\dashboard.ps1    # tracking UI at http://127.0.0.1:4173 (docs/12)
 ```

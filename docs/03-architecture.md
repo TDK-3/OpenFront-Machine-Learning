@@ -93,6 +93,11 @@ Full design: `docs/11-platforms.md`.
   pairedStats. `StandIn.ts` — online-human stand-in.
 - `mockEngine.ts` — deterministic grid sim implementing the troop/max
   formulas with simplified combat. **Not the real engine.**
+- `log.mjs` — leveled stderr logging (`OFML_LOG_LEVEL`); `live.mjs` —
+  atomic `results/live/status.json` for the dashboard; `eventLog.ts` —
+  per-game event files + win/loss summaries under `results/logs/`.
+- `src/dashboard/` — read-only tracking UI server + store (dark mode,
+  mobile-responsive, localhost default). See `docs/12-logging-dashboard.md`.
 
 ## Data flow (one game)
 

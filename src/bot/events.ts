@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Game event vocabulary + pure analysis (no IO, no platform APIs).
+ *
+ * Adapters (BotExecution real-engine, mockEngine) translate Actions and
+ * lifecycle moments into GameEvents and hand them to an EventSink. The
+ * default sink is a no-op, so production/engine play pays ~nothing; the
+ * harness attaches file/memory sinks for debugging and post-game
+ * analysis. This module is the contract that lets us answer, after a
+// game: what did the bot do, how aggressively, when, and — on a loss —
+// why/how it lost, from whatever the game state exposed.
+ */
+import type { Action } from "./types.js";
+
+export type GameEventType =
+  | "game.start" | "game.end"
+  | "action.spawn" | "action.attack" | "action.boat" | "action.build"
+  | "action.ally" | "action.nuke" | "action.other"
+  | "opponent.attack" | "state.checkpoint";
+
+export interface GameEvent {
+  /** game clock in minutes (adapter tick / 600) */
+  minute: number;
+  tick: number;
+  type: GameEventType;
+  /** e.g. "us" | opponent player id | "system" */
+  actor: string;
+  targetId?: string;
+  troops?: number;
+  ratio?: number;
+  unit?: string;
+  kind?: string;
+  actionType?: string;
+  myTroops?: number;
+  myShare?: number;
+  details?: Record<string, unknown>;
+}
+
+export interface EventSink {
+  record(event: GameEvent): void;
+}
+
+/** Default sink: discards everything (zero-cost in production play). */
+export const NULL_SINK: EventSink = { record() {} };
+
+/** Bounded in-memory sink (tests, summaries, dashboard recent-events). */
+export class MemoryEventSink implements EventSink {
+  readonly events: GameEvent[] = [];
+  private ring: GameEvent[] = [];
+  constructor(private maxRetained = 100_000, private ringSize = 50) {}
+  record(event: GameEvent): void {
+    if (this.events.length < this.maxRetained) this.events.push(event);
+    this.ring.push(event);
+    if (this.ring.length > this.ringSize) this.ring.shift();
+  }
+  get count(): number { return this.events.length; }
+  lastEvents(n = this.ringSize): GameEvent[] { return this.ring.slice(-n); }
+}
+
+export interface EventContext {
+  minute: number;
+  tick: number;
+  myTroops?: number;
+  myShare?: number;
+}
+
+/** Map a policy Action to its event form (shared by both adapters). */
+export function eventForAction(action: Action, ctx: EventContext, actor = "us"): GameEvent {
+  const base: GameEvent = {
+    minute: ctx.minute, tick: ctx.tick, type: "action.other", actor,
+    actionType: action.type,
+    ...(ctx.myTroops !== undefined ? { myTroops: ctx.myTroops } : {}),
+    ...(ctx.myShare !== undefined ? { myShare: ctx.myShare } : {}),
+  };
+  switch (action.type) {
+    case "spawn":
+      return { ...base, type: "action.spawn", details: { tile: action.tile } };
+    case "attack":
+      return { ...base, type: "action.attack", targetId: action.targetId, troops: action.troops, ratio: action.ratio };
+    case "boat":
+      return { ...base, type: "action.boat", targetId: action.targetId, troops: action.troops, ...(action.targetTile !== undefined ? { details: { targetTile: action.targetTile } } : {}) };
+    case "build":
+      return { ...base, type: "action.build", unit: action.unit };
+    case "allyRequest": case "allyAccept": case "allyRenew": case "breakAlliance":
+      return { ...base, type: "action.ally", targetId: action.targetId, kind: action.type };
+    case "nuke":
+      return { ...base, type: "action.nuke", targetId: action.targetId, kind: action.kind };
+    default:
+      return base;
+  }
+}
+
+export interface AggressionSummary {
+  durationMin: number;
+  attackCount: number;
+  attacksPerMin: number;
+  attackTroops: number;
+  meanAttackRatio: number;
+  firstAttackMin: number | null;
+  lastAttackMin: number | null;
+  boatCount: number;
+  buildCount: number;
+  buildsByUnit: Record<string, number>;
+  allyActions: number;
+  nukes: number;
+  countersApprox: number;
+  /** 0..1 heuristic index with transparent components (see components). */
+  index: number;
+  components: { tempo: number; commitment: number; reach: number };
+}
+
+/**
+ * How aggressively did the bot play? Pure aggregation over recorded
+ * events. `index` blends tempo (attacks/min), commitment (mean attack
+ * ratio), and reach (boats/nukes activity) — components are returned so
+ * the weights can be audited instead of trusting a magic scalar.
+ */
+export function summarizeAggression(events: readonly GameEvent[], durationMin: number): AggressionSummary {
+  const attacks = events.filter((e) => e.type === "action.attack");
+  const boats = events.filter((e) => e.type === "action.boat");
+  const builds = events.filter((e) => e.type === "action.build");
+  const buildsByUnit: Record<string, number> = {};
+  for (const b of builds) buildsByUnit[b.unit ?? "?"] = (buildsByUnit[b.unit ?? "?"] ?? 0) + 1;
+  const dur = Math.max(durationMin, 1 / 60);
+  const attackTroops = attacks.reduce((s, e) => s + (e.troops ?? 0), 0);
+  const ratios = attacks.map((e) => e.ratio).filter((r): r is number => typeof r === "number" && Number.isFinite(r));
+  const meanAttackRatio = ratios.length ? ratios.reduce((s, r) => s + r, 0) / ratios.length : 0;
+  const oppAttacks = events.filter((e) => e.type === "opponent.attack").length;
+  const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+  const components = {
+    tempo: clamp01((attacks.length / dur) / 3),
+    commitment: clamp01(meanAttackRatio / 0.5),
+    reach: clamp01((boats.length + events.filter((e) => e.type === "action.nuke").length) / Math.max(1, dur)),
+  };
+  return {
+    durationMin: +dur.toFixed(3),
+    attackCount: attacks.length,
+    attacksPerMin: +(attacks.length / dur).toFixed(3),
+    attackTroops: Math.round(attackTroops),
+    meanAttackRatio: +meanAttackRatio.toFixed(3),
+    firstAttackMin: attacks.length ? +Math.min(...attacks.map((e) => e.minute)).toFixed(2) : null,
+    lastAttackMin: attacks.length ? +Math.max(...attacks.map((e) => e.minute)).toFixed(2) : null,
+    boatCount: boats.length,
+    buildCount: builds.length,
+    buildsByUnit,
+    allyActions: events.filter((e) => e.type === "action.ally").length,
+    nukes: events.filter((e) => e.type === "action.nuke").length,
+    countersApprox: oppAttacks,
+    index: +(0.5 * components.tempo + 0.3 * components.commitment + 0.2 * components.reach).toFixed(3),
+    components: { tempo: +components.tempo.toFixed(3), commitment: +components.commitment.toFixed(3), reach: +components.reach.toFixed(3) },
+  };
+}
+
+export interface LossReason {
+  code: string;
+  detail: string;
+  value?: number;
+}
+
+export interface GameAnalysis {
+  outcome: string;
+  /** headline code, e.g. "eliminated" | "win" | "timeout_below_win_line" */
+  primaryReason: string;
+  reasons: LossReason[];
+  aggression: AggressionSummary;
+}
+
+/** Minimal result shape (mock MockResult and real BotGame JSON both fit). */
+export interface AnalyzableResult {
+  outcome: string;
+  finalShare?: number;
+  maxShare?: number;
+  finalRank?: number;
+  minutes?: number;
+  deathMin?: number | null;
+  hopelessAt?: number | null;
+  checkpoints?: Record<string, { share: number; rank: number; L: number }>;
+}
+
+/**
+ * Why/how did the bot lose (or win)? Evidence-based codes, in priority
+ * order, using only what the game exposed: result fields, checkpoints,
+ * and the recorded action stream. Every reason carries its value so a
+ * human (or the tuner) can audit the claim.
+ */
+export function analyzeGame(result: AnalyzableResult, events: readonly GameEvent[], aggression?: AggressionSummary): GameAnalysis {
+  const dur = result.minutes ?? (events.length ? Math.max(...events.map((e) => e.minute)) : 0);
+  const aggr = aggression ?? summarizeAggression(events, dur);
+  const reasons: LossReason[] = [];
+  const add = (code: string, detail: string, value?: number) => { reasons.push({ code, detail, ...(value !== undefined ? { value: +value.toFixed(4) } : {}) }); };
+
+  const lastCp = result.checkpoints
+    ? Object.values(result.checkpoints).reduce<{ share: number; rank: number; L: number } | undefined>(
+        (best, cp) => (!best || cp.share > best.share ? cp : best), undefined)
+    : undefined;
+
+  if (result.outcome === "win") {
+    add("win", `reached >80% land (finalShare ${(result.finalShare ?? 0).toFixed(3)})`, result.finalShare);
+  } else if (result.outcome === "dead") {
+    add("eliminated", `eliminated at minute ${(result.deathMin ?? dur).toFixed(1)} of ${dur.toFixed(1)} (finalShare ${(result.finalShare ?? 0).toFixed(3)}, peak ${(result.maxShare ?? 0).toFixed(3)})`, result.deathMin ?? dur);
+  } else if (result.outcome === "lost") {
+    add("hopeless_cut", `game cut as hopeless at minute ${(result.hopelessAt ?? dur).toFixed(1)} with share ${(result.finalShare ?? 0).toFixed(3)}`, result.hopelessAt ?? dur);
+  } else if (result.outcome === "timeout" || result.outcome === "snap") {
+    add("timeout_below_win_line", `alive at cap after ${dur.toFixed(1)} min at share ${(result.finalShare ?? 0).toFixed(3)} — ${(0.8 - (result.finalShare ?? 0)).toFixed(3)} short of the 80% win line`, result.finalShare);
+  } else {
+    add("unknown_outcome", `outcome "${result.outcome}" has no loss taxonomy yet`, result.finalShare);
+  }
+
+  if ((result.maxShare ?? 1) < 0.05 && result.outcome !== "win") {
+    add("never_expanded", `peak share only ${((result.maxShare ?? 0) * 100).toFixed(1)}% — expansion never got going`, result.maxShare);
+  }
+  if (aggr.firstAttackMin !== null && aggr.firstAttackMin > 10) {
+    add("passive_opening", `first attack at minute ${aggr.firstAttackMin.toFixed(1)} — very late aggression`, aggr.firstAttackMin);
+  }
+  if (aggr.attackCount === 0 && dur >= 5) {
+    add("no_attacks", `zero attacks in ${dur.toFixed(1)} minutes`, 0);
+  }
+  if (aggr.buildCount === 0 && dur >= 10) {
+    add("no_builds", `no structures built in ${dur.toFixed(1)} minutes — economy never developed`, 0);
+  }
+  if (aggr.allyActions === 0 && dur >= 10) {
+    add("no_diplomacy", "no alliance actions recorded (check ally params / cap)", 0);
+  }
+  if (lastCp && lastCp.L >= 0.5 && (result.finalShare ?? 0) < 0.2) {
+    add("runaway_leader", `leader held ${(lastCp.L * 100).toFixed(0)}% at last checkpoint while we were at ${(lastCp.share * 100).toFixed(1)}% — MIRV/counterplay window missed`, lastCp.L);
+  }
+  if (aggr.attacksPerMin > 4) {
+    add("over_aggressive", `${aggr.attacksPerMin.toFixed(1)} attacks/min (mean ratio ${aggr.meanAttackRatio.toFixed(2)}) — possible troop bleed`, aggr.attacksPerMin);
+  }
+
+  return { outcome: result.outcome, primaryReason: reasons[0]?.code ?? "unknown", reasons, aggression: aggr };
+}
