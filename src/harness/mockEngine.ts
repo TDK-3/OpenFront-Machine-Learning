@@ -8,6 +8,13 @@
  * simplified resolution, so the full training loop (BotGame -> Eval ->
  * Tune -> paired stats) runs end-to-end with zero engine checkout.
  *
+ * League mode (`opts.league`): N policy-controlled bots (distinct
+ * BotParams) occupy the first N slots and play each other plus nation
+ * stubs — fast bot-vs-bot for agent-diversity sweeps without the real
+ * engine checkout. Per-bot placements are returned in `placements`;
+ * events carry actor `league-<i>`. The real runner's `--league` is the
+ * exact-sim counterpart; mock league results do not transfer.
+ *
  * IT IS NOT THE REAL ENGINE. Win rates here do not transfer to
  * openfront.io. Real training requires scripts/setup-engine.mjs
  * (OpenFrontIO v0.38.2 + BotExecution + autoplay patch). See
@@ -53,6 +60,17 @@ export interface MockPlayer {
   maxTroops: number; cityLevels: number;
   attackTarget: string | null; attackTroops: number;
   spawnTile: number;
+  /** League/solo: index of the bot that allied this player (-1 = none). */
+  alliedBy: number;
+}
+
+export interface MockPlacement {
+  index: number;
+  /** Event actor id (real runner stamps `league-<i>` / `us`). */
+  actor?: string;
+  outcome: "win" | "dead" | "timeout" | "lost";
+  finalShare: number; maxShare: number; finalRank: number;
+  deathMin: number | null;
 }
 
 export interface MockResult {
@@ -63,6 +81,9 @@ export interface MockResult {
   lobby: { players: number; map: string; difficulty: string };
   nations: number;
   params: BotParams;
+  /** League mode only: per-bot placements (index = league set index). */
+  placements?: MockPlacement[];
+  leagueParams?: BotParams[];
 }
 
 const W = 90, H = 90, TICKS_PER_SEC = 10;
@@ -78,6 +99,14 @@ export class MockEngine {
   private players: MockPlayer[] = [];
   private bot: MockPlayer;
   private policy: BotPolicy;
+  /** League mode: one policy per league bot (null in solo play). */
+  private leaguePolicies: BotPolicy[] | null = null;
+  /** Player indexes controlled by policies (solo: [0]; league: [0..k-1]). */
+  private botIndexes: number[] = [0];
+  private botIndexSet: Set<number> = new Set([0]);
+  private botMaxShare: number[] = [];
+  private botDeathMin: (number | null)[] = [];
+  private botCheckpoints: Record<string, { share: number; rank: number; L: number }>[] = [];
   private tickCount = 0;
   private maxShare = 0;
   private deathMin: number | null = null;
@@ -92,33 +121,44 @@ export class MockEngine {
   constructor(
     private seed: string,
     private params: BotParams,
-    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink } = {},
+    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink; league?: BotParams[] } = {},
   ) {
     this.rng = mulberry32(hashSeed(seed));
     this.owner = new Int32Array(W * H).fill(-1);
     this.genMap();
     this.policy = new BotPolicy(params);
+    if (opts.league?.length) {
+      this.leaguePolicies = opts.league.map((lp) => new BotPolicy(lp));
+      this.botIndexes = this.leaguePolicies.map((_, i) => i);
+      this.botIndexSet = new Set(this.botIndexes);
+    }
     const requested = opts.players ?? 12;
-    const n = Math.max(2, Math.min(MAX_MOCK_PLAYERS, requested));
+    let n = Math.max(2, Math.min(MAX_MOCK_PLAYERS, requested));
     if (requested > MAX_MOCK_PLAYERS) {
       log.warn(`players ${requested} clamped to ${MAX_MOCK_PLAYERS} (mock cap; use the real engine for full lobbies)`, { scope: "mock" });
     }
-    // Player 0 = our bot (human slot), rest = nations/tribes.
+    // League bots take the first k slots; grow the lobby if k > n.
+    n = Math.max(n, Math.min(MAX_MOCK_PLAYERS, this.botIndexes.length));
+    // Player 0 = our bot (human slot), rest = nations/tribes. In league
+    // mode players [0..k-1] are policy bots, the rest nation stubs.
     for (let i = 0; i < n; i++) {
-      const isBot = i === 0;
+      const isBot = this.botIndexSet.has(i);
       const p: MockPlayer = {
-        id: `p${i}`, name: isBot ? "us" : `nation${i}`, type: isBot ? "human" : "nation",
+        id: `p${i}`, name: this.leaguePolicies ? (isBot ? `league-${i}` : `nation${i}`) : (isBot ? "us" : `nation${i}`), type: isBot ? "human" : "nation",
         tiles: 0, troops: 0, gold: 1000, cities: 0, ports: 0, factories: 0, silos: 0, sams: 0, warships: 0, defensePosts: 0,
         alive: true, isAlly: false, isTraitor: false, isAFK: false,
         borderTiles: 0, distance: 999, incomingTroops: 0, outgoingTroops: 0,
         structuresNearBorder: 0, coastalStructures: 0, tradeShips: 0,
         idleSeconds: 0, allianceSecondsLeft: 0, underAttackByOthers: false,
         boatReachable: false, boatTravelSeconds: 0, effectiveTroops: 0,
-        maxTroops: 0, cityLevels: 0, attackTarget: null, attackTroops: 0, spawnTile: -1,
+        maxTroops: 0, cityLevels: 0, attackTarget: null, attackTroops: 0, spawnTile: -1, alliedBy: -1,
       };
       this.players.push(p);
     }
     this.bot = this.players[0];
+    this.botMaxShare = this.players.map(() => 0);
+    this.botDeathMin = this.players.map(() => null);
+    this.botCheckpoints = this.players.map(() => ({}));
     this.spawnAll();
     this.candidates = this.genSpawnCandidates();
   }
@@ -201,24 +241,30 @@ export class MockEngine {
     return this.players.filter((x) => x.alive && x.tiles > p.tiles).length;
   }
 
-  private leaderShare(): number {
-    return Math.max(0, ...this.players.filter((x) => x !== this.bot && x.alive).map((x) => this.share(x)));
+  private leaderShare(viewerIdx = 0): number {
+    const viewer = this.players[viewerIdx];
+    return Math.max(0, ...this.players.filter((x) => x !== viewer && x.alive).map((x) => this.share(x)));
   }
 
-  /** Build the GameView the policy sees (mirrors BotExecution.buildGameView). */
-  view(): GameView {
-    const me = this.bot;
-    const players: PlayerView[] = this.players.filter((p) => p !== me).map((p) => ({
-      id: p.id, name: p.name, type: p.type, alive: p.alive, tiles: p.tiles, troops: p.troops,
-      maxTroops: p.maxTroops, gold: p.gold, share: this.share(p), isAlly: p.isAlly,
-      isTraitor: p.isTraitor, isAFK: p.isAFK, borderTiles: p.borderTiles, distance: p.distance,
-      incomingTroops: p.incomingTroops, outgoingTroops: p.outgoingTroops, incomingBoatTroops: 0,
-      structuresNearBorder: p.structuresNearBorder, coastalStructures: p.coastalStructures,
-      silos: p.silos, sams: p.sams, warships: p.warships, tradeShips: p.tradeShips,
-      idleSeconds: p.idleSeconds, allianceSecondsLeft: p.allianceSecondsLeft,
-      underAttackByOthers: p.underAttackByOthers, boatReachable: p.boatReachable,
-      boatTravelSeconds: p.boatTravelSeconds, effectiveTroops: p.effectiveTroops || p.troops,
-    }));
+  /** Build the GameView policy `viewerIdx` sees (mirrors BotExecution.buildGameView). */
+  viewFor(viewerIdx = 0): GameView {
+    const me = this.players[viewerIdx];
+    const players: PlayerView[] = this.players.filter((p) => p !== me).map((p) => {
+      const d = this.spawnDist(p, me);
+      const borderTiles = p.alive && me.alive && d < 35 ? 5 : 0;
+      const h = hashSeed(p.id + this.seed) % 100;
+      return {
+        id: p.id, name: p.name, type: p.type, alive: p.alive, tiles: p.tiles, troops: p.troops,
+        maxTroops: p.maxTroops, gold: p.gold, share: this.share(p), isAlly: p.alliedBy === viewerIdx,
+        isTraitor: p.isTraitor, isAFK: p.isAFK, borderTiles, distance: borderTiles > 0 ? 0 : Math.round(d),
+        incomingTroops: p.incomingTroops, outgoingTroops: p.outgoingTroops, incomingBoatTroops: 0,
+        structuresNearBorder: p.structuresNearBorder, coastalStructures: p.coastalStructures,
+        silos: p.silos, sams: p.sams, warships: p.warships, tradeShips: p.tradeShips,
+        idleSeconds: p.idleSeconds, allianceSecondsLeft: p.allianceSecondsLeft,
+        underAttackByOthers: p.incomingTroops > 0, boatReachable: h < 30,
+        boatTravelSeconds: 10 + (h % 30), effectiveTroops: p.troops,
+      };
+    });
     let leader: MockPlayer | undefined;
     for (const p of this.players) {
       if (p !== me && p.alive && (!leader || p.tiles > leader.tiles)) leader = p;
@@ -241,9 +287,12 @@ export class MockEngine {
       incomingNukes: [], spawnCandidates, doomsdaySeconds: Infinity,
       goldIncomePerSecond: 100 + me.tiles * 0.5 + me.ports * 50,
       costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
-      allianceCap: { used: this.players.filter((p) => p.isAlly).length, max: 5 },
+      allianceCap: { used: this.players.filter((p) => p.alliedBy === viewerIdx).length, max: 5 },
     };
   }
+
+  /** Solo-view shorthand (viewer 0), kept for existing callers/tests. */
+  view(): GameView { return this.viewFor(0); }
 
   private genSpawnCandidates() {
     const out: typeof this.candidates = [];
@@ -258,26 +307,28 @@ export class MockEngine {
 
   private sink(): EventSink { return this.opts.events ?? NULL_SINK; }
 
-  private emitAction(a: Action) {
+  private emitAction(a: Action, actorIdx = 0) {
+    const me = this.players[actorIdx];
     try {
       this.sink().record(eventForAction(a, {
         tick: this.tickCount,
         minute: this.tickCount / (TICKS_PER_SEC * 60),
-        myTroops: this.bot.troops, myShare: this.share(this.bot),
-      }));
+        myTroops: me.troops, myShare: this.share(me),
+      }, this.leaguePolicies ? `league-${actorIdx}` : "us"));
     } catch { /* sink failures must never break the sim */ }
   }
 
-  private applyActions(actions: Action[]) {
+  private applyActions(actions: Action[], actorIdx = 0) {
+    const me = this.players[actorIdx];
     for (const a of actions) {
-      this.emitAction(a);
+      this.emitAction(a, actorIdx);
       if (a.type === "attack") {
         const t = this.players.find((p) => p.id === a.targetId);
-        if (t && t.alive && !t.isAlly) {
-          this.bot.attackTarget = t.id;
-          this.bot.attackTroops = Math.min(a.troops, this.bot.troops);
-          t.incomingTroops = this.bot.attackTroops;
-          this.bot.outgoingTroops = this.bot.attackTroops;
+        if (t && t.alive && t.alliedBy !== actorIdx) {
+          me.attackTarget = t.id;
+          me.attackTroops = Math.min(a.troops, me.troops);
+          t.incomingTroops = me.attackTroops;
+          me.outgoingTroops = me.attackTroops;
         }
       } else if (a.type === "build") {
         // Same costs the policy sees in view().costs (was: flat 250k fallback
@@ -287,31 +338,31 @@ export class MockEngine {
           sam: 500_000, warship: 1_000_000, defensePost: 25_000, upgradeCity: 150_000,
         };
         const cost = COSTS[a.unit] ?? 250_000;
-        if (this.bot.gold >= cost) {
-          this.bot.gold -= cost;
-          if (a.unit === "city") { this.bot.cities++; this.bot.cityLevels++; }
-          else if (a.unit === "upgradeCity") this.bot.cityLevels++;
-          else if (a.unit === "port") this.bot.ports++;
-          else if (a.unit === "factory") this.bot.factories++;
-          else if (a.unit === "silo") this.bot.silos++;
-          else if (a.unit === "sam") this.bot.sams++;
-          else if (a.unit === "warship") this.bot.warships++;
-          else if (a.unit === "defensePost") this.bot.defensePosts++;
+        if (me.gold >= cost) {
+          me.gold -= cost;
+          if (a.unit === "city") { me.cities++; me.cityLevels++; }
+          else if (a.unit === "upgradeCity") me.cityLevels++;
+          else if (a.unit === "port") me.ports++;
+          else if (a.unit === "factory") me.factories++;
+          else if (a.unit === "silo") me.silos++;
+          else if (a.unit === "sam") me.sams++;
+          else if (a.unit === "warship") me.warships++;
+          else if (a.unit === "defensePost") me.defensePosts++;
         }
       } else if (a.type === "allyRequest" || a.type === "allyAccept") {
         const t = this.players.find((p) => p.id === a.targetId);
-        if (t && this.nature(`ally:${this.tickCount}:${t.id}`) < 0.7) t.isAlly = true;
+        if (t && this.nature(`ally:${this.tickCount}:${t.id}`) < 0.7) { t.isAlly = true; t.alliedBy = actorIdx; }
       } else if (a.type === "nuke") {
         const t = this.players.find((p) => p.id === a.targetId);
-        if (t && this.bot.gold >= 200_000) {
-          this.bot.gold -= 200_000;
+        if (t && me.gold >= 200_000) {
+          me.gold -= 200_000;
           const lost = Math.min(t.tiles, 50 + Math.floor(this.nature(`nuke:${this.tickCount}:${t.id}`) * 100));
           t.tiles = Math.max(0, t.tiles - lost);
           t.troops = Math.max(0, t.troops * 0.7);
         }
       } else if (a.type === "boat") {
         // Boats expand: small tile gain if we have troops to spare.
-        if (this.bot.troops > 1000) { this.bot.tiles += 2; this.bot.troops -= Math.min(100, this.bot.troops * 0.05); }
+        if (me.troops > 1000) { me.tiles += 2; me.troops -= Math.min(100, me.troops * 0.05); }
       }
     }
   }
@@ -337,7 +388,7 @@ export class MockEngine {
     const weakest = others[0];
     if (weakest && p.troops > weakest.troops * 1.5) {
       const dmg = p.troops * 0.05;
-      if (weakest === this.bot) {
+      if (this.botIndexSet.has(this.players.indexOf(weakest))) {
         try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "opponent.attack", actor: p.id, targetId: weakest.id, troops: Math.round(dmg) }); } catch { /* see emitAction */ }
       }
       weakest.troops = Math.max(0, weakest.troops - dmg);
@@ -350,21 +401,20 @@ export class MockEngine {
     }
   }
 
-  private resolveBotAttack() {
-    const me = this.bot;
-    if (!me.attackTarget || me.attackTroops <= 0) return;
-    const t = this.players.find((p) => p.id === me.attackTarget);
-    if (!t || !t.alive) { me.attackTarget = null; me.attackTroops = 0; return; }
+  private resolveBotAttack(p: MockPlayer) {
+    if (!p.attackTarget || p.attackTroops <= 0) return;
+    const t = this.players.find((x) => x.id === p.attackTarget);
+    if (!t || !t.alive) { p.attackTarget = null; p.attackTroops = 0; return; }
     // Defender loses troops/10 per tick of the attack; attacker loses proportionally.
-    const defLoss = me.attackTroops * 0.02;
+    const defLoss = p.attackTroops * 0.02;
     t.troops = Math.max(0, t.troops - defLoss);
-    me.troops = Math.max(0, me.troops - defLoss * 0.8);
-    me.attackTroops = Math.max(0, me.attackTroops - defLoss * 0.8);
+    p.troops = Math.max(0, p.troops - defLoss * 0.8);
+    p.attackTroops = Math.max(0, p.attackTroops - defLoss * 0.8);
     // Tiles transfer while the attack has troops.
-    if (this.nature(`transfer:${this.tickCount}`) < 0.3 && t.tiles > 0) { t.tiles -= 1; me.tiles += 1; }
+    if (this.nature(`transfer:${this.tickCount}`) < 0.3 && t.tiles > 0) { t.tiles -= 1; p.tiles += 1; }
     if (t.tiles <= 0 || t.troops <= 0) {
       t.alive = false; t.tiles = 0;
-      me.attackTarget = null; me.attackTroops = 0;
+      p.attackTarget = null; p.attackTroops = 0;
       t.incomingTroops = 0;
     }
   }
@@ -388,7 +438,8 @@ export class MockEngine {
   }
 
   run(maxMin: number, opts: { hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string } = {}): MockResult {
-    try { this.sink().record({ minute: 0, tick: 0, type: "game.start", actor: "system", details: { seed: this.seed, players: this.players.length, map: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible" } }); } catch { /* sink optional */ }
+    const isLeague = this.leaguePolicies !== null;
+    try { this.sink().record({ minute: 0, tick: 0, type: "game.start", actor: "system", details: { seed: this.seed, players: this.players.length, map: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible", ...(isLeague ? { league: this.leaguePolicies!.length } : {}) } }); } catch { /* sink optional */ }
     const maxTicks = Math.floor(maxMin * 60 * TICKS_PER_SEC);
     const rate = Math.max(1, this.params.rate);
     let outcome: MockResult["outcome"] = "timeout";
@@ -404,36 +455,62 @@ export class MockEngine {
           const toAdd = (10 + Math.pow(Math.max(1, p.troops), 0.734)) * (1 - p.troops / Math.max(1, p.maxTroops));
           p.troops = Math.max(0, p.troops + Math.max(0, toAdd));
           p.gold += 100 + p.tiles * 2 + p.ports * 50 + p.factories * 30;
-          if (p.tiles <= 0) { p.alive = false; if (p === this.bot) this.deathMin = minute; }
+          if (p.tiles <= 0) {
+            p.alive = false;
+            const pi = this.players.indexOf(p);
+            if (this.botIndexSet.has(pi) && this.botDeathMin[pi] === null) this.botDeathMin[pi] = minute;
+            if (p === this.bot) this.deathMin = minute;
+          }
         }
       }
-      if (!this.bot.alive) { outcome = "dead"; break; }
-      // Bot decision every `rate` ticks.
-      if (t % rate === 0) {
-        this.updateBorders();
-        const actions = this.policy.decide(this.view());
-        this.applyActions(actions);
-        // Neutral expansion: spare troops slowly claim free land (the
-        // `expand` reserve in the policy gates how much is spare).
-        if (this.bot.alive && this.bot.troops > 2000) this.bot.tiles += 2;
+      if (!isLeague && !this.bot.alive) { outcome = "dead"; break; }
+      if (isLeague && this.botIndexes.every((i) => !this.players[i].alive)) break;
+      if (!isLeague) {
+        // Bot decision every `rate` ticks (solo path unchanged).
+        if (t % rate === 0) {
+          this.updateBorders();
+          const actions = this.policy.decide(this.viewFor(0));
+          this.applyActions(actions, 0);
+          // Neutral expansion: spare troops slowly claim free land (the
+          // `expand` reserve in the policy gates how much is spare).
+          if (this.bot.alive && this.bot.troops > 2000) this.bot.tiles += 2;
+        }
+        this.resolveBotAttack(this.bot);
+      } else {
+        // League: each bot decides on its own rate schedule.
+        for (const idx of this.botIndexes) {
+          const p = this.players[idx];
+          if (!p.alive) continue;
+          const brate = Math.max(1, this.leaguePolicies![idx].getParams().rate);
+          if (t % brate !== 0) continue;
+          const actions = this.leaguePolicies![idx].decide(this.viewFor(idx));
+          this.applyActions(actions, idx);
+          if (p.alive && p.troops > 2000) p.tiles += 2;
+        }
+        for (const idx of this.botIndexes) this.resolveBotAttack(this.players[idx]);
       }
-      this.resolveBotAttack();
       // Nation AI: each bot acts once per 40 ticks, staggered so only
       // ~1/40 of bots act per round (round = t/40 mod 40).
       if (t % 40 === 0) {
         const round = (t / 40) % 40;
-        for (let i = 1; i < this.players.length; i++) {
+        const from = isLeague ? this.botIndexes.length : 1;
+        for (let i = from; i < this.players.length; i++) {
           if (i % 40 === round) this.stepBotAI(this.players[i]);
         }
       }
-      // Checkpoints.
-      for (const cp of [5, 10, 15, 20, 30]) {
-        if (Math.abs(minute - cp) < 1 / (TICKS_PER_SEC * 60) && !this.checkpoints[`${cp}m`]) {
-          this.checkpoints[`${cp}m`] = { share: this.share(this.bot), rank: this.rank(this.bot), L: this.leaderShare() };
+      // Checkpoints + peak share per bot.
+      for (const idx of this.botIndexes) {
+        const p = this.players[idx];
+        this.botMaxShare[idx] = Math.max(this.botMaxShare[idx], this.share(p));
+        for (const cp of [5, 10, 15, 20, 30]) {
+          if (Math.abs(minute - cp) < 1 / (TICKS_PER_SEC * 60) && !this.botCheckpoints[idx][`${cp}m`]) {
+            this.botCheckpoints[idx][`${cp}m`] = { share: this.share(p), rank: this.rank(p), L: this.leaderShare(idx) };
+          }
         }
       }
-      this.maxShare = Math.max(this.maxShare, this.share(this.bot));
-      // Hopeless cut.
+      this.maxShare = this.botMaxShare[0];
+      // Hopeless cut (bot 0 semantics in both modes; Eval never combines
+      // --league with --hopeless).
       if (opts.hopeless && opts.earlyMin && minute >= opts.earlyMin && this.hopelessAt === null) {
         if (this.share(this.bot) < (opts.earlyShare ?? 0.01)) {
           this.hopelessAt = minute;
@@ -441,22 +518,44 @@ export class MockEngine {
         }
       }
       // Win: strictly greater than 80%.
-      if (this.share(this.bot) > 0.8) { outcome = "win"; break; }
-      // Snapshot.
-      if (opts.snapAt && minute >= opts.snapAt) { outcome = "snap"; break; }
+      if (!isLeague) {
+        if (this.share(this.bot) > 0.8) { outcome = "win"; break; }
+      } else if (this.botIndexes.some((i) => this.share(this.players[i]) > 0.8)) {
+        outcome = "win"; break;
+      }
+      // Snapshot (solo only).
+      if (!isLeague && opts.snapAt && minute >= opts.snapAt) { outcome = "snap"; break; }
+    }
+    // League placements (bot0 fields above remain for compat).
+    let placements: MockPlacement[] | undefined;
+    let leagueParams: BotParams[] | undefined;
+    if (isLeague) {
+      leagueParams = this.leaguePolicies!.map((pol) => pol.getParams());
+      placements = this.botIndexes.map((idx) => {
+        const p = this.players[idx];
+        const oc: MockPlacement["outcome"] =
+          idx === 0 && this.hopelessAt !== null ? "lost"
+          : !p.alive ? "dead"
+          : this.share(p) > 0.8 ? "win" : "timeout";
+        return { index: idx, outcome: oc, finalShare: this.share(p), maxShare: this.botMaxShare[idx], finalRank: this.rank(p), deathMin: this.botDeathMin[idx] };
+      });
+      outcome = this.hopelessAt !== null ? "lost"
+        : placements.some((x) => x.outcome === "win") ? "win"
+        : placements.every((x) => x.outcome === "dead") ? "dead" : "timeout";
     }
     // Alive at the cap = "timeout" (matches BotGame docs + Eval counting);
     // "lost" is reserved for hopeless cuts.
     if (outcome === "snap" && opts.snapOut) {
       fs.writeFileSync(opts.snapOut, JSON.stringify({ seed: this.seed, tick: this.tickCount, bot: this.bot, players: this.players }));
     }
-    try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "game.end", actor: "system", details: { outcome, finalShare: this.share(this.bot), maxShare: this.maxShare, deathMin: this.deathMin } }); } catch { /* sink optional */ }
+    try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "game.end", actor: "system", details: { outcome, finalShare: this.share(this.bot), maxShare: this.maxShare, deathMin: this.deathMin, ...(placements ? { placements: placements.length } : {}) } }); } catch { /* sink optional */ }
     return {
       seed: this.seed, outcome, finalShare: this.share(this.bot), maxShare: this.maxShare,
       finalRank: this.rank(this.bot), minutes: this.tickCount / (TICKS_PER_SEC * 60),
-      deathMin: this.deathMin, hopelessAt: this.hopelessAt, checkpoints: this.checkpoints,
+      deathMin: this.deathMin, hopelessAt: this.hopelessAt, checkpoints: this.botCheckpoints[0],
       lobby: { players: this.players.length, map: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible" },
-      nations: this.players.length - 1, params: this.params,
+      nations: this.players.length - this.botIndexes.length, params: this.params,
+      ...(placements ? { placements, leagueParams } : {}),
     };
   }
 }
@@ -464,6 +563,17 @@ export class MockEngine {
 export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string; events?: EventSink } = {}): MockResult {
   const engine = new MockEngine(seed, params, opts);
   return engine.run(maxMin, opts);
+}
+
+/**
+ * Bot-vs-bot league on the mock engine: `paramSets[i]` controls league
+ * bot i (players 0..k-1); the rest of the lobby is nation stubs.
+ * Returns the bot-0 result shape plus per-bot `placements`.
+ */
+export function runMockLeague(seed: string, paramSets: BotParams[], maxMin: number, opts: { difficulty?: string; map?: string; players?: number; events?: EventSink } = {}): MockResult {
+  if (!paramSets.length) throw new Error("runMockLeague needs at least one param set");
+  const engine = new MockEngine(seed, paramSets[0], { ...opts, league: paramSets });
+  return engine.run(maxMin, {});
 }
 
 export { AUTOPLAY_PARAMS, DEFAULT_PARAMS };

@@ -124,3 +124,18 @@ export class UpgradeStructureExecution extends StubExecution { constructor(...ar
 export class AllianceRequestExecution extends StubExecution { constructor(...args: any[]) { super(args); } }
 export class AllianceExtensionExecution extends StubExecution { constructor(...args: any[]) { super(args); } }
 export class BreakAllianceExecution extends StubExecution { constructor(...args: any[]) { super(args); } }
+
+// Snapshot registration helpers (stub for the engine's execSnapshotType +
+// zod's z). In-engine the setup generator re-exports the real ones.
+export const z = {
+  object: (_shape: Record<string, unknown>) => ({
+    passthrough: () => ({}),
+  }),
+};
+export function execSnapshotType(def: { name: string; version: number; schema: unknown; cls: () => unknown }) {
+  return {
+    name: def.name,
+    version: def.version,
+    write: (data: unknown) => ({ t: def.name, v: def.version, d: data }),
+  };
+}

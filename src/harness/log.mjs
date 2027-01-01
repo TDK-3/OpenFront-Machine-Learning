@@ -11,8 +11,16 @@
  *
  * The bot core (src/bot) never logs; adapters record events instead
  * (src/bot/events.ts) and the harness decides what is worth printing.
+ *
+ * Optional log shipping: OFML_LOG_FILE=<path> appends every emitted line
+ * (same level filtering + format) to a file, for long training sessions
+ * where stderr scrolls away. Parent directories are created; write
+ * failures disable the file sink silently (logging must never break the
+ * tool it is debugging).
  */
 import process from "node:process";
+import fs from "node:fs";
+import path from "node:path";
 
 export const LOG_LEVELS = Object.freeze({ error: 0, warn: 1, info: 2, debug: 3, trace: 4 });
 export const LEVEL_NAMES = Object.freeze(Object.keys(LOG_LEVELS));
@@ -45,17 +53,38 @@ export function createLogger({
   const useColor = env.OFML_LOG_COLOR !== "0" && stream?.isTTY && resolvedFormat === "text";
   const COLORS = { error: "31", warn: "33", info: "36", debug: "90", trace: "90" };
   const label = [prefix, namespace].filter(Boolean).join(":");
+  // OFML_LOG_FILE append sink (lazy: parent dirs + first write on first
+  // emit; `fileSinkDead` latches off after any failure).
+  const logFile = env.OFML_LOG_FILE ? path.resolve(String(env.OFML_LOG_FILE)) : null;
+  let fileSinkReady = false;
+  let fileSinkDead = false;
+  const appendFile = (line) => {
+    if (!logFile || fileSinkDead) return;
+    try {
+      if (!fileSinkReady) {
+        fs.mkdirSync(path.dirname(logFile), { recursive: true });
+        fileSinkReady = true;
+      }
+      fs.appendFileSync(logFile, line);
+    } catch {
+      fileSinkDead = true;
+    }
+  };
   const emit = (name, msg, meta) => {
     if (LOG_LEVELS[name] > thresholdNow()) return;
     const ts = new Date().toISOString();
     if (resolvedFormat === "json") {
-      stream.write(JSON.stringify({ ts, level: name, ...(label ? { scope: label } : {}), msg: String(msg), ...(meta !== undefined ? { meta } : {}) }) + "\n");
+      const line = JSON.stringify({ ts, level: name, ...(label ? { scope: label } : {}), msg: String(msg), ...(meta !== undefined ? { meta } : {}) }) + "\n";
+      stream.write(line);
+      appendFile(line);
       return;
     }
     const lvl = useColor ? `\x1b[${COLORS[name]}m${name.toUpperCase().padEnd(5)}\x1b[0m` : name.toUpperCase().padEnd(5);
     const head = [ts, lvl, ...(label ? [`[${label}]`] : [])].join(" ");
     const tail = meta === undefined ? "" : ` ${typeof meta === "string" ? meta : JSON.stringify(meta)}`;
-    stream.write(`${head} ${msg}${tail}\n`);
+    const line = `${head} ${msg}${tail}\n`;
+    stream.write(line);
+    appendFile(line);
   };
   return {
     get level() { return parseLevel(dynamic ? (env.OFML_LOG_LEVEL ?? "info") : level); },

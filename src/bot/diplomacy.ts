@@ -13,7 +13,7 @@
  */
 import type { BotParams } from "./params.js";
 import type { GameView, PlayerView } from "./types.js";
-import { borderingPlayers } from "./types.js";
+import { borderingPlayers , kinIdsOf} from "./types.js";
 
 export type DiplomacyAction =
   | { type: "allyRequest"; targetId: string }
@@ -32,10 +32,22 @@ export function decideDiplomacy(view: GameView, p: BotParams): DiplomacyAction[]
   // Computed once (was recomputed per ally — O(n^2) over bordering players).
   const underAttack = view.players.some((x) => x.incomingTroops > 0.3 * view.me.troops);
 
+  // Team kin: ally at spawn (before any proximity logic), never betrayed.
+  const kin = kinIdsOf(p.teamIds);
+  if (kin.size && p.ally > 0) {
+    for (const t of view.players) {
+      if (capLeft <= 0) break;
+      if (kin.has(t.id) && t.alive && !t.isAlly && t.allianceSecondsLeft <= 0) {
+        out.push({ type: "allyRequest", targetId: t.id });
+        capLeft--;
+      }
+    }
+  }
+
   for (const t of borderingPlayers(view)) {
     // --- allies: renew, or betray ------------------------------------------
     if (t.isAlly) {
-      if (shouldBetray(view, p, t, underAttack)) {
+      if (!kin.has(t.id) && shouldBetray(view, p, t, underAttack)) {
         out.push({ type: "breakAlliance", targetId: t.id });
         continue; // never renew an alliance we are about to break
       }

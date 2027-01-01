@@ -47,7 +47,7 @@
    consider a small policy net over the same `GameView`. The
    `GameView`/`Action` seam already supports this — the policy becomes
    one implementation of `decide(view)`.
-7. **Team games:** finish `teamSpawn` ring logic in the adapter
+7. **Team games:** finish `teamSpawn` ring logic in the adapter — **done 2027-01-01** (`resolveTeamRingTile` + anchor-wait/`teamLead` in `BotExecution`, kin/focus in the policy; see TODO.md)
    (currently policy-side only).
 8. **Real-engine BotGame runner:** port a genuine headless runner
    (the reference `bot/harness/BotGame.ts` pattern) that plays on the

@@ -38,6 +38,8 @@ import {
   AllianceExtensionExecution,
   AllianceRequestExecution,
   BreakAllianceExecution,
+  execSnapshotType,
+  z,
   ConstructionExecution,
   DonateGoldExecution,
   DonateTroopsExecution,
@@ -417,6 +419,48 @@ export function sampleSpawnCandidates(game: Game, me: Player, gameID: string, co
   return out;
 }
 
+/** Max ticks to wait for the team anchor to spawn before falling back
+ *  to normal spawn scoring (anchor AFK / never spawns). */
+export const TEAM_ANCHOR_WAIT_TICKS = 1200;
+
+/**
+ * Team-mode ring tile (roadmap #7): the legal spawn tile nearest the
+ * ring point — anchor spawn tile + teamSlot offset (N/E/S/W, 7 tiles
+ * out, so radius-4 spawn blobs touch at tick 0). Expanding-square
+ * search to radius 12; deterministic tie-break by grid index.
+ * Returns null when the anchor has not spawned or no legal tile exists
+ * nearby (caller falls back to normal candidate scoring).
+ */
+export function resolveTeamRingTile(game: Game, params: BotParams): number | null {
+  if (!params.teamSpawn || !params.teamAnchor) return null;
+  const anchor = game.allPlayers().find((pl) => pl.id() === params.teamAnchor);
+  const at = anchor?.spawnTile();
+  if (at === undefined || at === null) return null;
+  const offsets = [[0, -7], [7, 0], [0, 7], [-7, 0]] as const;
+  const slot = Math.min(3, Math.max(0, Math.floor(params.teamSlot)));
+  const [dx, dy] = offsets[slot];
+  const cx = game.x(at) + dx;
+  const cy = game.y(at) + dy;
+  for (let r = 0; r <= 12; r++) {
+    let best: number | null = null;
+    let bestD = Infinity;
+    for (let oy = -r; oy <= r; oy++) {
+      for (let ox = -r; ox <= r; ox++) {
+        if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue;
+        const x = cx + ox;
+        const y = cy + oy;
+        if (!game.isValidCoord(x, y)) continue;
+        const tile = game.ref(x, y);
+        if (!game.isLand(tile) || game.hasOwner(tile) || game.isImpassable(tile)) continue;
+        const d = Math.hypot(ox, oy);
+        if (d < bestD || (d === bestD && best !== null && tile < best)) { best = tile; bestD = d; }
+      }
+    }
+    if (best !== null) return best;
+  }
+  return null;
+}
+
 export interface BotExecutionOptions {
   events?: EventSink;
   /** Actor id stamped on recorded events (leagues pass per-bot ids). */
@@ -436,8 +480,8 @@ export class BotExecution extends NationExecution {
   private params: BotParams;
   private events: EventSink;
   private actor: string;
-  private readonly myGameID: string;
-  private readonly myPlayerID: string;
+  private myGameID: string;
+  private myPlayerID: string;
   private gameRef: Game | null = null; // (base class owns a private `mg`)
   private nextDecisionTick = 0;
   private spawnQueued = false;
@@ -445,6 +489,8 @@ export class BotExecution extends NationExecution {
   private activeFlag = true;
   private spawnCache: SpawnCandidate[] | null = null;
   private seenAttackers = new Set<string>();
+  private nukeOwnersActive = new Set<string>();
+  private anchorSpawnTick: number | null = null;
   private allyRequestAt = new Map<string, number>();
   private placement: NationStructurePlacement | null = null;
   private nationFallback: boolean;
@@ -465,6 +511,39 @@ export class BotExecution extends NationExecution {
 
   getParams(): BotParams {
     return this.params;
+  }
+
+  /**
+   * Snapshot restore onto a prototype shell (no constructor ran).
+   * The engine registry maps name "Nation" to NationExecution (our
+   * BotExecutionSnapshot is registered under the same name, earlier in
+   * the list, so restores yield NationExecution and the headless
+   * runner swaps in a fresh BotExecution with the run's params — see
+   * RealBotGame --fromSnap). This override is belt-and-braces: if a
+   * BotExecution shell is ever materialized, it must not tick with
+   * undefined fields.
+   */
+  restoreSnapshot(state: unknown, reader: unknown): void {
+    (super.restoreSnapshot as (s: unknown, r: unknown) => void)(state, reader);
+    const gameID = (state as { gameID?: unknown } | null)?.gameID;
+    this.myGameID = typeof gameID === "string" ? gameID : "";
+    this.myPlayerID = "";
+    this.params = validateParams({ ...AUTOPLAY_PARAMS });
+    this.policy = new BotPolicy(this.params);
+    this.events = NULL_SINK;
+    this.actor = "us";
+    this.nationFallback = false;
+    this.gameRef = null;
+    this.nextDecisionTick = 0;
+    this.spawnQueued = false;
+    this.started = false;
+    this.activeFlag = true;
+    this.spawnCache = null;
+    this.seenAttackers = new Set();
+    this.nukeOwnersActive = new Set();
+    this.anchorSpawnTick = null;
+    this.allyRequestAt = new Map();
+    this.placement = null;
   }
 
   setEventSink(sink: EventSink, actor?: string): void {
@@ -510,10 +589,29 @@ export class BotExecution extends NationExecution {
       if (ticks < this.params.spawnDelay) return;
       try {
         this.spawnCache ??= sampleSpawnCandidates(mg, me, this.myGameID, Math.max(1, this.params.spawnSamples));
-        const view = buildGameView(mg, me, { spawnCandidates: this.spawnCache });
+        let candidates = this.spawnCache;
+        if (this.params.teamSpawn && this.params.teamAnchor) {
+          // Team ring: wait for the anchor to place, hold teamLead ticks,
+          // then ring him. The resolved tile rides at candidates[0]; the
+          // policy's chooseTeamSpawn prefers it. Bounded wait so an AFK
+          // anchor can never strand the bot unspawned.
+          const anchor = mg.allPlayers().find((pl) => pl.id() === this.params.teamAnchor);
+          const anchorTile = anchor?.spawnTile();
+          if (anchorTile === undefined || anchorTile === null) {
+            if (ticks - this.params.spawnDelay < TEAM_ANCHOR_WAIT_TICKS) return;
+          } else {
+            this.anchorSpawnTick ??= ticks;
+            if (ticks - this.anchorSpawnTick < Math.max(0, Math.floor(this.params.teamLead))) return;
+            const ring = resolveTeamRingTile(mg, this.params);
+            if (ring !== null) {
+              candidates = [{ tile: ring, distanceToRival: 0, landDensity: 0.5, tribesNearby: 0, waterScore: 0, isFreeLand: true }, ...this.spawnCache];
+            }
+          }
+        }
+        const view = buildGameView(mg, me, { spawnCandidates: candidates });
         const actions = this.policy.decide(view);
         const spawn = actions.find((a) => a.type === "spawn");
-        const tile = spawn && Number.isFinite(spawn.tile) ? spawn.tile : this.spawnCache[0]?.tile;
+        const tile = spawn && Number.isFinite(spawn.tile) ? spawn.tile : candidates[0]?.tile;
         if (tile === undefined) return;
         this.spawnQueued = true;
         try {
@@ -554,22 +652,35 @@ export class BotExecution extends NationExecution {
         this.events.record({ minute: view.minute, tick: ticks, type: "game.start", actor: this.actor, details: { engine: "real-v0.38.2" } });
       } catch { /* sink failures are never fatal */ }
     }
-    // Opponent-attack events: first sighting of each current attacker.
+    // Opponent telemetry: first sighting of each current attacker (boat
+    // landings carry a sourceTile — stamped details.viaBoat for the loss
+    // taxonomy), enemy-nuke episodes, and periodic checkpoints.
     try {
-      const attackers = new Map<string, number>();
+      const attackers = new Map<string, { troops: number; viaBoat: boolean }>();
       for (const a of me.incomingAttacks()) {
         const id = a.attacker().id();
         if (!id || id === me.id()) continue;
-        attackers.set(id, (attackers.get(id) ?? 0) + (Number(a.troops()) || 0));
+        const cur = attackers.get(id) ?? { troops: 0, viaBoat: false };
+        cur.troops += Number(a.troops()) || 0;
+        if (a.sourceTile() !== null) cur.viaBoat = true;
+        attackers.set(id, cur);
       }
-      for (const [id, troops] of attackers) {
+      for (const [id, info] of attackers) {
         if (!this.seenAttackers.has(id)) {
-          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.attack", actor: id, targetId: me.id(), troops, myShare: view.me.share, myTroops: view.me.troops });
+          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.attack", actor: id, targetId: me.id(), troops: info.troops, myShare: view.me.share, myTroops: view.me.troops, ...(info.viaBoat ? { details: { viaBoat: true } } : {}) });
         }
       }
       this.seenAttackers = new Set(attackers.keys());
+      const nukeNow = new Set<string>();
+      for (const n of view.incomingNukes) {
+        nukeNow.add(n.ownerId);
+        if (!this.nukeOwnersActive.has(n.ownerId)) {
+          this.events.record({ minute: view.minute, tick: ticks, type: "opponent.nuke", actor: n.ownerId, targetId: me.id(), myShare: view.me.share, myTroops: view.me.troops, details: { secondsToImpact: n.secondsToImpact } });
+        }
+      }
+      this.nukeOwnersActive = nukeNow;
       if (ticks % 600 < this.params.rate) {
-        this.events.record({ minute: view.minute, tick: ticks, type: "state.checkpoint", actor: this.actor, myShare: view.me.share, myTroops: view.me.troops, details: { gold: view.me.gold, tiles: view.me.tiles } });
+        this.events.record({ minute: view.minute, tick: ticks, type: "state.checkpoint", actor: this.actor, myShare: view.me.share, myTroops: view.me.troops, details: { gold: view.me.gold, tiles: view.me.tiles, sams: view.me.sams, silos: view.me.silos, cities: view.me.cities } });
       }
     } catch { /* telemetry must never kill the bot */ }
     for (const a of actions) {
@@ -768,3 +879,25 @@ export class BotExecution extends NationExecution {
     }
   }
 }
+
+/**
+ * Snapshot registration (engine patch: ExecutionRegistry.ts).
+ *
+ * GameSnapshot throws unless every execution's prototype is registered.
+ * BotExecution reuses the inherited NationExecution snapshot payload
+ * (rec.t === "Nation"), so it registers under the SAME name — placed
+ * BEFORE NationExecutionSnapshot in EXECUTION_SNAPSHOT_TYPES so the
+ * name→type restore map still resolves "Nation" to NationExecution
+ * (the headless runner swaps restored slots for fresh BotExecutions
+ * carrying the resume run's params; see RealBotGame --fromSnap).
+ * The passthrough schema is never used for parsing restores (the
+ * Nation schema owns that name/version); it exists to satisfy the
+ * execSnapshotType contract. BotExecution.restoreSnapshot above keeps
+ * a BotExecution shell safe if it is ever materialized directly.
+ */
+export const BotExecutionSnapshot = execSnapshotType({
+  name: "Nation",
+  version: 1,
+  schema: z.object({}).passthrough(),
+  cls: () => BotExecution,
+});

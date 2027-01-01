@@ -39,6 +39,22 @@ export class FileEventSink implements EventSink {
   lastEvents(n = 50): GameEvent[] { return this.ring.slice(-n); }
 }
 
+/**
+ * Routes events to per-actor sinks (league games: actor `league-<i>` →
+ * sinks[i]; everything else → sinks[fallback]). Never throws.
+ */
+export class DemuxEventSink implements EventSink {
+  constructor(private sinks: EventSink[], private fallback = 0) {}
+  record(event: GameEvent): void {
+    let idx = this.fallback;
+    if (event.actor.startsWith("league-")) {
+      const n = Number.parseInt(event.actor.slice("league-".length), 10);
+      if (Number.isInteger(n) && n >= 0 && n < this.sinks.length) idx = n;
+    }
+    try { this.sinks[idx]?.record(event); } catch { /* sinks must not break the sim */ }
+  }
+}
+
 /** Filesystem-safe stem for a seed + run timestamp. */
 export function gameLogStem(seed: string, at = new Date()): string {
   const safeSeed = String(seed).replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 64) || "seed";

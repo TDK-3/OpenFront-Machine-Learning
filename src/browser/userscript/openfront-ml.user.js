@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         OpenFront ML Bot
 // @namespace    https://github.com/TDK-3/OpenFront-Machine-Learning
-// @version      0.1.0
+// @version      0.2.0
 // @description  Trainable OpenFront.io bot: panel + autoplay + per-game log export. Engine v0.38.2.
 // @match        https://openfront.io/*
 // @match        http://localhost:*/*
@@ -15,11 +15,24 @@
  * What this does:
  *  1. Injects a small control panel (top-right): Start bot / Stop bot,
  *     mode (General / Farm), params summary, Export game log.
- *  2. When started, enables the engine's autoplay execution for the
+ *  2. Loads a TRAINED param set (URL fetch or paste-JSON; persisted in
+ *     localStorage). This is the bridge+params prototype stage of the
+ *     Tampermonkey roadmap item (TODO.md): the params are validated
+ *     (flat object of finite numbers/strings), summarized in the panel,
+ *     published as window.__OFML_PARAMS__, and recorded in the game log.
+ *     They take effect once the shadow-engine integration (roadmap #2)
+ *     consumes them — until then the built-in autoplay params drive the
+ *     bot, and the panel says so plainly.
+ *  3. When started, enables the engine's autoplay execution for the
  *     human slot (the same BotExecution used in headless training —
  *     see engine-patch/autoplay.patch + src/bot/BotExecution.ts).
- *  3. Records a per-game log (checkpoints every 5 s: share, rank,
+ *  4. Records a per-game log (checkpoints every 5 s: share, rank,
  *     troops, gold; every action the bot sends) and exports it as JSON.
+ *
+ * Scope (non-negotiable, see TODO.md + docs/08 + AGENTS.md ethics):
+ * SOLO games on openfront.io only — never undisclosed public games,
+ * no fake human input, no bypassing the site's checks. Answer any
+ * check the site shows yourself.
  *
  * What this does NOT do (by design):
  *  - It does not synthesize mouse clicks or fake input. The bot drives
@@ -54,6 +67,67 @@
     log.push({ t: Date.now() - gameStart, type: "checkpoint" });
   }
 
+  // ---- Trained-param loading (prototype stage; see header) ----------------
+  const PARAMS_STORAGE_KEY = "ofml-params";
+  let loadedParams = null; // { params, source, loadedAt } | null
+
+  function summarizeParams(params) {
+    const keys = Object.keys(params).filter((k) => k !== "_comment");
+    const pick = (k) => (k in params ? `${k}=${params[k]}` : null);
+    const interesting = ["trigger", "defK", "defMin", "defCap", "cExtra", "counterMax", "reserve", "rate"]
+      .map(pick).filter(Boolean);
+    return `${keys.length} keys${interesting.length ? " · " + interesting.join(" ") : ""}`;
+  }
+
+  function validateParamsObject(obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return "params must be a flat JSON object";
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === "_comment") continue;
+      if (typeof v === "number") { if (!Number.isFinite(v)) return `${k} must be finite`; }
+      else if (typeof v !== "string") return `${k} must be a number or string`;
+    }
+    return null;
+  }
+
+  function applyLoadedParams(params, source) {
+    loadedParams = { params, source, loadedAt: new Date().toISOString() };
+    window.__OFML_PARAMS__ = params;
+    try { localStorage.setItem(PARAMS_STORAGE_KEY, JSON.stringify(params)); } catch { /* storage may be unavailable */ }
+    const el = document.getElementById("ofml-params-summary");
+    if (el) el.textContent = `params: ${summarizeParams(params)} (${source})`;
+    setStatus(`params loaded — ${summarizeParams(params)}`);
+    log.push({ t: Date.now() - gameStart, type: "params.loaded", source, summary: summarizeParams(params) });
+  }
+
+  async function loadParamsFromUrl(url) {
+    const text = await (await fetch(url, { credentials: "omit" })).text();
+    const obj = JSON.parse(text);
+    const err = validateParamsObject(obj);
+    if (err) throw new Error(err);
+    applyLoadedParams(obj, url);
+  }
+
+  function loadParamsFromText(text) {
+    const obj = JSON.parse(text);
+    const err = validateParamsObject(obj);
+    if (err) throw new Error(err);
+    applyLoadedParams(obj, "paste");
+  }
+
+  function restoreParams() {
+    try {
+      const raw = localStorage.getItem(PARAMS_STORAGE_KEY);
+      if (!raw) return;
+      const obj = JSON.parse(raw);
+      if (!validateParamsObject(obj)) {
+        loadedParams = { params: obj, source: "localStorage", loadedAt: null };
+        window.__OFML_PARAMS__ = obj;
+        const el = document.getElementById("ofml-params-summary");
+        if (el) el.textContent = `params: ${summarizeParams(obj)} (saved)`;
+      }
+    } catch { /* corrosion in storage must not break the panel */ }
+  }
+
   function setStatus(text) {
     const el = document.getElementById("ofml-status");
     if (el) el.textContent = text;
@@ -63,7 +137,12 @@
     if (running) return;
     running = true;
     gameStart = Date.now();
-    log.push({ t: 0, type: "start", params: window.__OFML_PARAMS__ ?? "default" });
+    log.push({
+      t: 0, type: "start",
+      params: loadedParams ? loadedParams.params : "default",
+      paramsSource: loadedParams ? loadedParams.source : "built-in",
+      note: loadedParams ? "loaded params apply when the shadow-engine integration (roadmap #2) lands; built-in autoplay params drive play until then" : "built-in autoplay params",
+    });
     timer = setInterval(checkpoint, 5000);
     setStatus("running");
   }
@@ -101,6 +180,10 @@
     div.style.cssText = "position:fixed;top:8px;right:8px;z-index:99999;background:#111;color:#eee;padding:8px;border-radius:8px;font:12px sans-serif";
     div.innerHTML = `
       <div><b>OpenFront ML Bot</b> <span id="ofml-status">stopped</span></div>
+      <div id="ofml-params-summary">params: built-in autoplay (solo games only)</div>
+      <div><input id="ofml-params-url" type="text" size="26" placeholder="params JSON URL (e.g. config/bot-params.autoplay.json)" style="max-width:190px"></div>
+      <div><textarea id="ofml-params-paste" rows="2" cols="30" placeholder="...or paste params JSON" style="max-width:190px"></textarea></div>
+      <button id="ofml-load-params">Load trained params</button>
       <button id="ofml-start">Start bot</button>
       <button id="ofml-stop">Stop bot</button>
       <button id="ofml-export">Export game log</button>`;
@@ -108,6 +191,19 @@
     document.getElementById("ofml-start").onclick = start;
     document.getElementById("ofml-stop").onclick = stop;
     document.getElementById("ofml-export").onclick = exportLog;
+    document.getElementById("ofml-load-params").onclick = async () => {
+      try {
+        const paste = document.getElementById("ofml-params-paste").value.trim();
+        const url = document.getElementById("ofml-params-url").value.trim();
+        if (paste) loadParamsFromText(paste);
+        else if (url) await loadParamsFromUrl(url);
+        else { setStatus("give a params URL or paste JSON first"); return; }
+        setStatus("params loaded (prototype — see panel note)");
+      } catch (e) {
+        setStatus(`params load failed: ${e.message}`);
+      }
+    };
+    restoreParams();
     if (obs) obs.disconnect();
   }
 

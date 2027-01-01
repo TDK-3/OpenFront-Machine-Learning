@@ -13,6 +13,7 @@
  */
 import type { BotParams } from "./params.js";
 import type { GameView, PlayerView } from "./types.js";
+import { kinIdsOf } from "./types.js";
 
 export interface NukeDecision {
   targetId: string;
@@ -39,9 +40,10 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
 
   // 1. Counter-nuke: an enemy nuke aimed near our land gets a nuke back at
   //    its owner within 30 s (bypasses the normal gate).
+  const kin = kinIdsOf(p.teamIds);
   if (p.counterNuke && view.incomingNukes.length) {
     const n = view.incomingNukes[0];
-    if (n.secondsToImpact <= 30 && me.gold >= view.costs.atomBomb) {
+    if (!kin.has(n.ownerId) && n.secondsToImpact <= 30 && me.gold >= view.costs.atomBomb) {
       out.push({ targetId: n.ownerId, kind: "atom", reason: "counterNuke" });
       return out;
     }
@@ -49,7 +51,7 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
 
   // 2. MIRV bank vs the runaway leader.
   const leader = view.leader ? view.players.find((x) => x.id === view.leader!.id) : null;
-  if (leader && !leader.isAlly && p.mirvSave > 0) {
+  if (leader && !leader.isAlly && !kin.has(leader.id) && p.mirvSave > 0) {
     const runaway = leader.tiles >= p.mirvSave * me.tiles && leader.share >= 0.35;
     if (runaway && mirvAffordableBefore(view, p, leader)) {
       const cost = view.costs.mirv + (me.silos === 0 ? view.costs.silo : 0);
@@ -70,7 +72,7 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
   if (!shouldBankForMirv(view, p) &&
       me.gold >= view.costs.hydrogenBomb * 1.5 && me.sams > 0) {
     const t = view.players
-      .filter((x) => x.alive && !x.isAlly && x.borderTiles > 0 && x.tiles > me.tiles)
+      .filter((x) => x.alive && !x.isAlly && !kin.has(x.id) && x.borderTiles > 0 && x.tiles > me.tiles)
       .sort((a, b) => b.tiles - a.tiles)[0];
     if (t && view.minute > 15) out.push({ targetId: t.id, kind: "hydrogen", reason: "stalemate" });
   }
@@ -81,7 +83,7 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
 export function shouldBankForMirv(view: GameView, p: BotParams): boolean {
   if (!p.mirvSave || !view.leader) return false;
   const leader = view.players.find((x) => x.id === view.leader!.id);
-  if (!leader || leader.isAlly) return false;
+  if (!leader || leader.isAlly || kinIdsOf(p.teamIds).has(leader.id)) return false; // never bank TO nuke kin
   return leader.tiles >= p.mirvSave * view.me.tiles && leader.share >= 0.35 &&
     mirvAffordableBefore(view, p, leader) && view.me.gold < view.costs.mirv;
 }

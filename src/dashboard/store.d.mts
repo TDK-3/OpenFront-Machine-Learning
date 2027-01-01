@@ -11,6 +11,8 @@ export interface DashboardGameRow {
   primaryReason: string | null;
   aggressionIndex: number | null;
   source: string;
+  /** Summary basename for drill-down (summary-sourced games only). */
+  file: string | null;
 }
 
 export interface DashboardStatus {
@@ -31,3 +33,18 @@ export function getDashboardStatus(
   resultsDir: string,
   opts?: { now?: Date },
 ): DashboardStatus;
+
+export interface GameDetail {
+  file: string;
+  seed: string;
+  outcome: string;
+  generatedAt: string | null;
+  result: Record<string, unknown>;
+  analysis: Record<string, unknown> | null;
+  events: Record<string, unknown>[];
+  series: { minute: number; share: number }[];
+  seriesTruncated: boolean;
+}
+
+/** Bounded per-game drill-down; null for invalid/missing summary files. */
+export function readGameDetail(resultsDir: string, file: string): GameDetail | null;

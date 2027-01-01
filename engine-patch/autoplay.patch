@@ -74,6 +74,31 @@ index adb668baf..2660157ab 100644
  /**
   * The game's maps, from its map's files (which the game takes over). A stock
   * map must get its own files; a Custom map's files came with the game start,
+diff --git a/packages/engine/src/snapshot/ExecutionRegistry.ts b/packages/engine/src/snapshot/ExecutionRegistry.ts
+index 46f054c3c..b9ec3a804 100644
+--- a/packages/engine/src/snapshot/ExecutionRegistry.ts
++++ b/packages/engine/src/snapshot/ExecutionRegistry.ts
+@@ -22,6 +22,12 @@ import { MirvExecutionSnapshot } from "../execution/MIRVExecution";
+ import { MissileSiloExecutionSnapshot } from "../execution/MissileSiloExecution";
+ import { MoveWarshipExecutionSnapshot } from "../execution/MoveWarshipExecution";
+ import { NationExecutionSnapshot } from "../execution/NationExecution";
++// OFML patch: our BotExecution (execution/bot/) reuses the Nation snapshot
++// payload; registering its prototype under "Nation" (BEFORE the real
++// NationExecutionSnapshot below, so the name->type restore map still
++// resolves to NationExecution) lets GameSnapshot serialize games that
++// contain our bot instead of throwing "not registered for snapshots".
++import { BotExecutionSnapshot } from "../execution/bot/BotExecution";
+ import { NoOpExecutionSnapshot } from "../execution/NoOpExecution";
+ import { NukeExecutionSnapshot } from "../execution/NukeExecution";
+ import { PauseExecutionSnapshot } from "../execution/PauseExecution";
+@@ -76,6 +82,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
+   MirvExecutionSnapshot,
+   MissileSiloExecutionSnapshot,
+   MoveWarshipExecutionSnapshot,
++  BotExecutionSnapshot,
+   NationExecutionSnapshot,
+   NoOpExecutionSnapshot,
+   NukeExecutionSnapshot,
 diff --git a/resources/lang/en.json b/resources/lang/en.json
 index 725401365..9c2bd5bb9 100644
 --- a/resources/lang/en.json

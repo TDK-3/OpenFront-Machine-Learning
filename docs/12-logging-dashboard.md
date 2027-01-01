@@ -73,9 +73,13 @@ access only: `--host 0.0.0.0` (trusted networks only).
 
 Live data flow (no IPC — training can never be broken by the UI):
 Eval/Tune with `--live` (or `OFML_LIVE=1`) atomically rewrite
-`results/live/status.json` as games finish; the dashboard polls
-`/api/status`, which aggregates summaries → eval rows → live status
-from `results/` (torn JSONL lines are skipped). The server serves only
+`results/live/status.json` as games finish; the dashboard subscribes
+to `/api/events` (SSE push on `results/` changes; 3s polling fallback)
+and `/api/status` aggregates summaries → eval rows → live status
+from `results/` (torn JSONL lines are skipped). Clicking a
+summary-backed game in Recent games opens the drill-down
+(`/api/game?file=…`): bounded head/tail event reads → share-over-time
+sparkline + event timeline + loss reasons. The server serves only
 a fixed allowlist of static files and three GET endpoints — no writes,
 no path traversal surface, POST rejected.
 
@@ -86,11 +90,44 @@ JSONL files with a bounded 256 KB chunked read instead of loading
 whole files on every 1s poll (verified by tests: favicon/headers/304,
 chunked-tail window).
 
+## Control API threat model (start/stop runs from the dashboard)
+
+The dashboard is **read-only by default**. An opt-in control mode
+(`--control` on `server.mjs`, or `OFML_DASHBOARD_CONTROL=1`) adds two
+POST endpoints (`/api/runs`, `/api/runs/stop`) that launch/stop one
+Eval/Tune run at a time. The guards, and what each one is *for*:
+
+- **Loopback enforcement**: control is honored only when the server
+  binds a loopback host (127.0.0.1/::1/localhost). With `--host 0.0.0.0`
+  (LAN/preview) control is **force-disabled** and the startup log says
+  so — a LAN peer can never start runs.
+- **Per-process token**: a random token is printed to the server
+  console at startup; POSTs must carry it in the `x-ofml-token`
+  header. This blocks drive-by requests from websites in the user's
+  browser (cross-origin pages cannot set the custom header without a
+  preflight, and they never learn the token). It is **not** local
+  authentication: any local user/process can read the startup log —
+  the dashboard's trust boundary is the machine, as before.
+- **Argv allowlist, no shell**: request fields are validated against
+  strict ranges/enums (seeds 1–64, maxMin 0.5–120, difficulty enum,
+  safe tag stem, bounded sets JSON, tokenized `extra`) and spawned
+  with `child_process.spawn` (no shell), so metacharacters are inert.
+- **One run at a time** (409 while busy); stop uses the platform tree
+  kill (`killChild`). Runs get `--live` automatically, so the live
+  panel/SSE reflect them like any CLI run.
+- Same security headers/CSP as the read-only surface; GET endpoints
+  are unchanged, and with control off every POST still gets 405.
+
 ## Bot-vs-bot self-play
 
 Shipped on the real engine (2027-01-01): `BotGame.ts --league
 '[{...},{...}]'` seats up to 16 param sets in one actual-engine solo
 game with per-bot placements and event logs; see
 `docs/research/real-engine-eval.md`. The mock-engine multi-policy
-league and the future Tampermonkey trained-model script for the real
-openfront.io site are tracked in `TODO.md`.
+league shipped the same day (`runMockLeague`, per-bot placements +
+`league-<i>` event actors; `BotGame --league` falls back to it when
+no engine checkout is present), and `Eval.mjs --league '[...]'`
+aggregates placements over seeds on either engine. The Tampermonkey
+trained-model script for the real openfront.io site is tracked in
+`TODO.md` (bridge+params prototype shipped; full play blocked on the
+shadow engine, roadmap #2).

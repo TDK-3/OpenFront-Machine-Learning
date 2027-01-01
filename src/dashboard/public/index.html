@@ -32,12 +32,49 @@
 
   <section class="panel">
     <h2>Recent games</h2>
+    <p class="dim small">Click a seed (summary-backed games) for its event timeline + share-over-time chart.</p>
     <div id="gamesBody"><p class="dim">No games yet — run a training/eval and results will appear here.</p></div>
+  </section>
+
+  <section class="panel" id="detailPanel" hidden>
+    <h2><span id="detailTitle">Game detail</span>
+      <button id="closeDetail" type="button" class="smallbtn">Close</button></h2>
+    <div id="detailBody"></div>
   </section>
 
   <section class="panel">
     <h2>Recent events</h2>
     <div id="eventsBody"><p class="dim">Event-level detail appears here when games are run with event logging (BotGame default; Eval/Tune `--events`).</p></div>
+  </section>
+
+  <section class="panel" id="controlPanel" hidden>
+    <h2>Run control <span class="dim small">(loopback + token; see docs/12)</span></h2>
+    <div id="controlBody">
+      <p class="dim small">Token is printed in the dashboard server console at startup. It is stored only in this browser.</p>
+      <div class="ctlrow">
+        <label>Token <input id="ctlToken" type="password" autocomplete="off" size="24"></label>
+        <label>Tool
+          <select id="ctlTool"><option value="eval">Eval</option><option value="tune">Tune</option></select>
+        </label>
+        <label>Seeds <input id="ctlSeeds" type="number" value="6" min="1" max="64" size="3"></label>
+        <label>Max min <input id="ctlMaxMin" type="number" value="15" min="0.5" max="120" step="0.5" size="4"></label>
+        <label id="ctlGensWrap" hidden>Gens <input id="ctlGens" type="number" value="3" min="1" max="20" size="3"></label>
+        <label>Difficulty
+          <select id="ctlDiff">
+            <option>Impossible</option><option>Medium</option><option>Hard</option><option>Easy</option>
+          </select>
+        </label>
+        <label>Tag <input id="ctlTag" type="text" value="dash" size="10"></label>
+      </div>
+      <div class="ctlrow" id="ctlSetsWrap">
+        <label>Sets JSON (eval, optional) <input id="ctlSets" type="text" size="42" placeholder='[{}, {"trigger":0.85}]'></label>
+      </div>
+      <div class="ctlrow">
+        <button id="ctlStart" type="button">Start run</button>
+        <button id="ctlStop" type="button">Stop run</button>
+        <span id="ctlStatus" class="dim small" role="status"></span>
+      </div>
+    </div>
   </section>
 
   <section class="panel" id="tunePanel" hidden>
@@ -46,7 +83,7 @@
   </section>
 
   <footer class="dim small">
-    Read-only local dashboard over <code>results/</code> · dark by default · updates poll every 1s while enabled ·
+    Read-only local dashboard over <code>results/</code> · dark by default · live updates push over SSE while enabled (3s polling fallback) ·
     verbosity: <code>OFML_LOG_LEVEL=debug</code> · see <code>docs/12-logging-dashboard.md</code>
   </footer>
 </main>

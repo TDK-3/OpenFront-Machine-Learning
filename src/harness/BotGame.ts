@@ -41,8 +41,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "../bot/params.js";
-import { runMockGame } from "./mockEngine.js";
-import { FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
+import { runMockGame, runMockLeague } from "./mockEngine.js";
+import { DemuxEventSink, FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
 import { log, parseLevel } from "./log.mjs";
 
 const arg = (name: string, def = ""): string => {
@@ -113,9 +113,10 @@ if (roulette) {
   lobbyPlayers = r.players;
 }
 
-// --league: bot-vs-bot param sets for the REAL engine runner. The mock
-// engine plays only set 0 (warned below); genuine multi-bot games need
-// setup-engine.mjs (see src/harness/RealBotGame.ts).
+// --league: bot-vs-bot param sets. The real runner seats real
+// BotExecutions; without an engine checkout the mock engine runs its
+// multi-policy league (fast agent-diversity sweeps; mock fidelity
+// caveat applies). Single-set leagues use the solo path.
 const leagueJson = arg("league", "");
 let leagueSets: unknown[] = [];
 if (leagueJson) {
@@ -202,8 +203,44 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
   process.exit(r.status ?? 1);
 }
 
+// Mock-engine league (no real runner installed): N policy bots in one
+// mock game, per-bot event files + summaries, placements in the result.
 if (leagueSets.length > 1) {
-  blog.warn(`mock engine runs league set 0 only (${leagueSets.length} sets given); bot-vs-bot needs the real engine (scripts/setup-engine.mjs)`);
+  const base = autoplay || botUs ? { ...AUTOPLAY_PARAMS } : { ...DEFAULT_PARAMS };
+  let paramsOverlay: Record<string, unknown> = {};
+  if (paramsJson) { try { paramsOverlay = JSON.parse(paramsJson) as Record<string, unknown>; } catch { /* validated above */ } }
+  const leagueParams = leagueSets.map((entry, i) => {
+    let obj: Record<string, unknown> = {};
+    try { const parsed = typeof entry === "string" ? JSON.parse(entry) : entry; if (parsed && typeof parsed === "object") obj = parsed as Record<string, unknown>; }
+    catch (e) { console.error(`[BotGame] invalid --league[${i}]: ${(e as Error).message}`); process.exit(2); }
+    return mergeParams({ ...base, ...obj, ...(i === 0 ? paramsOverlay : {}) } as Partial<BotParams>);
+  });
+  const lgEnabled = !has("noEventLog") && process.env.OFML_EVENT_LOG !== "0";
+  const lgDir = arg("logDir", path.resolve(here, "../../results/logs"));
+  let lgStem = "";
+  let lgSinks: FileEventSink[] = [];
+  let lgEvents: DemuxEventSink | undefined;
+  if (lgEnabled) {
+    lgStem = gameLogStem(seed);
+    lgSinks = leagueParams.map((_, i) => new FileEventSink(path.join(lgDir, `${lgStem}-bot${i}.events.jsonl`)));
+    lgEvents = new DemuxEventSink(lgSinks);
+  }
+  blog.info(`league start seed=${seed} diff=${difficulty} maxMin=${maxMin} bots=${leagueParams.length} engine=mock events=${lgEnabled}`);
+  const lgResult = runMockLeague(seed, leagueParams, maxMin, {
+    difficulty, map: lobbyMap, players: lobbyPlayers, events: lgEvents,
+  });
+  if (lgEnabled && lgResult.placements) {
+    for (const pl of lgResult.placements) {
+      try {
+        writeGameSummary(lgDir, `${lgStem}-bot${pl.index}`, {
+          ...lgResult, outcome: pl.outcome, finalShare: pl.finalShare, maxShare: pl.maxShare,
+          finalRank: pl.finalRank, deathMin: pl.deathMin, checkpoints: pl.index === 0 ? lgResult.checkpoints : {},
+        }, lgSinks[pl.index]);
+      } catch (e) { blog.warn(`league summary bot${pl.index} failed: ${(e as Error).message}`); }
+    }
+  }
+  console.log(JSON.stringify(lgResult));
+  process.exit(0);
 }
 if (fromSnap) {
   // The mock engine cannot resume a snapshot; it replays from tick 0 with
