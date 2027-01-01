@@ -66,32 +66,32 @@ games) × feasibility with the infrastructure that now exists. Items are
 worked top-down; each notes its blockers/feed-ins.
 
 1. [ ] **Roadmap #4 remainder — real training runs + proxy refit.**
-      *Status 2027-01-01:* first bounded cycle done — 3-gen Medium
-      Tune (`realmed1`) + adoption-check paired eval (16 seeds): gen-2
-      candidate **rejected** (phaseFit −0.228, CI [−1.634, +0.733]);
-      the same eval is the StandIn roulette run (37% dead @10m both
-      sets). Long-corpus follow-up done (`long1/long2/oc1`, 30m caps):
-      fixed roulette draw defects (seed-hash clustering onto 5 maps,
-      tournament maps, unscaled 500p tiers). Proxy refit **still
-      blocked, precisely**: alive@15m = 8 (floor 10), wins_alive = 0
-      (all 3 genuine wins are Oceania compact, ending <15m), so
-      `pwin15` weights unchanged; views buckets fit preliminarily
-      (group-CV AUC 0.85–0.96, 10–15m on 3 games). Root blocker is
-      roulette early survival (half dead by ~3–5m), not corpus
-      length. Remaining: tune spawn/early-defense for roulette
-      survival → wins accumulate → refit. Record:
-      `docs/research/real-engine-tune1.md`.
-      Local real-engine eval/adoption is done; remaining: a bounded
-      real-engine **Tune cycle** (`Tune.mjs --extra` on the real runner,
-      Medium Oceania compact first for dense signal, then probe
-      Impossible), an adoption-check paired eval for any tuned set
-      (CI>0 rule, never adopt on tune fitness alone), a StandIn
-      online-FFA-style eval (`--roulette --bot us` on the real engine),
-      and a **proxy refit** (`proxy_fit.py` on `results/games_cache.jsonl`
-      — 117 real-engine games already cached). Record in
-      `docs/research/`. This attacks the known weaknesses directly:
-      Impossible dogpiles and late-game closing
-      (`timeout_below_win_line` is 35% of the logged corpus).
+      *Status 2027-01-01:* bounded cycles done — `realmed1` gen-2
+      candidate **rejected** (paired CI [−1.634, +0.733]); temp-kit
+      `surv1` candidate **adopted** after the 32-seed Medium-roulette
+      paired eval `survadopt2` (mean +0.394, CI [+0.127, +0.684],
+      W12/L7/T13; now `AUTOPLAY_PARAMS`). Long-corpus follow-up done
+      (`long1/long2/oc1`, 30m caps; roulette draw defects fixed).
+      Proxy refit **still blocked, precisely**: two fresh
+      Medium-roulette batches with the adopted params (`audit15`:
+      16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10
+      T1 L1) lifted fit-eligible alive@15m 8 → **12** (floor 10 ✓),
+      but **wins_alive = 0** (floor 3): all 5 cached wins are Oceania
+      compact ending <15m, so the alive@15m class is all-negative
+      (CV AUC 0.0). `pwin15` weights therefore stay unchanged — do
+      not refit until wins_alive ≥ 3 in the fit-eligible cache
+      (`python3 tools/analysis/proxy_fit.py results/games_cache.jsonl 15`).
+      Views buckets remain preliminary (group-CV AUC 0.85–0.96,
+      10–15m on 3 games). Binding blocker is now late-game closing on
+      roulette lobbies (survival to 15m improved post-`surv1`; wins
+      after 15m have not happened yet), not corpus length. Remaining,
+      in order: (a) a real-engine Tune cycle targeting roulette
+      survival/closing (`Tune.mjs --difficulty Medium --extra
+      "--roulette --bot us" --maxMin 30`, jobs ≤ cores−1), (b)
+      adoption-check paired eval for any candidate (CI>0 rule, never
+      adopt on tune fitness alone), (c) accumulate ≥3 post-15m wins,
+      then (d) proxy refit. Records: `docs/research/real-engine-tune1.md`,
+      `docs/research/core-fidelity-audit-2027-01-01.md` §6.
 2. [x] **Adapter fidelity quick wins** (done 2027-01-01; feeds #1):
       real incoming-nuke ETA from `nukeSpeed(type)` (15s fallback) and
       tunable `allyMax` param (default 5) wired in both adapters,
@@ -146,6 +146,12 @@ worked top-down; each notes its blockers/feed-ins.
       games only, never undisclosed public games, no fake human input,
       clean stop on shadow desync. Blocked on the browser-side port
       of #3 (headless stage done; needs a live page to validate).
+      *Re-audited 2027-01-01:* the shipped userscript is still
+      panel/params/logging only ("Start bot" starts the logger; it
+      does not drive the official engine), so there is no page-side
+      behavior to validate until the shadow-engine port exists — and
+      no browser here to validate it with. See
+      `docs/research/core-fidelity-audit-2027-01-01.md` §4.
 
 ## Engine / training (from docs/09-roadmap.md, status)
 
