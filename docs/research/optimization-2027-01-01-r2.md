@@ -1,5 +1,9 @@
 # Optimization round 2 (2027-01-01) — research notes
 
+> Reviewed end-to-end after landing: see
+> [`optimization-r2-review.md`](optimization-r2-review.md) for the
+> safety audit, equivalence evidence, and remaining backlog.
+
 Scope rule (unchanged): **own code only**. `tools/game` is never
 modified — it must stay 1:1 with the official OpenFront v0.38.2.
 That bounds what is achievable: in real-engine games the wall time is

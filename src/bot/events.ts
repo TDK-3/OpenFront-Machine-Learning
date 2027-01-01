@@ -152,8 +152,10 @@ export function summarizeAggression(events: readonly GameEvent[], durationMin: n
         attackCount++;
         attackTroops += e.troops ?? 0;
         if (typeof e.ratio === "number" && Number.isFinite(e.ratio)) { ratioSum += e.ratio; ratioCount++; }
-        if (firstAttackMin === null || e.minute < firstAttackMin) firstAttackMin = e.minute;
-        if (lastAttackMin === null || e.minute > lastAttackMin) lastAttackMin = e.minute;
+        // Math.min/max accumulation (not </>) so NaN minutes propagate
+        // exactly like the previous Math.min(...)/Math.max(...) spreads.
+        firstAttackMin = firstAttackMin === null ? e.minute : Math.min(firstAttackMin, e.minute);
+        lastAttackMin = lastAttackMin === null ? e.minute : Math.max(lastAttackMin, e.minute);
         break;
       case "action.boat": boatCount++; break;
       case "action.build":

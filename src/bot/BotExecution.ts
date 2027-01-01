@@ -137,7 +137,7 @@ function isWater(mg: Game, ref: TileRef): boolean {
 
 function hasWaterNeighbor(mg: Game, ref: TileRef): boolean {
   let found = false;
-  mg.forEachNeighbor(ref, (n) => { if (isWater(mg, n)) found = true; });
+  mg.forEachNeighbor(ref, (n) => { if (!found && isWater(mg, n)) found = true; });
   return found;
 }
 
@@ -207,7 +207,7 @@ export function buildGameView(
       const tile = u.tile();
       let near = false;
       game.forEachNeighbor(tile, (n) => {
-        if (game.owner(n).id() === myId) near = true;
+        if (!near && game.owner(n).id() === myId) near = true;
       });
       if (near) count++;
     }

@@ -144,27 +144,33 @@ export type Action =
   | { type: "none" };
 
 // Memoized per GameView (adapters build a fresh view per decision, and
-// hostiles/bordering are recomputed several times per decide). The
-// caches validate on players-array identity + length. IMPORTANT: the
-// returned arrays are SHARED cache entries — callers must not mutate
-// or sort them in place (filter/scan instead, or copy first). All
-// in-repo callers only read them.
-const borderingCache = new WeakMap<GameView, { players: PlayerView[]; n: number; list: PlayerView[] }>();
-export function borderingPlayers(view: GameView): PlayerView[] {
-  const hit = borderingCache.get(view);
-  if (hit && hit.players === view.players && hit.n === view.players.length) return hit.list;
-  const list = view.players.filter((p) => p.alive && p.borderTiles > 0);
-  borderingCache.set(view, { players: view.players, n: view.players.length, list });
-  return list;
+// hostiles/bordering are recomputed several times per decide). One pass
+// builds both lists; caches validate on players-array identity + length.
+// IMPORTANT: the returned arrays are SHARED cache entries — callers must
+// not mutate or sort them in place (filter/scan instead, or copy first).
+// All in-repo callers only read them (audited: the only .sort in src/bot
+// operates on scoreTargets' own freshly mapped array).
+interface ViewLists { players: PlayerView[]; n: number; bordering: PlayerView[]; hostiles: PlayerView[] }
+const viewListsCache = new WeakMap<GameView, ViewLists>();
+function viewLists(view: GameView): ViewLists {
+  const hit = viewListsCache.get(view);
+  if (hit && hit.players === view.players && hit.n === view.players.length) return hit;
+  const bordering: PlayerView[] = [];
+  const hostilesList: PlayerView[] = [];
+  for (const p of view.players) {
+    if (!p.alive || p.borderTiles <= 0) continue;
+    bordering.push(p);
+    if (!p.isAlly) hostilesList.push(p);
+  }
+  const entry: ViewLists = { players: view.players, n: view.players.length, bordering, hostiles: hostilesList };
+  viewListsCache.set(view, entry);
+  return entry;
 }
-
-const hostilesCache = new WeakMap<GameView, { players: PlayerView[]; n: number; list: PlayerView[] }>();
+export function borderingPlayers(view: GameView): PlayerView[] {
+  return viewLists(view).bordering;
+}
 export function hostiles(view: GameView): PlayerView[] {
-  const hit = hostilesCache.get(view);
-  if (hit && hit.players === view.players && hit.n === view.players.length) return hit.list;
-  const list = borderingPlayers(view).filter((p) => !p.isAlly);
-  hostilesCache.set(view, { players: view.players, n: view.players.length, list });
-  return list;
+  return viewLists(view).hostiles;
 }
 
 export function strongestHostile(view: GameView): PlayerView | null {
@@ -192,7 +198,12 @@ const KIN_CACHE_MAX = 16;
 export function kinIdsOf(teamIds: string): ReadonlySet<string> {
   if (!teamIds) return EMPTY_KIN;
   const hit = kinCache.get(teamIds);
-  if (hit) return hit;
+  if (hit) {
+    // Refresh recency (true LRU): re-insert at the tail.
+    kinCache.delete(teamIds);
+    kinCache.set(teamIds, hit);
+    return hit;
+  }
   const frozen: ReadonlySet<string> = Object.freeze(new Set(teamIds.split(",").map((s) => s.trim()).filter(Boolean)));
   if (kinCache.size >= KIN_CACHE_MAX) {
     const oldest = kinCache.keys().next().value;

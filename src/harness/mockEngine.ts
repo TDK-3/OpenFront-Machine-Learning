@@ -136,11 +136,20 @@ export class MockEngine {
   /** hashSeed(id+seed)%100 per player index (constant per game; was
    *  re-hashed with a string concat per player per view). */
   private idHash100: number[] = [];
-  /** Spawn tile coordinates per player index (-1 until spawned). */
+  /** Spawn tile coordinates per player index (-1 until spawned).
+   *  Self-validating against spawnTileCache so external spawnTile
+   *  mutation (tests/tools) cannot stale the coordinates. */
   private spawnX: number[] = [];
   private spawnY: number[] = [];
+  private spawnTileCache: number[] = [];
   /** Per-league-bot decision rate (was getParams().rate every tick). */
   private leagueRates: number[] = [];
+  /** Per-viewer allyMax (was viewerParams().allyMax per viewFor call). */
+  private allyMaxByViewer: number[] = [];
+  /** maxPop memo per player index, keyed by (tiles, cityLevels). */
+  private maxPopCacheTiles: number[] = [];
+  private maxPopCacheLevels: number[] = [];
+  private maxPopCacheValue: number[] = [];
   /** FNV-1a state after hashing `${seed}|` (nature() prefix). */
   private seedHashPrefix = 2166136261;
 
@@ -166,6 +175,9 @@ export class MockEngine {
       this.botIndexes = this.leaguePolicies.map((_, i) => i);
       this.botIndexSet = new Set(this.botIndexes);
     }
+    this.allyMaxByViewer = this.leaguePolicies
+      ? this.leaguePolicies.map((pol) => pol.getParams().allyMax)
+      : [this.params.allyMax];
     const requested = opts.players ?? 12;
     let n = Math.max(2, Math.min(MAX_MOCK_PLAYERS, requested));
     if (requested > MAX_MOCK_PLAYERS) {
@@ -192,6 +204,10 @@ export class MockEngine {
       this.idHash100.push(hashSeed(p.id + seed) % 100);
       this.spawnX.push(-1);
       this.spawnY.push(-1);
+      this.spawnTileCache.push(-1);
+      this.maxPopCacheTiles.push(-1);
+      this.maxPopCacheLevels.push(-1);
+      this.maxPopCacheValue.push(0);
     }
     this.bot = this.players[0];
     this.botMaxShare = this.players.map(() => 0);
@@ -266,8 +282,9 @@ export class MockEngine {
       takenY.push(Math.floor(best / W));
       this.spawnX[pi] = takenX[takenX.length - 1];
       this.spawnY[pi] = takenY[takenY.length - 1];
+      this.spawnTileCache[pi] = best;
       this.claim(p, best, 25, pi);
-      p.troops = 5000; p.maxTroops = this.maxPop(p);
+      p.troops = 5000; p.maxTroops = this.maxPopFor(pi);
       p.gold = 5000;
     }
   }
@@ -287,8 +304,19 @@ export class MockEngine {
     }
   }
 
-  private maxPop(p: MockPlayer): number {
-    return 2 * (Math.pow(Math.max(1, p.tiles), 0.6) * 1000 + 50000) + p.cityLevels * 25000;
+  private maxPopFor(idx: number): number {
+    // Memoized on (tiles, cityLevels): growth recomputes this every
+    // second for every player, but tiles/levels are unchanged for most
+    // players between most seconds. Same inputs -> same Math.pow value.
+    const p = this.players[idx];
+    if (this.maxPopCacheTiles[idx] === p.tiles && this.maxPopCacheLevels[idx] === p.cityLevels) {
+      return this.maxPopCacheValue[idx];
+    }
+    const v = 2 * (Math.pow(Math.max(1, p.tiles), 0.6) * 1000 + 50000) + p.cityLevels * 25000;
+    this.maxPopCacheTiles[idx] = p.tiles;
+    this.maxPopCacheLevels[idx] = p.cityLevels;
+    this.maxPopCacheValue[idx] = v;
+    return v;
   }
 
   private share(p: MockPlayer) { return p.tiles / Math.max(1, this.totalLand); }
@@ -355,12 +383,8 @@ export class MockEngine {
       incomingNukes: [], spawnCandidates, doomsdaySeconds: Infinity,
       goldIncomePerSecond: 100 + me.tiles * 0.5 + me.ports * 50,
       costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
-      allianceCap: { used: allyUsed, max: this.viewerParams(viewerIdx).allyMax },
+      allianceCap: { used: allyUsed, max: this.allyMaxByViewer[viewerIdx] },
     };
-  }
-
-  private viewerParams(viewerIdx: number): BotParams {
-    return this.leaguePolicies ? this.leaguePolicies[viewerIdx].getParams() : this.params;
   }
 
   /** Solo-view shorthand (viewer 0), kept for existing callers/tests. */
@@ -451,6 +475,16 @@ export class MockEngine {
   }
 
   private spawnDistIdx(ai: number, bi: number): number {
+    // Refresh cached coords if spawnTile was mutated externally since
+    // spawnAll (MockPlayer.spawnTile is a plain mutable field).
+    for (const idx of [ai, bi]) {
+      const st = this.players[idx].spawnTile;
+      if (st !== this.spawnTileCache[idx]) {
+        this.spawnTileCache[idx] = st;
+        this.spawnX[idx] = st >= 0 ? st % W : -1;
+        this.spawnY[idx] = st >= 0 ? Math.floor(st / W) : -1;
+      }
+    }
     const ax = this.spawnX[ai], ay = this.spawnY[ai];
     const bx = this.spawnX[bi], by = this.spawnY[bi];
     if (ax < 0 || bx < 0) return 999;
@@ -466,7 +500,7 @@ export class MockEngine {
     // nations attack every 30-50 ticks) — see run(), which only invokes
     // this on the bot's scheduled tick instead of every tick.
     if (!p.alive) return;
-    p.maxTroops = this.maxPop(p);
+    p.maxTroops = this.maxPopFor(pi);
     // Expand into neutral land (hash-keyed nature roll, see nature()).
     p.tiles += 1 + Math.floor(this.nature(`expand:${this.tickCount}:${p.id}`) * 3);
     // Weakest bordering player: min-scan == filter + stable sort + [0]
@@ -544,15 +578,15 @@ export class MockEngine {
       // Troop growth + gold, once per second (every 10 ticks) instead of
       // every tick — 10x cheaper for large lobbies, same dynamics.
       if (t % 10 === 0) {
-        for (const p of this.players) {
+        for (let pi = 0; pi < this.players.length; pi++) {
+          const p = this.players[pi];
           if (!p.alive) continue;
-          p.maxTroops = this.maxPop(p);
+          p.maxTroops = this.maxPopFor(pi);
           const toAdd = (10 + Math.pow(Math.max(1, p.troops), 0.734)) * (1 - p.troops / Math.max(1, p.maxTroops));
           p.troops = Math.max(0, p.troops + Math.max(0, toAdd));
           p.gold += 100 + p.tiles * 2 + p.ports * 50 + p.factories * 30;
           if (p.tiles <= 0) {
             p.alive = false;
-            const pi = this.players.indexOf(p);
             if (this.botIndexSet.has(pi) && this.botDeathMin[pi] === null) this.botDeathMin[pi] = minute;
             if (p === this.bot) this.deathMin = minute;
           }
