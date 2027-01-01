@@ -53,6 +53,27 @@ import { writeLiveStatus } from "./live.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOTGAME = path.join(HERE, "BotGame.ts");
+// Efficiency: when the real-engine runner is installed, spawn it
+// DIRECTLY instead of via the BotGame.ts wrapper (saves ~0.45s/game of
+// node+tsx startup; the wrapper's only real-engine jobs — roulette
+// resolution, param merging — are done identically by the runner
+// itself via the shared harness/roulette.ts). Mock fallback unchanged.
+const REAL_RUNNER = path.resolve(HERE, "../../tools/game/tests/bot/BotGame.ts");
+const REAL_MARKER = path.resolve(HERE, "../../tools/game/tests/bot/OFML_REAL_RUNNER");
+const GAME_SCRIPT = fs.existsSync(REAL_RUNNER) && fs.existsSync(REAL_MARKER) && process.env.OFML_USE_MOCK !== "1" ? REAL_RUNNER : BOTGAME;
+// Direct-runner spawn context: cwd must be the engine root (tsx resolves
+// the engine tsconfig paths from there), and a relative --recordViews in
+// EXTRA must be absolutized against the repo root (the wrapper used to
+// do this). No-ops on the mock/wrapper path.
+const GAME_CWD = GAME_SCRIPT === REAL_RUNNER ? path.resolve(HERE, "../../tools/game") : undefined;
+function gameExtra(extra) {
+  if (!GAME_CWD) return extra;
+  return extra.map((tok, i) => (tok === "--recordViews" && extra[i + 1] ? path.resolve(extra[i + 1]) : tok));
+}
+function gameSpawnOptions(stdio) {
+  return childSpawnOptions({ stdio, ...(GAME_CWD ? { cwd: GAME_CWD } : {}) });
+}
+
 
 const arg = (n, d) => {
   const i = process.argv.indexOf(`--${n}`);
@@ -107,7 +128,12 @@ if (!Array.isArray(SETS) || SETS.length === 0 || SETS.some((s) => !s || typeof s
 }
 const TAG = arg("tag", "eval");
 if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(TAG) || TAG.includes("..")) fail(`--tag must be a safe file-name stem, got ${TAG}`);
-const SEED_PREFIX = arg("seedPrefix", "e");
+// Default seed prefix derives from the run tag: repeated runs with the
+// same tag reproduce (cache-friendly), different tags draw different
+// seeds -> different roulette maps/spawns (anti-overfitting). Pass
+// --seedPrefix explicitly to force a specific seed set.
+const SEED_PREFIX = arg("seedPrefix", "");
+const SEED_PREFIX_RESOLVED = SEED_PREFIX || `${TAG}_`;
 const SEED_START = intArg("seedStart", 0, 0);
 const EARLY = ["--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01")];
 for (const [n, v] of [["earlyMin", arg("earlyMin", "0")], ["earlyShare", arg("earlyShare", "0.01")]]) {
@@ -177,9 +203,9 @@ function runGame(p, seed, more) {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
-      ["--import", "tsx", BOTGAME, "--seed", seed, "--difficulty", DIFF,
-        "--maxMin", MAXMIN, "--params", JSON.stringify(p), "--fast", ...EARLY, ...EXTRA, ...EVENT_ARGS, ...more],
-      childSpawnOptions({ stdio: ["ignore", "pipe", "pipe"] }),
+      ["--import", "tsx", GAME_SCRIPT, "--seed", seed, "--difficulty", DIFF,
+        "--maxMin", MAXMIN, "--params", JSON.stringify(p), "--fast", ...EARLY, ...gameExtra(EXTRA), ...EVENT_ARGS, ...more],
+      gameSpawnOptions(["ignore", "pipe", "pipe"]),
     );
     let out = "", err = "", settled = false;
     const timer = GAME_TIMEOUT_MS > 0 ? setTimeout(() => killChild(child), GAME_TIMEOUT_MS) : null;
@@ -230,7 +256,7 @@ async function play(p, seed, i, more = [], si = null) {
 // (the bot died or was cut before M).
 const snapOf = new Map();
 async function ensureSnap(i) {
-  const seed = `${SEED_PREFIX}${i}`;
+  const seed = `${SEED_PREFIX_RESOLVED}${i}`;
   const h = crypto.createHash("sha1").update([CODE, sorted(BRANCH_SET), DIFF, EARLY.join(" "),
     EXTRA.join(" "), cutFor(i).join("")].join("|")).digest("hex").slice(0, 10);
   const f = path.join(SNAPS, `${h}_${seed}_${BRANCH}.snap`);
@@ -290,7 +316,7 @@ async function runLeagueEval() {
   await Promise.all(Array.from({ length: Math.min(JOBS, idxs.length) }, async () => {
     while (next < idxs.length) {
       const i = idxs[next++];
-      await playLeague(`${SEED_PREFIX}${i}`, i);
+      await playLeague(`${SEED_PREFIX_RESOLVED}${i}`, i);
     }
   }));
   if (LIVE) writeLiveStatus(RESULTS_DIR, { tool: "eval", tag: TAG, metric: METRIC, difficulty: DIFF, maxMin: +MAXMIN, done: true, ...liveState, recent: [...liveState.recent] }, { onError: () => {} });
@@ -337,7 +363,7 @@ async function runBatch(seedIdx) {
   await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async () => {
     while (next < tasks.length) {
       const t = tasks[next++];
-      results.push({ si: t.si, i: t.i, r: await play(SETS[t.si], `${SEED_PREFIX}${t.i}`, t.i, more(t.i), t.si) });
+      results.push({ si: t.si, i: t.i, r: await play(SETS[t.si], `${SEED_PREFIX_RESOLVED}${t.i}`, t.i, more(t.i), t.si) });
     }
   }));
 }

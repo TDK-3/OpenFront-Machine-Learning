@@ -150,6 +150,8 @@ export function buildGameView(
   const gc = (cfg.gameConfig?.() ?? {}) as Record<string, unknown>;
   const totalLand = Math.max(1, game.totalLandTiles());
   const now = game.ticks();
+  const myId = me.id();
+  const myPortCount = me.unitCount(UnitType.Port);
   const maxTroopsOf = (p: Player): number => {
     try {
       const v = cfg.maxTroops(p);
@@ -171,7 +173,7 @@ export function buildGameView(
         touchesFree = true;
         return;
       }
-      if (o.id() === me.id()) return;
+      if (o.id() === myId) return;
       borderCounts.set(o.id(), (borderCounts.get(o.id()) ?? 0) + 1);
     });
     if (touchesFree) freeLandBorderTiles++;
@@ -225,7 +227,7 @@ export function buildGameView(
     const alliance = me.allianceWith(p);
     const borderTiles = borderCounts.get(p.id()) ?? 0;
     const distance = borderTiles > 0 ? 0 : boxDistance(myBox, p.largestClusterBoundingBox);
-    const boatReachable = me.unitCount(UnitType.Port) > 0 && coastalStructures > 0;
+    const boatReachable = myPortCount > 0 && coastalStructures > 0;
     players.push({
       id: p.id(),
       name: p.name(),
@@ -236,7 +238,9 @@ export function buildGameView(
       maxTroops: maxTroopsOf(p),
       gold: Number(p.gold()),
       share: tiles / totalLand,
-      isAlly: me.isAlliedWith(p),
+      // Engine: isAlliedWith(p) === (allianceWith(p) !== null) — reuse the
+      // alliance already fetched above instead of a second engine scan.
+      isAlly: alliance != null,
       isTraitor: p.isTraitor(),
       isAFK: p.isDisconnected(),
       borderTiles,

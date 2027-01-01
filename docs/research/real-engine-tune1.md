@@ -155,3 +155,19 @@ Winning regimes exist (Oceania compact: 3/16 wins, phaseFit 2.24);
 roulette survival is the research problem the next tune cycle
 should attack (spawn/early-defense params), after which the refit
 floors should finally clear.
+
+## Round 2 (2027-01-01): surv1 adopted
+
+The Windows temp-kit run's Tune produced candidate `surv1`
+(`temp/results/surv1-candidate.json`). Its 16-seed adoption eval was
+open (mean 0.314, CI [−0.044, 0.655], W6/L2/T8). A 32-seed paired
+resolution eval (`survadopt2`, Medium roulette, 10m cap, seeds sa2_*)
+resolved it: candidate phaseFit 0.656 vs control 0.261, paired mean
+**+0.394, bootstrap CI [+0.127, +0.684] > 0**, W12/L7/T13, deaths
+14/32 vs 25/32. Adopted into `AUTOPLAY_PARAMS` (+
+`config/bot-params.autoplay.json`).
+
+Proxy refit after the temp corpora: cache grew but the @15m floor
+still failed (alive@15m=7 in fit scope, wins_alive=0) — see
+`temp/results/proxy15.txt`; `pwin15` unchanged, per the don't-paste
+rule.

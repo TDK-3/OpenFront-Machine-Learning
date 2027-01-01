@@ -74,21 +74,37 @@ Replay a production game locally: check out the same commit the game
 ran on (`gitCommit` via `https://api.openfront.io/game/[gameId]`);
 unfinished games cannot be replayed on localhost.
 
-### Runbook status (items 6–7 blockers, 2027-01-01)
+### Runbook status (items 6–7, updated after the temp-kit Windows run)
 
-Dev topology (v0.38.2 `tools/game/package.json`): `npm run dev`
-starts Vite client on :9000 (strict port) + game server
-(`Master.ts`, port 3000) with dev env (`GAME_ENV=dev`,
-`DOMAIN=localhost`). Remaining blocker for items 6–7 is **only** a
-browser to drive it: the sandbox has no Chromium/Firefox/Playwright
-browsers, and browser-binary CDNs are outside this environment's
-network allowlist — so page.ts selectors and the shadow port cannot
-be validated here. When a browser exists, validate in this order:
+First probe run (2027-01-01, `temp/results/browser/probe.json` +
+screenshots): home loads; **userscript verified on the real client**
+(#ofml-panel present, params loaded from localStorage into
+`window.__OFML_PARAMS__`, summary renders). Flow corrections learned:
+
+- The home screen's solo entry is a big **"SOLO"** button (exact
+  text, no testid) — there is no "Single Player" label. The top-nav
+  **PLAY** opens the multiplayer lobby browser, not a solo game.
+  `page.ts` selectors updated accordingly (`button:text-is("SOLO")`).
+- The dev client also fetches `http://localhost:8787/...`
+  (cluster/auth/streams/cosmetics). `:8787` is the stub API
+  (`npm run replay:api` in tools/game; 404s harmless, missing server
+  = console noise only). The driver now spawns it best-effort.
+- A `ContextualEngine` global exists on the page; what it exposes
+  for shadow sync is still unexplored (not in engine src greps —
+  likely client bundle internals). Probe v2 (SOLO flow) is in
+  `temp/browser/probe.mjs`; re-run browser-only with
+  `node temp/driver.mjs --browser-only` (or `.	empun.ps1` — see
+  `temp/README.md`) to capture the modal (toggle DOM + start label)
+  and the in-game canvas/globals.
+
+Validation order once probe v2 confirms the modal:
 
 1. `node scripts/setup-engine.mjs`, then in `tools/game`:
-   `npm run dev` (client :9000, server :3000).
+   `npm run dev` (client :9000, server :3000) + `npm run replay:api`
+   (:8787 stub, optional).
 2. Inject `src/browser/userscript/openfront-ml.user.js`; confirm the
    panel loads params (`window.__OFML_PARAMS__`) and log export works.
+   (**Done** — probe v1.)
 3. Shadow sync check: run solo autoplay; compare shadow vs live
    share/rank at 5 s checkpoints (log format above). Headless
    tolerance from `ShadowCheck` (snap→restore diverges 0.006–0.027

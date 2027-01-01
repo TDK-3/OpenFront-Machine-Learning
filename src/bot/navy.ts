@@ -36,10 +36,15 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
   const snipeDue = p.snipeEvery <= 0 || view.tick % Math.max(1, Math.round(p.snipeEvery)) < Math.max(1, p.rate);
   const kin = kinIdsOf(p.teamIds);
   if (p.snipe && snipeDue && me.troops >= p.snipeHome * me.maxTroops) {
-    const targets = view.players
-      .filter((t) => t.alive && !t.isAlly && !kin.has(t.id) && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange)
-      .sort((a, b) => a.troops - b.troops);
-    for (const t of targets.slice(0, 1)) {
+    // Min-scan == sort-ascending + take[0] (strict < keeps the first
+    // minimum, matching stable-sort tie order) without the O(n log n).
+    let weakest: PlayerView | null = null;
+    for (const t of view.players) {
+      if (t.alive && !t.isAlly && !kin.has(t.id) && t.coastalStructures > 0 && t.boatReachable && t.distance <= p.snipeRange) {
+        if (!weakest || t.troops < weakest.troops) weakest = t;
+      }
+    }
+    for (const t of weakest ? [weakest] : []) {
       const losing = t.incomingTroops > 0 || t.troops < p.snipeWeak * t.maxTroops;
       if (!losing) continue;
       const troops = Math.min(p.snipeMax * me.troops, Math.max(100, p.snipeK * (t.troops / Math.max(1, t.tiles)) * 40));
@@ -49,11 +54,14 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
 
   // --- overseas strike -------------------------------------------------------
   if (p.boatStrike > 0) {
-    const cands = view.players
-      .filter((t) => t.alive && !t.isAlly && !kin.has(t.id) && t.boatReachable && t.borderTiles === 0 &&
-        (p.boatStrike >= 2 || t.isTraitor || t.isAFK))
-      .sort((a, b) => b.tiles - a.tiles);
-    for (const t of cands.slice(0, 1)) {
+    let richest: PlayerView | null = null;
+    for (const t of view.players) {
+      if (t.alive && !t.isAlly && !kin.has(t.id) && t.boatReachable && t.borderTiles === 0 &&
+        (p.boatStrike >= 2 || t.isTraitor || t.isAFK)) {
+        if (!richest || t.tiles > richest.tiles) richest = t;
+      }
+    }
+    for (const t of richest ? [richest] : []) {
       const need = 1.3 * (t.isTraitor ? 0.6 : 1) * (t.effectiveTroops || t.troops);
       if (need <= me.troops * 0.3) {
         out.push({ targetId: t.id, troops: need, kind: "strike", reason: t.isTraitor ? "traitor" : "overseas" });
@@ -87,8 +95,11 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
 export function pirateDecision(view: GameView, p: BotParams): { targetId: string } | null {
   if (!p.pirate || view.me.warships === 0) return null;
   if (p.pirateEvery > 0 && view.tick % Math.max(1, Math.round(p.pirateEvery)) >= Math.max(1, p.rate)) return null;
-  const t = view.players
-    .filter((x) => x.alive && !x.isAlly && x.tradeShips >= p.pirateMin && x.distance <= p.pirateRange)
-    .sort((a, b) => b.tradeShips - a.tradeShips)[0];
+  let t: PlayerView | null = null;
+  for (const x of view.players) {
+    if (x.alive && !x.isAlly && x.tradeShips >= p.pirateMin && x.distance <= p.pirateRange) {
+      if (!t || x.tradeShips > t.tradeShips) t = x;
+    }
+  }
   return t ? { targetId: t.id } : null;
 }

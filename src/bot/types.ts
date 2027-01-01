@@ -143,8 +143,18 @@ export type Action =
   | { type: "retreat"; targetId: string }
   | { type: "none" };
 
+// Memoized per GameView (adapters build a fresh view per decision, and
+// hostiles/bordering are recomputed several times per decide). The
+// cache validates on players-array identity + length; callers must NOT
+// mutate the returned array (sort a copy — hostiles() already returns a
+// fresh filtered array, which is the one callers sort).
+const borderingCache = new WeakMap<GameView, { players: PlayerView[]; list: PlayerView[] }>();
 export function borderingPlayers(view: GameView): PlayerView[] {
-  return view.players.filter((p) => p.alive && p.borderTiles > 0);
+  const hit = borderingCache.get(view);
+  if (hit && hit.players === view.players && hit.list.length >= 0 && view.players.length >= 0 && hit.players.length === view.players.length) return hit.list;
+  const list = view.players.filter((p) => p.alive && p.borderTiles > 0);
+  borderingCache.set(view, { players: view.players, list });
+  return list;
 }
 
 export function hostiles(view: GameView): PlayerView[] {

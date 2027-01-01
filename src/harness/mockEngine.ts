@@ -118,6 +118,8 @@ export class MockEngine {
    *  per view() call consumed RNG state, so param sets with different
    *  decision rates saw different games — breaking paired comparison. */
   private candidates: { tile: number; distanceToRival: number; landDensity: number; tribesNearby: number; waterScore: number; isFreeLand: boolean }[] = [];
+  /** id -> player index (players are never added/removed mid-game). */
+  private byId = new Map<string, MockPlayer>();
 
   constructor(
     private seed: string,
@@ -155,6 +157,7 @@ export class MockEngine {
         maxTroops: 0, cityLevels: 0, attackTarget: null, attackTroops: 0, spawnTile: -1, alliedBy: -1,
       };
       this.players.push(p);
+      this.byId.set(p.id, p);
     }
     this.bot = this.players[0];
     this.botMaxShare = this.players.map(() => 0);
@@ -341,7 +344,7 @@ export class MockEngine {
     for (const a of actions) {
       this.emitAction(a, actorIdx);
       if (a.type === "attack") {
-        const t = this.players.find((p) => p.id === a.targetId);
+        const t = this.byId.get(a.targetId);
         if (t && t.alive && t.alliedBy !== actorIdx) {
           me.attackTarget = t.id;
           me.attackTroops = Math.min(a.troops, me.troops);
@@ -368,10 +371,10 @@ export class MockEngine {
           else if (a.unit === "defensePost") me.defensePosts++;
         }
       } else if (a.type === "allyRequest" || a.type === "allyAccept") {
-        const t = this.players.find((p) => p.id === a.targetId);
+        const t = this.byId.get(a.targetId);
         if (t && this.nature(`ally:${this.tickCount}:${t.id}`) < 0.7) { t.isAlly = true; t.alliedBy = actorIdx; }
       } else if (a.type === "nuke") {
-        const t = this.players.find((p) => p.id === a.targetId);
+        const t = this.byId.get(a.targetId);
         if (t && me.gold >= 200_000) {
           me.gold -= 200_000;
           const lost = Math.min(t.tiles, 50 + Math.floor(this.nature(`nuke:${this.tickCount}:${t.id}`) * 100));
@@ -421,7 +424,7 @@ export class MockEngine {
 
   private resolveBotAttack(p: MockPlayer) {
     if (!p.attackTarget || p.attackTroops <= 0) return;
-    const t = this.players.find((x) => x.id === p.attackTarget);
+    const t = this.byId.get(p.attackTarget);
     if (!t || !t.alive) { p.attackTarget = null; p.attackTroops = 0; return; }
     // Defender loses troops/10 per tick of the attack; attacker loses proportionally.
     const defLoss = p.attackTroops * 0.02;
