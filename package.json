@@ -1,0 +1,29 @@
+{
+  "name": "openfront-machine-learning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trainable OpenFront.io bot: headless local training vs bots + online-FFA training vs players (stand-ins + browser userscript). See README.md and docs/.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "test:raw": "node scripts/run-tests.mjs --no-budget",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs",
+    "setup-engine": "node scripts/setup-engine.mjs",
+    "train:local": "node scripts/run-training.mjs --mode local",
+    "train:online": "node scripts/run-training.mjs --mode online",
+    "botgame": "node --import tsx src/harness/BotGame.ts",
+    "eval": "node src/harness/Eval.mjs",
+    "tune": "node src/harness/Tune.mjs",
+    "analyze": "node scripts/run-python.mjs tools/analysis/analyze_runs.py",
+    "proxy-fit": "node scripts/run-python.mjs tools/analysis/proxy_fit.py"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

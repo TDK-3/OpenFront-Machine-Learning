@@ -1,0 +1,43 @@
+name: CI
+
+# Mock-engine only: no 1 GB engine checkout, no network beyond npm ci.
+# Gates mirror docs/10-pr-standard.md. Runs on Windows (primary platform)
+# and Ubuntu (docs/11-platforms.md) — a Windows-only regression must fail
+# here even when authored on Linux. The test budget (10s default in
+# scripts/run-tests.mjs) is the speed guardrail — do not raise it here
+# without updating docs/10-pr-standard.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests (time-budgeted)
+        run: npm test
+      - name: Userscript syntax
+        run: node --check src/browser/userscript/openfront-ml.user.js
+      - name: PowerShell wrappers (Windows only — exercises the .ps1 entry points)
+        if: runner.os == 'Windows'
+        run: |
+          ./scripts/setup-engine.ps1 -DryRun
+          ./scripts/smoke.ps1
+      - name: Smoke (mock game + tiny paired eval + analysis)
+        if: runner.os != 'Windows'
+        run: npm run smoke

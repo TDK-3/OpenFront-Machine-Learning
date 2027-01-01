@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * BotPolicy — the orchestrator. One `decide(view)` call per decision tick
+ * (every `rate` ticks) returns the full action list for that tick.
+ *
+ * Order matters (cheapest, highest-leverage first):
+ *   1. spawn (spawn phase only)
+ *   2. counters (stop the bleeding before spending troops elsewhere)
+ *   3. diplomacy (alliance requests/renewals/betrayals)
+ *   4. nukes (counter-nuke / MIRV bank — time-critical)
+ *   5. builds (economy — but never while banking for a MIRV)
+ *   6. boats (snipe / strike / expand / chain)
+ *   7. land attack (the main event: pickTarget + ratio)
+ *   8. dump at the troop cap (surplus that would otherwise stall)
+ *
+ * The policy is pure: same view + same params => same actions. All
+ * randomness lives in the adapters (engine PRNG / mock PRNG), which is
+ * what makes paired evaluation (same seeds, common random numbers) valid.
+ */
+import { validateParams, type BotParams } from "./params.js";
+import type { Action, GameView } from "./types.js";
+import { chooseSpawn, chooseTeamSpawn } from "./spawn.js";
+import { counterTroops, pickTarget } from "./attack.js";
+import { decideBuild } from "./economy.js";
+import { decideDiplomacy } from "./diplomacy.js";
+import { decideBoats } from "./navy.js";
+import { decideNukes, shouldBankForMirv } from "./nukes.js";
+import { hostiles } from "./types.js";
+
+export class BotPolicy {
+  private readonly params: BotParams;
+
+  constructor(params: BotParams) {
+    // Validate once at construction (fail fast on bad CLI/config JSON) and
+    // freeze a copy so a caller mutating its object mid-game cannot change
+    // behavior between ticks (paired-eval determinism).
+    this.params = Object.freeze(validateParams({ ...params }));
+  }
+
+  getParams(): BotParams {
+    return this.params;
+  }
+
+  decide(view: GameView): Action[] {
+    const p = this.params;
+    const actions: Action[] = [];
+    const me = view.me;
+
+    // 1. Spawn phase ---------------------------------------------------------
+    if (view.spawnCandidates.length) {
+      const teamTile = chooseTeamSpawn(view, p);
+      const scored = teamTile != null ? { tile: teamTile } : chooseSpawn(view, p);
+      if (scored) actions.push({ type: "spawn", tile: scored.tile });
+      return actions; // nothing else to do before spawning
+    }
+
+    // 2. Counters --------------------------------------------------------------
+    // One troop budget for the whole tick: counters, the main attack, the
+    // dump and the doomsday grab all draw from `budget` so a tick can
+    // never overspend home troops (the engine would otherwise send
+    // overlapping ratios against the same troops).
+    let budget = Number.isFinite(me.troopsHome) ? Math.max(0, me.troopsHome) : 0;
+    const spend = (troops: number): number => {
+      if (!Number.isFinite(troops) || troops <= 0) return 0;
+      const send = Math.min(troops, budget);
+      budget -= send;
+      return send;
+    };
+    const ratioOf = (troops: number): number =>
+      Math.max(0, Math.min(1, troops / Math.max(1, me.troops)));
+    const foes = hostiles(view); // computed once, reused by counters + dump
+    for (const h of foes) {
+      if (h.incomingTroops > 0) {
+        const troops = spend(counterTroops(view, p, h));
+        if (troops > 0) actions.push({ type: "attack", targetId: h.id, ratio: ratioOf(troops), troops });
+      }
+    }
+
+    // 3. Diplomacy ---------------------------------------------------------------
+    actions.push(...decideDiplomacy(view, p));
+
+    // 4. Nukes -------------------------------------------------------------------
+    actions.push(...decideNukes(view, p).map((n) => ({ type: "nuke" as const, targetId: n.targetId, kind: n.kind })));
+
+    // 5. Builds (paused while banking for a MIRV) ----------------------------------
+    if (!shouldBankForMirv(view, p)) {
+      const build = decideBuild(view, p);
+      if (build) actions.push({ type: "build", unit: build.unit });
+    }
+
+    // 6. Boats (drawn from the same troop budget as attacks) --------------------
+    for (const b of decideBoats(view, p)) {
+      const troops = spend(b.troops);
+      if (troops > 0) actions.push({ type: "boat", targetId: b.targetId, troops });
+    }
+    // Warship patrol (pirateDecision) is adapter-level (MoveWarshipExecution),
+    // not a boat launch — it is not emitted as an Action here.
+
+    // 7. Land attack -----------------------------------------------------------------
+    // Hold-win: once within holdGap of the win line, stop taking land early
+    // (solo XP pays per minute alive; an early win forfeits it).
+    const nearWin = me.share >= view.winShare - p.holdGap / 100;
+    const hold = p.holdWin > 0 && view.minute < p.holdWin && nearWin;
+    if (!hold) {
+      const target = pickTarget(view, p);
+      if (target) {
+        const troops = spend(target.troops);
+        if (troops > 0) {
+          actions.push({ type: "attack", targetId: target.target.id, ratio: ratioOf(troops), troops });
+        }
+      }
+    }
+
+    // 8. Dump at the troop cap ---------------------------------------------------------
+    if (p.dump && me.troops >= p.dumpAt * me.maxTroops) {
+      const keep = p.dumpKeep * me.maxTroops;
+      const surplus = me.troops - keep;
+      if (surplus > 0) {
+        const victim = foes
+          .filter((h) => h.troops <= p.dumpRel * me.troops)
+          .sort((a, b) => a.troops - b.troops)[0];
+        if (victim) {
+          const troops = spend(surplus);
+          if (troops > 0) actions.push({ type: "attack", targetId: victim.id, ratio: ratioOf(troops), troops });
+        }
+      }
+    }
+
+    // Doomsday: grab land with troops the drain would take anyway.
+    if (p.doomAware && view.doomsdaySeconds < 60 && me.share < view.winShare) {
+      const target = pickTarget(view, p);
+      if (target && !actions.some((a) => a.type === "attack" && a.targetId === target.target.id)) {
+        const troops = spend(me.troops * 0.5);
+        if (troops > 0) actions.push({ type: "attack", targetId: target.target.id, ratio: ratioOf(troops), troops });
+      }
+    }
+
+    return actions.length ? actions : [{ type: "none" }];
+  }
+}

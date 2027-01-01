@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { DEFAULT_PARAMS, mergeParams, validateParams } from "../src/bot/params.js";
+import { chooseSpawn, scoreSpawn } from "../src/bot/spawn.js";
+import { defenseFloor, pickTarget, spareTroops } from "../src/bot/attack.js";
+import { decideBuild } from "../src/bot/economy.js";
+import { decideDiplomacy } from "../src/bot/diplomacy.js";
+import { BotPolicy } from "../src/bot/policy.js";
+import type { GameView, PlayerView } from "../src/bot/types.js";
+
+function player(over: Partial<PlayerView> = {}): PlayerView {
+  return {
+    id: "p1", name: "enemy", type: "nation", alive: true, tiles: 1000, troops: 5000,
+    maxTroops: 20000, gold: 10000, share: 0.1, isAlly: false, isTraitor: false, isAFK: false,
+    borderTiles: 5, distance: 0, incomingTroops: 0, outgoingTroops: 0, incomingBoatTroops: 0,
+    structuresNearBorder: 0, coastalStructures: 0, silos: 0, sams: 0, warships: 0, tradeShips: 0,
+    idleSeconds: 0, allianceSecondsLeft: 0, underAttackByOthers: false, boatReachable: false,
+    boatTravelSeconds: 0, effectiveTroops: 5000, ...over,
+  };
+}
+
+function view(over: Partial<GameView> = {}): GameView {
+  return {
+    tick: 600, minute: 1, second: 0, mapName: "World", difficulty: "Impossible",
+    playerCount: 12, totalLandTiles: 10000, winShare: 0.8,
+    me: {
+      id: "me", tiles: 1000, troops: 10000, maxTroops: 20000, gold: 50000, share: 0.1,
+      cities: 1, ports: 0, factories: 0, silos: 0, sams: 0, warships: 0, defensePosts: 0,
+      cityLevels: 1, troopsOut: 0, troopsHome: 10000,
+    },
+    players: [player()], freeLandBorderTiles: 10,
+    leader: { id: "p1", share: 0.1, tiles: 1000 },
+    incomingNukes: [], spawnCandidates: [], doomsdaySeconds: Infinity,
+    goldIncomePerSecond: 100,
+    costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
+    allianceCap: { used: 0, max: 5 },
+    ...over,
+  };
+}
+
+describe("params", () => {
+  it("defaults validate", () => {
+    assert.doesNotThrow(() => validateParams(DEFAULT_PARAMS));
+  });
+  it("rejects unknown keys", () => {
+    assert.throws(() => mergeParams({ nope: 1 } as never), /unknown BotParams key/);
+  });
+  it("rejects bad trigger", () => {
+    assert.throws(() => mergeParams({ trigger: 2 }), /trigger/);
+  });
+});
+
+describe("spawn", () => {
+  it("prefers far, land-rich, tribe-rich tiles", () => {
+    const v = view({
+      spawnCandidates: [
+        { tile: 1, distanceToRival: 10, landDensity: 0.2, tribesNearby: 0, waterScore: 0, isFreeLand: true },
+        { tile: 2, distanceToRival: 200, landDensity: 0.9, tribesNearby: 15, waterScore: 0.5, isFreeLand: true },
+      ],
+    });
+    const p = mergeParams({ wDist: 1, wLand: 1, wTribe: 1, wWater: 1 });
+    assert.equal(chooseSpawn(v, p)?.tile, 2);
+  });
+  it("scoreSpawn is monotone in distance up to distCap", () => {
+    const p = mergeParams({ wDist: 1, wLand: 0, wTribe: 0, wWater: 0, distCap: 100 });
+    const a = scoreSpawn({ tile: 1, distanceToRival: 50, landDensity: 0, tribesNearby: 0, waterScore: 0, isFreeLand: true }, p);
+    const b = scoreSpawn({ tile: 2, distanceToRival: 500, landDensity: 0, tribesNearby: 0, waterScore: 0, isFreeLand: true }, p);
+    assert.ok(b.score > a.score);
+    assert.equal(b.score, 1); // capped
+  });
+});
+
+describe("attack", () => {
+  it("defense floor respects defK and defCap", () => {
+    const v = view({ players: [player({ troops: 8000 })] });
+    const p = mergeParams({ defK: 0.75, defMin: 0, defCap: 0.9 });
+    assert.equal(defenseFloor(v, p), 6000);
+    const capped = mergeParams({ defK: 2, defMin: 0, defCap: 0.5 });
+    assert.equal(defenseFloor(v, capped), 10000); // 0.5 * 20000
+  });
+  it("spare troops never negative", () => {
+    const v = view({ me: { ...view().me, troopsHome: 100, troops: 100 } });
+    assert.equal(spareTroops(v, mergeParams({ defMin: 0.5 })), 0);
+  });
+  it("picks a weak bordering target, skips allies and strong targets", () => {
+    const weak = player({ id: "weak", troops: 1000, effectiveTroops: 1000 });
+    const strong = player({ id: "strong", troops: 50000, effectiveTroops: 50000 });
+    const ally = player({ id: "ally", troops: 100, effectiveTroops: 100, isAlly: true });
+    const v = view({ players: [weak, strong, ally] });
+    const t = pickTarget(v, mergeParams({ trigger: 0.55 }));
+    assert.equal(t?.target.id, "weak");
+  });
+  it("tribes are always food", () => {
+    const tribe = player({ id: "tribe", type: "tribes", troops: 99999, effectiveTroops: 99999 });
+    const v = view({ players: [tribe] });
+    assert.equal(pickTarget(v, mergeParams({}))?.target.id, "tribe");
+  });
+});
+
+describe("economy + diplomacy + policy", () => {
+  it("builds a city when rich and no SAM due", () => {
+    const v = view({ me: { ...view().me, gold: 500000 } });
+    const b = decideBuild(v, mergeParams({}));
+    assert.ok(b && (b.unit === "city" || b.unit === "port" || b.unit === "factory"));
+  });
+  it("SAM due beats cities", () => {
+    const v = view({
+      me: { ...view().me, gold: 600000, sams: 0 },
+      players: [player({ silos: 1 })],
+    });
+    assert.equal(decideBuild(v, mergeParams({}))?.unit, "sam");
+  });
+  it("asks alliances with threats, not with food", () => {
+    const threat = player({ id: "threat", troops: 50000 });
+    const food = player({ id: "food", troops: 100 });
+    const v = view({ players: [threat, food] });
+    const acts = decideDiplomacy(v, mergeParams({ ally: 1, allySelect: 1, allyStrong: 0.8 }));
+    assert.ok(acts.some((a) => "targetId" in a && a.targetId === "threat"));
+    assert.ok(!acts.some((a) => "targetId" in a && a.targetId === "food" && a.type === "allyRequest"));
+  });
+  it("policy returns spawn during spawn phase, attacks later", () => {
+    const policy = new BotPolicy(mergeParams({}));
+    const spawnView = view({ spawnCandidates: [{ tile: 42, distanceToRival: 100, landDensity: 0.8, tribesNearby: 5, waterScore: 0, isFreeLand: true }] });
+    assert.deepEqual(policy.decide(spawnView), [{ type: "spawn", tile: 42 }]);
+    const gameView = view({ players: [player({ troops: 1000, effectiveTroops: 1000 })] });
+    const acts = policy.decide(gameView);
+    assert.ok(acts.some((a) => a.type === "attack"));
+  });
+  it("policy never attacks allies", () => {
+    const policy = new BotPolicy(mergeParams({}));
+    const v = view({ players: [player({ troops: 100, effectiveTroops: 100, isAlly: true })] });
+    const acts = policy.decide(v);
+    assert.ok(!acts.some((a) => a.type === "attack"));
+  });
+});

@@ -1,0 +1,18 @@
+node_modules/
+tools/game/
+results/*.jsonl
+results/*.json
+results/*.snap
+results/*.log
+!results/.gitkeep
+!results/README.md
+bot_runs/
+*.snap
+*.snap.gz
+.DS_Store
+__pycache__/
+*.pyc
+.env
+# Windows shell artifacts
+Thumbs.db
+Desktop.ini
