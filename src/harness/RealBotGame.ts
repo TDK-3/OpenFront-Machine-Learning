@@ -281,12 +281,6 @@ async function main(): Promise<void> {
   const track = botParamSets.map(() => ({ maxShare: 0, deathMin: null as number | null, rank: 0 }));
   const totalLand = Math.max(1, game.totalLandTiles());
   const shareOf = (idx: number) => Math.min(1, (humans[idx]?.numTilesOwned() ?? 0) / totalLand);
-  const rankOf = (idx: number): number => {
-    const mine = humans[idx]?.numTilesOwned() ?? 0;
-    let rank = 1;
-    for (const p of game.players()) if (p.numTilesOwned() > mine) rank++;
-    return rank;
-  };
   for (const s of sinks) {
     try { s.record({ minute: 0, tick: 0, type: "game.start", actor: "system", details: { seed, map: mapName, difficulty: difficultyName, engine: "real-v0.38.2", league: isLeague } }); } catch { /* optional */ }
   }
@@ -317,9 +311,18 @@ async function main(): Promise<void> {
     for (const cp of [5, 10, 15, 20, 30]) {
       const key = `${cp}m`;
       if (minute >= cp && !checkpoints[key]) {
-        let lead = 0;
-        for (const p of game.players()) lead = Math.max(lead, p.numTilesOwned() / totalLand);
-        checkpoints[key] = { share: shareOf(0), rank: rankOf(0), L: lead };
+        // One players() pass for (leader tiles, bot0 rank) — was two
+        // passes plus a division per player for the leader share.
+        // (Max share == maxTiles/totalLand: same denominator preserves max.)
+        const myTiles = humans[0]?.numTilesOwned() ?? 0;
+        let leadTiles = 0;
+        let rank = 1;
+        for (const p of game.players()) {
+          const tiles = p.numTilesOwned();
+          if (tiles > leadTiles) leadTiles = tiles;
+          if (tiles > myTiles) rank++;
+        }
+        checkpoints[key] = { share: Math.min(1, myTiles / totalLand), rank, L: leadTiles / totalLand };
       }
     }
     const winner = game.getWinner();
@@ -358,7 +361,17 @@ async function main(): Promise<void> {
     fs.writeFileSync(snapOut, runner.snapshot("ofml-real-v0.38.2"));
     blog.info(`snapshot written: ${snapOut} (${minutes.toFixed(1)} min)`);
   }
-  for (let i = 0; i < humans.length; i++) track[i].rank = rankOf(i);
+  {
+    // Final ranks for all bots in one players() pass (was one full
+    // players() scan per bot via rankOf).
+    const botTiles = humans.map((h: any) => h.numTilesOwned() ?? 0);
+    const ranks = botTiles.map(() => 1);
+    for (const p of game.players()) {
+      const tiles = p.numTilesOwned();
+      for (let i = 0; i < botTiles.length; i++) if (tiles > botTiles[i]) ranks[i]++;
+    }
+    for (let i = 0; i < humans.length; i++) track[i].rank = ranks[i];
+  }
 
   const placements: Placement[] = botParamSets.map((_, i) => ({
     index: i,

@@ -93,6 +93,19 @@ const W = 90, H = 90, TICKS_PER_SEC = 10;
  *  use the full lobby size. */
 export const MAX_MOCK_PLAYERS = 100;
 
+/** Build prices in applyActions (same table the policy sees in view().costs). */
+const BUILD_COSTS: Record<string, number> = {
+  city: 100_000, port: 50_000, factory: 75_000, silo: 250_000,
+  sam: 500_000, warship: 1_000_000, defensePost: 25_000, upgradeCity: 150_000,
+};
+
+/** Tick at which each checkpoint label is recorded: the first tick
+ *  satisfying the original |minute - cp| < 1/600 test (20m/30m land one
+ *  tick early on floating-point rounding — preserved exactly). */
+const CHECKPOINT_TICK_LABEL: Record<number, string> = {
+  3000: "5m", 6000: "10m", 9000: "15m", 11999: "20m", 17999: "30m",
+};
+
 export class MockEngine {
   private rng: () => number;
   private land: boolean[] = [];
@@ -120,6 +133,16 @@ export class MockEngine {
   private candidates: { tile: number; distanceToRival: number; landDensity: number; tribesNearby: number; waterScore: number; isFreeLand: boolean }[] = [];
   /** id -> player index (players are never added/removed mid-game). */
   private byId = new Map<string, MockPlayer>();
+  /** hashSeed(id+seed)%100 per player index (constant per game; was
+   *  re-hashed with a string concat per player per view). */
+  private idHash100: number[] = [];
+  /** Spawn tile coordinates per player index (-1 until spawned). */
+  private spawnX: number[] = [];
+  private spawnY: number[] = [];
+  /** Per-league-bot decision rate (was getParams().rate every tick). */
+  private leagueRates: number[] = [];
+  /** FNV-1a state after hashing `${seed}|` (nature() prefix). */
+  private seedHashPrefix = 2166136261;
 
   constructor(
     private seed: string,
@@ -127,11 +150,19 @@ export class MockEngine {
     private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink; league?: BotParams[]; recordView?: ViewRecorder; recordEveryTicks?: number } = {},
   ) {
     this.rng = mulberry32(hashSeed(seed));
+    // FNV-1a over `${seed}|` once (nature() then only hashes its key).
+    {
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+      h ^= "|".charCodeAt(0); h = Math.imul(h, 16777619);
+      this.seedHashPrefix = h >>> 0;
+    }
     this.owner = new Int32Array(W * H).fill(-1);
     this.genMap();
     this.policy = new BotPolicy(params);
     if (opts.league?.length) {
       this.leaguePolicies = opts.league.map((lp) => new BotPolicy(lp));
+      this.leagueRates = this.leaguePolicies.map((pol) => Math.max(1, pol.getParams().rate));
       this.botIndexes = this.leaguePolicies.map((_, i) => i);
       this.botIndexSet = new Set(this.botIndexes);
     }
@@ -158,6 +189,9 @@ export class MockEngine {
       };
       this.players.push(p);
       this.byId.set(p.id, p);
+      this.idHash100.push(hashSeed(p.id + seed) % 100);
+      this.spawnX.push(-1);
+      this.spawnY.push(-1);
     }
     this.bot = this.players[0];
     this.botMaxShare = this.players.map(() => 0);
@@ -191,14 +225,26 @@ export class MockEngine {
    * breaks paired comparison across param sets on shared seeds.
    */
   private nature(key: string): number {
-    return mulberry32(hashSeed(`${this.seed}|${key}`))();
+    // Identical to mulberry32(hashSeed(`${seed}|${key}`))() without the
+    // string concat or closure allocation: continue the precomputed
+    // FNV-1a prefix hash over the key, then take mulberry32's first output.
+    let h = this.seedHashPrefix;
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    let a = h >>> 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let tt = Math.imul(a ^ (a >>> 15), 1 | a);
+    tt = (tt + Math.imul(tt ^ (tt >>> 7), 61 | tt)) ^ tt;
+    return ((tt ^ (tt >>> 14)) >>> 0) / 4294967296;
   }
 
   private idx(x: number, y: number) { return y * W + x; }
 
   private spawnAll() {
     const taken: number[] = [];
-    for (const p of this.players) {
+    const takenX: number[] = [];
+    const takenY: number[] = [];
+    for (let pi = 0; pi < this.players.length; pi++) {
+      const p = this.players[pi];
       // Pick a land tile far from previous spawns (bot uses policy scoring below).
       let best = -1, bestScore = -1;
       for (let tries = 0; tries < 200; tries++) {
@@ -206,8 +252,8 @@ export class MockEngine {
         const i = this.idx(x, y);
         if (!this.land[i] || this.owner[i] >= 0) continue;
         let minDist = 999;
-        for (const t of taken) {
-          const d = Math.hypot((t % W) - x, Math.floor(t / W) - y);
+        for (let ti = 0; ti < taken.length; ti++) {
+          const d = Math.hypot(takenX[ti] - x, takenY[ti] - y);
           if (d < minDist) minDist = d;
         }
         const score = minDist + this.rng() * 10;
@@ -216,19 +262,25 @@ export class MockEngine {
       if (best < 0) continue;
       p.spawnTile = best;
       taken.push(best);
-      this.claim(p, best, 25);
+      takenX.push(best % W);
+      takenY.push(Math.floor(best / W));
+      this.spawnX[pi] = takenX[takenX.length - 1];
+      this.spawnY[pi] = takenY[takenY.length - 1];
+      this.claim(p, best, 25, pi);
       p.troops = 5000; p.maxTroops = this.maxPop(p);
       p.gold = 5000;
     }
   }
 
-  private claim(p: MockPlayer, center: number, radius: number) {
+  private claim(p: MockPlayer, center: number, radius: number, pi: number) {
     const cx = center % W, cy = Math.floor(center / W);
-    const pi = this.players.indexOf(p);
+    const r2 = radius * radius;
     for (let y = Math.max(0, cy - radius); y <= Math.min(H - 1, cy + radius); y++) {
       for (let x = Math.max(0, cx - radius); x <= Math.min(W - 1, cx + radius); x++) {
         const i = this.idx(x, y);
-        if (this.land[i] && this.owner[i] < 0 && Math.hypot(x - cx, y - cy) <= radius) {
+        const dx = x - cx, dy = y - cy;
+        // dx*dx+dy*dy <= r*r  <=>  hypot(dx,dy) <= r for integer offsets.
+        if (this.land[i] && this.owner[i] < 0 && dx * dx + dy * dy <= r2) {
           this.owner[i] = pi; p.tiles++;
         }
       }
@@ -242,22 +294,37 @@ export class MockEngine {
   private share(p: MockPlayer) { return p.tiles / Math.max(1, this.totalLand); }
 
   private rank(p: MockPlayer): number {
-    return this.players.filter((x) => x.alive && x.tiles > p.tiles).length;
+    let r = 0;
+    for (const x of this.players) if (x.alive && x.tiles > p.tiles) r++;
+    return r;
   }
 
   private leaderShare(viewerIdx = 0): number {
-    const viewer = this.players[viewerIdx];
-    return Math.max(0, ...this.players.filter((x) => x !== viewer && x.alive).map((x) => this.share(x)));
+    // Max share == (max tiles among eligible) / totalLand (same positive
+    // denominator preserves the argmax; one division instead of N).
+    let maxTiles = 0;
+    for (let i = 0; i < this.players.length; i++) {
+      const x = this.players[i];
+      if (i !== viewerIdx && x.alive && x.tiles > maxTiles) maxTiles = x.tiles;
+    }
+    return maxTiles / Math.max(1, this.totalLand);
   }
 
   /** Build the GameView policy `viewerIdx` sees (mirrors BotExecution.buildGameView). */
   viewFor(viewerIdx = 0): GameView {
     const me = this.players[viewerIdx];
-    const players: PlayerView[] = this.players.filter((p) => p !== me).map((p) => {
-      const d = this.spawnDist(p, me);
+    const players: PlayerView[] = [];
+    let leaderIdx = -1;
+    let allyUsed = 0;
+    for (let idx = 0; idx < this.players.length; idx++) {
+      const p = this.players[idx];
+      if (p.alliedBy === viewerIdx) allyUsed++;
+      if (idx === viewerIdx) continue;
+      if (p.alive && (leaderIdx < 0 || p.tiles > this.players[leaderIdx].tiles)) leaderIdx = idx;
+      const d = this.spawnDistIdx(idx, viewerIdx);
       const borderTiles = p.alive && me.alive && d < 35 ? 5 : 0;
-      const h = hashSeed(p.id + this.seed) % 100;
-      return {
+      const h = this.idHash100[idx];
+      players.push({
         id: p.id, name: p.name, type: p.type, alive: p.alive, tiles: p.tiles, troops: p.troops,
         maxTroops: p.maxTroops, gold: p.gold, share: this.share(p), isAlly: p.alliedBy === viewerIdx,
         isTraitor: p.isTraitor, isAFK: p.isAFK, borderTiles, distance: borderTiles > 0 ? 0 : Math.round(d),
@@ -267,12 +334,9 @@ export class MockEngine {
         idleSeconds: p.idleSeconds, allianceSecondsLeft: p.allianceSecondsLeft,
         underAttackByOthers: p.incomingTroops > 0, boatReachable: h < 30,
         boatTravelSeconds: 10 + (h % 30), effectiveTroops: p.troops,
-      };
-    });
-    let leader: MockPlayer | undefined;
-    for (const p of this.players) {
-      if (p !== me && p.alive && (!leader || p.tiles > leader.tiles)) leader = p;
+      });
     }
+    const leader = leaderIdx >= 0 ? this.players[leaderIdx] : undefined;
     // Spawn candidates (only before we have tiles beyond the initial blob).
     const spawnCandidates = me.tiles <= 30 ? this.candidates : [];
     return {
@@ -291,7 +355,7 @@ export class MockEngine {
       incomingNukes: [], spawnCandidates, doomsdaySeconds: Infinity,
       goldIncomePerSecond: 100 + me.tiles * 0.5 + me.ports * 50,
       costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
-      allianceCap: { used: this.players.filter((p) => p.alliedBy === viewerIdx).length, max: this.viewerParams(viewerIdx).allyMax },
+      allianceCap: { used: allyUsed, max: this.viewerParams(viewerIdx).allyMax },
     };
   }
 
@@ -329,9 +393,11 @@ export class MockEngine {
   }
 
   private emitAction(a: Action, actorIdx = 0) {
+    const sink = this.sink();
+    if (sink === NULL_SINK) return; // discard sink: skip event allocation
     const me = this.players[actorIdx];
     try {
-      this.sink().record(eventForAction(a, {
+      sink.record(eventForAction(a, {
         tick: this.tickCount,
         minute: this.tickCount / (TICKS_PER_SEC * 60),
         myTroops: me.troops, myShare: this.share(me),
@@ -354,11 +420,7 @@ export class MockEngine {
       } else if (a.type === "build") {
         // Same costs the policy sees in view().costs (was: flat 250k fallback
         // that overcharged defense posts 10x and made upgradeCity a no-op).
-        const COSTS: Record<string, number> = {
-          city: 100_000, port: 50_000, factory: 75_000, silo: 250_000,
-          sam: 500_000, warship: 1_000_000, defensePost: 25_000, upgradeCity: 150_000,
-        };
-        const cost = COSTS[a.unit] ?? 250_000;
+        const cost = BUILD_COSTS[a.unit] ?? 250_000;
         if (me.gold >= cost) {
           me.gold -= cost;
           if (a.unit === "city") { me.cities++; me.cityLevels++; }
@@ -388,12 +450,17 @@ export class MockEngine {
     }
   }
 
-  private spawnDist(a: MockPlayer, b: MockPlayer): number {
-    if (a.spawnTile < 0 || b.spawnTile < 0) return 999;
-    return Math.hypot((a.spawnTile % W) - (b.spawnTile % W), Math.floor(a.spawnTile / W) - Math.floor(b.spawnTile / W));
+  private spawnDistIdx(ai: number, bi: number): number {
+    const ax = this.spawnX[ai], ay = this.spawnY[ai];
+    const bx = this.spawnX[bi], by = this.spawnY[bi];
+    if (ax < 0 || bx < 0) return 999;
+    const dx = ax - bx, dy = ay - by;
+    // Integer offsets: sqrt(dx*dx+dy*dy) agrees with hypot on every
+    // threshold/rounding this is used for (d<35, Math.round(d)).
+    return Math.sqrt(dx * dx + dy * dy);
   }
 
-  private stepBotAI(p: MockPlayer) {
+  private stepBotAI(p: MockPlayer, pi: number) {
     // Simplified Nation AI: expand, then attack weakest *bordering* player
     // if strong enough. Called once per 40 ticks per bot (Impossible
     // nations attack every 30-50 ticks) — see run(), which only invokes
@@ -402,15 +469,21 @@ export class MockEngine {
     p.maxTroops = this.maxPop(p);
     // Expand into neutral land (hash-keyed nature roll, see nature()).
     p.tiles += 1 + Math.floor(this.nature(`expand:${this.tickCount}:${p.id}`) * 3);
-    // Attack weakest bordering player if we outnumber them 1.5x.
-    const others = this.players
-      .filter((x) => x !== p && x.alive && !x.isAlly && this.spawnDist(p, x) < 35)
-      .sort((a, b) => a.troops - b.troops);
-    const weakest = others[0];
+    // Weakest bordering player: min-scan == filter + stable sort + [0]
+    // (strict < keeps the first minimum in player order).
+    let weakestIdx = -1;
+    for (let i = 0; i < this.players.length; i++) {
+      if (i === pi) continue;
+      const x = this.players[i];
+      if (!x.alive || x.isAlly || this.spawnDistIdx(pi, i) >= 35) continue;
+      if (weakestIdx < 0 || x.troops < this.players[weakestIdx].troops) weakestIdx = i;
+    }
+    const weakest = weakestIdx >= 0 ? this.players[weakestIdx] : undefined;
     if (weakest && p.troops > weakest.troops * 1.5) {
       const dmg = p.troops * 0.05;
-      if (this.botIndexSet.has(this.players.indexOf(weakest))) {
-        try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "opponent.attack", actor: p.id, targetId: weakest.id, troops: Math.round(dmg) }); } catch { /* see emitAction */ }
+      const sink = this.sink();
+      if (sink !== NULL_SINK && this.botIndexSet.has(weakestIdx)) {
+        try { sink.record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "opponent.attack", actor: p.id, targetId: weakest.id, troops: Math.round(dmg) }); } catch { /* see emitAction */ }
       }
       weakest.troops = Math.max(0, weakest.troops - dmg);
       p.troops = Math.max(0, p.troops - dmg * 0.5);
@@ -445,13 +518,14 @@ export class MockEngine {
     // boatReachable/travel are derived from the player id hash, NOT the RNG:
     // consuming RNG here made the game depend on how often the bot decides
     // (params.rate), breaking paired comparison across param sets.
-    for (const p of this.players) {
-      const d = this.spawnDist(p, this.bot);
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i];
+      const d = this.spawnDistIdx(i, 0);
       p.borderTiles = p.alive && p !== this.bot && this.bot.alive && d < 35 ? 5 : 0;
       p.distance = p.borderTiles > 0 ? 0 : Math.round(d);
       p.effectiveTroops = p.troops;
       p.underAttackByOthers = p.incomingTroops > 0;
-      const h = hashSeed(p.id + this.seed) % 100;
+      const h = this.idHash100[i];
       p.boatReachable = h < 30;
       p.boatTravelSeconds = 10 + (h % 30);
     }
@@ -504,7 +578,7 @@ export class MockEngine {
         for (const idx of this.botIndexes) {
           const p = this.players[idx];
           if (!p.alive) continue;
-          const brate = Math.max(1, this.leaguePolicies![idx].getParams().rate);
+          const brate = this.leagueRates[idx];
           if (t % brate !== 0) continue;
           const viewIdx = this.viewFor(idx);
           this.maybeRecord(idx, viewIdx);
@@ -520,32 +594,37 @@ export class MockEngine {
         const round = (t / 40) % 40;
         const from = isLeague ? this.botIndexes.length : 1;
         for (let i = from; i < this.players.length; i++) {
-          if (i % 40 === round) this.stepBotAI(this.players[i]);
+          if (i % 40 === round) this.stepBotAI(this.players[i], i);
         }
       }
-      // Checkpoints + peak share per bot.
+      // Checkpoints + peak share per bot. Shares computed once here are
+      // reused for the hopeless/win checks below (was 2-3 divisions each).
+      const cpLabel = CHECKPOINT_TICK_LABEL[t] ?? null;
+      let bot0Share = 0;
+      let anyWin = false;
       for (const idx of this.botIndexes) {
         const p = this.players[idx];
-        this.botMaxShare[idx] = Math.max(this.botMaxShare[idx], this.share(p));
-        for (const cp of [5, 10, 15, 20, 30]) {
-          if (Math.abs(minute - cp) < 1 / (TICKS_PER_SEC * 60) && !this.botCheckpoints[idx][`${cp}m`]) {
-            this.botCheckpoints[idx][`${cp}m`] = { share: this.share(p), rank: this.rank(p), L: this.leaderShare(idx) };
-          }
+        const sh = this.share(p);
+        if (idx === 0) bot0Share = sh;
+        if (sh > 0.8) anyWin = true;
+        this.botMaxShare[idx] = Math.max(this.botMaxShare[idx], sh);
+        if (cpLabel && !this.botCheckpoints[idx][cpLabel]) {
+          this.botCheckpoints[idx][cpLabel] = { share: sh, rank: this.rank(p), L: this.leaderShare(idx) };
         }
       }
       this.maxShare = this.botMaxShare[0];
       // Hopeless cut (bot 0 semantics in both modes; Eval never combines
       // --league with --hopeless).
       if (opts.hopeless && opts.earlyMin && minute >= opts.earlyMin && this.hopelessAt === null) {
-        if (this.share(this.bot) < (opts.earlyShare ?? 0.01)) {
+        if (bot0Share < (opts.earlyShare ?? 0.01)) {
           this.hopelessAt = minute;
           outcome = "lost"; break;
         }
       }
       // Win: strictly greater than 80%.
       if (!isLeague) {
-        if (this.share(this.bot) > 0.8) { outcome = "win"; break; }
-      } else if (this.botIndexes.some((i) => this.share(this.players[i]) > 0.8)) {
+        if (bot0Share > 0.8) { outcome = "win"; break; }
+      } else if (anyWin) {
         outcome = "win"; break;
       }
       // Snapshot (solo only).

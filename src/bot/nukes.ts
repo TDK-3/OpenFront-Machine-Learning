@@ -51,10 +51,14 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
 
   // 2. MIRV bank vs the runaway leader.
   const leader = view.leader ? view.players.find((x) => x.id === view.leader!.id) : null;
+  // `banking` == shouldBankForMirv(view, p) evaluated with the leader
+  // already in hand (same conditions, no second find/kin pass below).
+  let banking = false;
   if (leader && !leader.isAlly && !kin.has(leader.id) && p.mirvSave > 0) {
     const runaway = leader.tiles >= p.mirvSave * me.tiles && leader.share >= 0.35;
     if (runaway && mirvAffordableBefore(view, p, leader)) {
       const cost = view.costs.mirv + (me.silos === 0 ? view.costs.silo : 0);
+      banking = me.gold < cost;
       if (me.gold >= cost) {
         const ratio = (me.gold / cost) * (leader.tiles / Math.max(1, me.tiles));
         if (!p.mirvRich || ratio >= p.mirvRich) {
@@ -69,11 +73,16 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
   //    non-ally when we can afford a hydrogen bomb (plus a keep-reserve so
   //    we don't drain the treasury every decision tick) and hold SAM cover.
   //    Also never fire while banking for a MIRV (that gold is spoken for).
-  if (!shouldBankForMirv(view, p) &&
+  if (!banking &&
       me.gold >= view.costs.hydrogenBomb * 1.5 && me.sams > 0) {
-    const t = view.players
-      .filter((x) => x.alive && !x.isAlly && !kin.has(x.id) && x.borderTiles > 0 && x.tiles > me.tiles)
-      .sort((a, b) => b.tiles - a.tiles)[0];
+    // Max-scan == filter + sort-descending + take[0] (strict > keeps
+    // the first maximum, matching stable-sort tie order).
+    let t: PlayerView | null = null;
+    for (const x of view.players) {
+      if (x.alive && !x.isAlly && !kin.has(x.id) && x.borderTiles > 0 && x.tiles > me.tiles) {
+        if (!t || x.tiles > t.tiles) t = x;
+      }
+    }
     if (t && view.minute > 15) out.push({ targetId: t.id, kind: "hydrogen", reason: "stalemate" });
   }
   return out;

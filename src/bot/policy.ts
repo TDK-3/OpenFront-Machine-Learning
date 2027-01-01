@@ -18,14 +18,14 @@
  * what makes paired evaluation (same seeds, common random numbers) valid.
  */
 import { validateParams, type BotParams } from "./params.js";
-import type { Action, GameView } from "./types.js";
+import type { Action, GameView, PlayerView } from "./types.js";
 import { chooseSpawn, chooseTeamSpawn } from "./spawn.js";
 import { counterTroops, pickTarget, spareTroops } from "./attack.js";
 import { decideBuild } from "./economy.js";
 import { decideDiplomacy } from "./diplomacy.js";
 import { decideBoats } from "./navy.js";
 import { decideNukes, shouldBankForMirv } from "./nukes.js";
-import { FREE_LAND_TARGET, hostiles, kinIdsOf } from "./types.js";
+import { FREE_LAND_TARGET, borderingPlayers, kinIdsOf } from "./types.js";
 
 export class BotPolicy {
   private readonly params: BotParams;
@@ -72,7 +72,9 @@ export class BotPolicy {
     // Computed once, reused by counters + dump. Kin are excluded: team
     // counters never fire back at teammates (even if shape telemetry
     // briefly shows them incoming during spawn-phase overlap).
-    const foes = hostiles(view).filter((h) => !kin.has(h.id));
+    // One filter pass over bordering players (== hostiles minus kin)
+    // instead of materializing hostiles() and filtering that again.
+    const foes = borderingPlayers(view).filter((h) => !h.isAlly && !kin.has(h.id));
     for (const h of foes) {
       if (h.incomingTroops > 0) {
         const troops = spend(counterTroops(view, p, h));
@@ -131,9 +133,13 @@ export class BotPolicy {
       const keep = p.dumpKeep * me.maxTroops;
       const surplus = me.troops - keep;
       if (surplus > 0) {
-        const victim = foes
-          .filter((h) => h.troops <= p.dumpRel * me.troops)
-          .sort((a, b) => a.troops - b.troops)[0];
+        // Min-scan == filter + sort-ascending + take[0] (strict < keeps
+        // the first minimum, matching stable-sort tie order).
+        let victim: PlayerView | null = null;
+        const relCap = p.dumpRel * me.troops;
+        for (const h of foes) {
+          if (h.troops <= relCap && (!victim || h.troops < victim.troops)) victim = h;
+        }
         if (victim) {
           const troops = spend(surplus);
           if (troops > 0) actions.push({ type: "attack", targetId: victim.id, ratio: ratioOf(troops), troops });

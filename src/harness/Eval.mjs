@@ -183,19 +183,45 @@ const CODE_FILES = [
   path.join(HERE, "roulette.ts"),
   path.join(HERE, "StandIn.ts"),
 ];
-const CODE = crypto.createHash("sha1")
-  .update(CODE_FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : f)).join("\0"))
-  .digest("hex").slice(0, 12);
+const CODE = (() => {
+  // Incremental hashing == hashing the "\0"-joined contents (same digest),
+  // without materializing the joined string.
+  const h = crypto.createHash("sha1");
+  CODE_FILES.forEach((f, i) => {
+    if (i > 0) h.update("\0");
+    h.update(fs.existsSync(f) ? fs.readFileSync(f, "utf8") : f);
+  });
+  return h.digest("hex").slice(0, 12);
+})();
+// Append FDs held open for the run: one open/write/close per game result
+// (appendFileSync) is pure overhead in bulk mock runs. writeSync makes
+// each line visible to other readers immediately, as before.
+const OUT_FD = fs.openSync(OUT, "a");
+const CACHE_FD = USE_CACHE ? fs.openSync(CACHE, "a") : null;
+const appendLine = (fd, line) => { if (fd !== null) fs.writeSync(fd, line); };
 
 const cache = new Map();
 if (USE_CACHE && fs.existsSync(CACHE)) {
   for (const l of fs.readFileSync(CACHE, "utf8").split("\n")) {
     if (!l) continue;
+    // Cache keys start with the current CODE hash; lines from older code
+    // revisions can never hit, so skip their JSON.parse entirely.
+    if (!l.includes(CODE)) continue;
     try { const o = JSON.parse(l); cache.set(o.k, o.r); } catch { /* torn line */ }
   }
 }
 
-const sorted = (o) => JSON.stringify(Object.keys(o).sort().reduce((a, k) => ((a[k] = o[k]), a), {}));
+// Param-set serialization is recomputed for every (set, seed) game key;
+// the set objects are stable for the whole run, so cache by identity.
+const sortedCache = new WeakMap();
+const sorted = (o) => {
+  let hit = sortedCache.get(o);
+  if (hit === undefined) {
+    hit = JSON.stringify(Object.keys(o).sort().reduce((a, k) => ((a[k] = o[k]), a), {}));
+    sortedCache.set(o, hit);
+  }
+  return hit;
+};
 const metric = METRICS[METRIC];
 if (!metric) throw new Error(`unknown --metric ${METRIC}; one of ${Object.keys(METRICS)}`);
 
@@ -207,7 +233,8 @@ function runGame(p, seed, more) {
         "--maxMin", MAXMIN, "--params", JSON.stringify(p), "--fast", ...EARLY, ...gameExtra(EXTRA), ...EVENT_ARGS, ...more],
       gameSpawnOptions(["ignore", "pipe", "pipe"]),
     );
-    let out = "", err = "", settled = false;
+    const chunks = [];
+    let outLen = 0, err = "", settled = false;
     const timer = GAME_TIMEOUT_MS > 0 ? setTimeout(() => killChild(child), GAME_TIMEOUT_MS) : null;
     const done = (r) => {
       if (settled) return;
@@ -215,10 +242,13 @@ function runGame(p, seed, more) {
       if (timer) clearTimeout(timer);
       resolve(r);
     };
-    child.stdout.on("data", (d) => { if (out.length < 1_000_000) out += d; });
+    // Chunk list + one join/parse at close (string += per chunk is O(n^2)
+    // on chatty children; the 1MB cap behavior is unchanged).
+    child.stdout.on("data", (d) => { if (outLen < 1_000_000) { chunks.push(d); outLen += d.length; } });
     child.stderr.on("data", (d) => { if (err.length < 4096) err += d; }); // drained, capped
     child.on("error", (e) => done({ seed, outcome: "error", finalShare: 0, maxShare: 0, error: String(e) }));
     child.on("close", (code) => {
+      const out = Buffer.concat(chunks).toString("utf8");
       const line = out.trim().split(/\r?\n/).filter((l) => l.startsWith("{")).pop();
       try { done(JSON.parse(line)); } catch {
         if (err.trim()) elog.warn(`game seed=${seed} failed (exit ${code}): ${err.trim().slice(0, 500)}`);
@@ -237,17 +267,17 @@ async function play(p, seed, i, more = [], si = null) {
     ...more.map((x) => path.basename(String(x)))].join("|");
   if (USE_CACHE && cache.has(key)) {
     const r = { ...cache.get(key), set: p, cached: true };
-    fs.appendFileSync(OUT, JSON.stringify(r) + NL);
+    appendLine(OUT_FD, JSON.stringify(r) + NL);
     noteLive(r, si);
     return r;
   }
   const r = await runGame(p, seed, [...cut, ...more]);
   if (USE_CACHE && r.outcome !== "error") {
     cache.set(key, r);
-    fs.appendFileSync(CACHE, JSON.stringify({ k: key, r }) + NL);
+    appendLine(CACHE_FD, JSON.stringify({ k: key, r }) + NL);
   }
   r.set = p;
-  fs.appendFileSync(OUT, JSON.stringify(r) + NL);
+  appendLine(OUT_FD, JSON.stringify(r) + NL);
   noteLive(r, si);
   return r;
 }
@@ -287,10 +317,10 @@ async function runLeagueEval() {
       r = await runGame({}, seed, [...cutFor(i), "--league", JSON.stringify(LEAGUE_SETS)]);
       if (USE_CACHE && r.outcome !== "error") {
         cache.set(key, r);
-        fs.appendFileSync(CACHE, JSON.stringify({ k: key, r }) + NL);
+        appendLine(CACHE_FD, JSON.stringify({ k: key, r }) + NL);
       }
     }
-    fs.appendFileSync(OUT, JSON.stringify({ ...r, league: LEAGUE_SETS }) + NL);
+    appendLine(OUT_FD, JSON.stringify({ ...r, league: LEAGUE_SETS }) + NL);
     noteLive(r, null);
     if (!Array.isArray(r.placements)) {
       errors++;

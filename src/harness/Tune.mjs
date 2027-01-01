@@ -137,7 +137,17 @@ const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math
 const clip = (k, v) => Math.min(RANGES[k][1], Math.max(RANGES[k][0], v));
 const round = (p) =>
   Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "rate" || k === "distCap" || k === "allyRange" ? Math.round(v) : +v.toFixed(3)]));
-const key = (p) => JSON.stringify({ ...round(p), ...FIXED });
+// Cache keys are built per (candidate, seed) game; candidate objects are
+// stable within a generation, so memoize the rounded serialization.
+const keyCache = new WeakMap();
+const key = (p) => {
+  let hit = keyCache.get(p);
+  if (hit === undefined) {
+    hit = JSON.stringify({ ...round(p), ...FIXED });
+    keyCache.set(p, hit);
+  }
+  return hit;
+};
 const randomParams = () =>
   round(Object.fromEntries(Object.keys(RANGES).map((k) => [k, RANGES[k][0] + rand() * (RANGES[k][1] - RANGES[k][0])])));
 const mutate = (p, s) =>
@@ -152,9 +162,19 @@ const CODE_FILES = [
   path.join(HERE, "mockEngine.ts"),
   path.join(HERE, "roulette.ts"),
 ];
-const CODE = crypto.createHash("sha1")
-  .update(CODE_FILES.map((f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : f)).join("\0"))
-  .digest("hex").slice(0, 12);
+const CODE = (() => {
+  // Incremental hashing == hashing the "\0"-joined contents (same digest),
+  // without materializing the joined string.
+  const h = crypto.createHash("sha1");
+  CODE_FILES.forEach((f, i) => {
+    if (i > 0) h.update("\0");
+    h.update(fs.existsSync(f) ? fs.readFileSync(f, "utf8") : f);
+  });
+  return h.digest("hex").slice(0, 12);
+})();
+// Append FD held open for game rows (see Eval.mjs rationale).
+const OUT_FD = fs.openSync(OUT, "a");
+const appendLine = (line) => fs.writeSync(OUT_FD, line);
 
 // Everything that changes a game's outcome belongs in the cache key:
 // code hash, difficulty, maxMin, extra/early flags, params, seed.
@@ -186,7 +206,8 @@ function play(p, seed) {
         "--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01"), ...gameExtra(EXTRA), ...EVENT_ARGS],
       gameSpawnOptions(["ignore", "pipe", "pipe"]),
     );
-    let out = "", settled = false;
+    const chunks = [];
+    let settled = false;
     const timer = GAME_TIMEOUT_MS > 0 ? setTimeout(() => killChild(child), GAME_TIMEOUT_MS) : null;
     const done = (r) => {
       if (settled) return;
@@ -194,10 +215,11 @@ function play(p, seed) {
       if (timer) clearTimeout(timer);
       resolve(r);
     };
-    child.stdout.on("data", (d) => { if (out.length < 1_000_000) out += d; });
+    child.stdout.on("data", (d) => { chunks.push(d); });
     child.stderr.on("data", () => {}); // drained (a chatty child must not block on a full pipe)
     child.on("error", (e) => done({ seed, outcome: "error", finalShare: 0, maxShare: 0, checkpoints: {}, error: String(e) }));
     child.on("close", () => {
+      const out = Buffer.concat(chunks).toString("utf8");
       const line = out.trim().split("\n").filter((l) => l.startsWith("{")).pop();
       let r;
       try {
@@ -212,7 +234,7 @@ function play(p, seed) {
       // be retried on resume, not frozen in as this param set's result.
       if (r.outcome !== "error") {
         r._k = k;
-        fs.appendFileSync(OUT, JSON.stringify(r) + "\n");
+        appendLine(JSON.stringify(r) + "\n");
         cache.set(k, r);
       }
       noteLive(r);
