@@ -86,6 +86,14 @@ worked top-down; each notes its blockers/feed-ins.
       `chainEvery` (boat-chain cadence + one outstanding wave per
       target), `allyNoAttack` (never befriend a target we are
       attacking). Record: `docs/research/real-engine-r3fix.md`.
+      *Fix cycle `r4wire` (2027-01-01)*: wired the inert `grab` /
+      `navyFreeze` knobs per documented semantics — **rejected** by
+      the 16-seed paired eval (inert arm better by 0.434 phaseFit,
+      CI [+0.128, +0.788], p = 0.039; wired died 9/16 vs 5/16 — grab
+      bypasses the commit gate and pecks many coastal nations at
+      once, provoking a seven-nation dogpile). Both knobs stay
+      implemented but explicitly 0; retry only with gate-compliant
+      semantics. Record: `docs/research/real-engine-r4wire.md`.
       Proxy refit **still blocked, precisely**: two fresh
       Medium-roulette batches with the adopted params (`audit15`:
       16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10

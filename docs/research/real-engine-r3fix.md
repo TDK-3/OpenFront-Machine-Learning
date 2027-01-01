@@ -78,10 +78,11 @@ first pass was directionally identical but open (mean +0.368, CI
 
 **Adopted** into `AUTOPLAY_PARAMS` (+ `config/bot-params.autoplay.json`,
 verified key-by-key equal): `commit 1.2`, `chainEvery 100`,
-`allyNoAttack 1`. Eval harness note: the printed `vsControl` line is
-computed from set[0]'s perspective, so with the candidate first it
+`allyNoAttack 1`. Eval harness note: only set[1]'s summary line
+carries `vsControl`, and it is set[1] − set[0] (set[0] is labeled
+`"control": true` regardless of role) — with the candidate first it
 shows CTRL−CAND (−0.34, "worse"); the candidate's CI is mirrored
-(+0.34, [+0.016, +0.676]).
+(+0.34, [+0.016, +0.676]). See also real-engine-r4wire.md.
 
 Mechanism check: the candidate's wins come from survival, not
 aggression — 5 fewer deaths, deaths 43% later, 2.2× final share, and
@@ -117,8 +118,9 @@ top-2 position instead of an 8-minute elimination.
    view fact (e.g. `warMinutes` per target) — adapter-owned telemetry,
    policy decides; not in this cycle.
 3. Post-15m wins ≥ 3 remain the proxy-refit precondition (unchanged).
-4. Discovered while implementing: `grab`/`grabUntil`/`grabRel`/
-   `grabK`/`grabDist`, `navyFreeze`/`navyFreezeK`, `capBot`/`capPush`
-   are declared + documented but never read by the policy — either
-   wire them or drop them from `PARAM_RANGES`-adjacent docs before the
-   next Tune cycle (dead knobs waste search budget).
+4. ~~Dead knobs~~ — resolved in `r4wire`
+   (docs/research/real-engine-r4wire.md): `grab` + `navyFreeze` were
+   wired per documented semantics and **rejected** by the paired eval
+   (multi-front provocation); both are now implemented but explicitly
+   0 in `AUTOPLAY_PARAMS`. `capBot`/`capPush` remain unwired (they are
+   not in `PARAM_RANGES`, so they cost no tune-search budget).

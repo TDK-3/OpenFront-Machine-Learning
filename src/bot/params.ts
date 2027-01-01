@@ -160,8 +160,8 @@ export const AUTOPLAY_PARAMS: BotParams = {
   dump: 1, dumpAt: 0.763, dumpKeep: 0.554, dumpRel: 2.649,
   boatPick: 1, snipe: 1, pirate: 1, boatStrike: 1, boatChain: 1,
   mirvSave: 1, mirvRich: 1, mirvBank: 1, earlySilo: 8, counterNuke: 1,
-  grab: 1, defPost: 1, richTarget: 1, doomAware: 1, capBot: 0.5, capPush: 0.5,
-  medBreak: 1, navyFreeze: 1, cityPlace: 1, earlyCity: 3, earlyCityMin: 5,
+  grab: 0, defPost: 1, richTarget: 1, doomAware: 1, capBot: 0.5, capPush: 0.5,
+  medBreak: 1, navyFreeze: 0, cityPlace: 1, earlyCity: 3, earlyCityMin: 5,
   // Adopted 2027-01-01 (round 3 "r3fix") via paired REAL-engine eval on
   // Medium roulette (10m cap, 32 seeds): anti-doom-loop gates beat the
   // legacy behavior with phaseFit mean +0.340, bootstrap CI [+0.016,
@@ -170,6 +170,19 @@ export const AUTOPLAY_PARAMS: BotParams = {
   // docs/research/real-engine-r3fix.md. Defaults also carried by
   // DEFAULT_PARAMS; listed here to keep the adopted set explicit.
   commit: 1.2, chainEvery: 100, allyNoAttack: 1,
+  // Round 4 ("r4wire") REJECTED wiring grab=1 / navyFreeze=1 (the surv1
+  // set enabled them while they were still inert): 16-seed paired eval,
+  // inert arm better by 0.434 phaseFit, CI [+0.128, +0.788], p = 0.039
+  // (wired died 9/16 vs 5/16). Mechanism (seed r4wire_2 event log):
+  // grab bypasses the commit gate and pecks MANY coastal nations at
+  // once — simultaneous provoked counterattacks from minute 4, seven
+  // distinct dogpile attackers (two waves of 665k and 1.22M), dead
+  // 7.2m vs inert alive with 11.5% share. 1-troop freeze pins invite
+  // the defender's counter-push (engine cancels opposing attacks 1:1
+  // and pushes). Both knobs stay implemented but OFF — retry only
+  // with gate-compliant semantics (grab as a score bonus inside the
+  // gated attack path; freeze restricted to weaker nations). See
+  // docs/research/real-engine-r4wire.md.
 };
 
 /** Tunable ranges for Tune.mjs (same keys/ranges as the reference tuner). */

@@ -91,6 +91,19 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
     // Tribes are food: always take them when we have spare troops.
     return { target: t, score: 10 + t.tiles / 1000, troops: Math.min(spare, Math.max(100, t.troops * 1.5)), reasons: ["tribe"], ratio: null };
   }
+  // Grab (early game): a bordering nation with structures near our
+  // border and troops <= grabRel x ours (x2 when others hit them) is a
+  // cheap structure grab — buildings flip to us as their tiles fall.
+  // Small repeated waves by design (grabK x their troops, capped by
+  // spare), so the trigger/commit gates do not apply. Our view fact
+  // counts border-ADJACENT structures, so any grabDist >= 1 behaves
+  // the same; grabDist <= 0 disables.
+  if (p.grab > 0 && p.grabDist > 0 && view.minute < p.grabUntil && t.structuresNearBorder > 0) {
+    const rel = t.underAttackByOthers ? p.grabRel * 2 : p.grabRel;
+    if (t.troops <= rel * view.me.troops) {
+      return { target: t, score: 9.5, troops: Math.min(spare, Math.max(100, p.grabK * t.troops)), reasons: ["grab"], ratio: null };
+    }
+  }
   const eff = Math.max(1, t.effectiveTroops || t.troops);
   const ratio = view.me.troops / eff;
   // Ratio gate (trigger), relaxed if someone else already hits them.
@@ -193,4 +206,26 @@ export function counterTroops(view: GameView, p: BotParams, attacker: PlayerView
   let send = Math.min(want, cap, view.me.troopsHome - p.cFloor * view.me.maxTroops);
   if (send < want && p.cPart > 0) send = Math.min(attacker.incomingTroops * p.cPart, cap, view.me.troopsHome);
   return Math.max(0, send);
+}
+
+/**
+ * Freeze target (navyFreeze): the boat-richest bordering non-ally Nation.
+ * Engine fact (NationAttackBehavior.holdsBoatsUnderAttack): nations hold
+ * their boat launches while ANY incoming attack exists — Medium skips
+ * them half of the time, Hard/Impossible always. A 1-troop land attack
+ * per decision tick is the cheapest continuous pin. Boat-richness is
+ * proxied by coastalStructures (ports/cities on water = launch sites);
+ * navyFreezeK (x our troops) filters overly strong targets when > 0.
+ */
+export function freezeTarget(view: GameView, p: BotParams): PlayerView | null {
+  if (!p.navyFreeze) return null;
+  let best: PlayerView | null = null;
+  for (const t of borderingPlayers(view)) {
+    if (!t.alive || t.isAlly || t.type !== "nation") continue;
+    if (t.coastalStructures <= 0) continue; // cannot launch boats
+    if (t.troops < p.navyFreezeK * view.me.troops) continue;
+    if (!best || t.coastalStructures > best.coastalStructures ||
+      (t.coastalStructures === best.coastalStructures && t.troops > best.troops)) best = t;
+  }
+  return best;
 }

@@ -93,14 +93,14 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | Param | Default | Meaning |
 |---|---|---|
 | `dump` / `dumpAt` / `dumpKeep` / `dumpRel` | 0 / 0.9 / 0.5 / 2 | At the troop cap, dump surplus on a neighbor |
-| `grab` / `grabUntil` / `grabRel` / `grabK` / `grabDist` | 0 / 10 / 0.8 / 1 / 40 | Land-attack weak bordering players with structures near our border |
+| `grab` / `grabUntil` / `grabRel` / `grabK` / `grabDist` | 0 / 10 / 0.8 / 1 / 40 | Wired (r4wire): early-game candidate bypassing trigger/commit — bordering Nation with border-adjacent structures and troops ≤ grabRel × ours (×2 when others hit it), sends grabK × its troops (spare-capped). **Kept 0**: 16-seed paired eval rejected it (multi-front provocation; see `research/real-engine-r4wire.md`) |
 | `defPost` / `defPostK` | 0 / 1 | Preemptive defense posts on threatened fronts |
 | `richTarget` / `richW` | 0 / 1 | From 5:00, score rich targets higher; veto ≥10M-gold silo owners |
 | `doomAware` | 0 | Doomsday lobbies: grab land with troops the drain would take anyway |
 | `holdWin` / `holdGap` | 0 / 5 | No new land attacks before holdWin minutes once within holdGap of the win line |
 | `capBot` / `capPush` | 0 | Stalled at the troop cap: barbarian sends / pvp ratio adjustments |
 | `medBreak` / `medR` | 0 / 0.3 | Easy/Medium lobbies: hit a Nation under medR × its max (can't retaliate) |
-| `navyFreeze` / `navyFreezeK` | 0 | Keep a 1-troop attack alive on the boat-richest Nation (holds its boats) |
+| `navyFreeze` / `navyFreezeK` | 0 | Wired (r4wire): 1-troop land pin each decision tick on the boat-richest bordering Nation (coastalStructures proxy; engine nations hold boat launches while under attack). **Kept 0**: rejected in the same eval — pins invite the defender's counter-push |
 | `teamSpawn` / `teamLead` / `teamSlot` / `teamAnchor` / `teamHot` / `teamIds` / `focus` | 0 / 10 / 0 / "" / 0 / "" / 0 | Team games: fixed ring spawn around the anchor; kin never attacked |
 
 ## How to change a param

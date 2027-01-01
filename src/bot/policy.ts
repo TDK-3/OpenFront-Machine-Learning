@@ -20,7 +20,7 @@
 import { validateParams, type BotParams } from "./params.js";
 import type { Action, GameView, PlayerView } from "./types.js";
 import { chooseSpawn, chooseTeamSpawn } from "./spawn.js";
-import { counterTroops, pickTarget, spareTroops } from "./attack.js";
+import { counterTroops, freezeTarget, pickTarget, spareTroops } from "./attack.js";
 import { decideBuild } from "./economy.js";
 import { decideDiplomacy } from "./diplomacy.js";
 import { decideBoats } from "./navy.js";
@@ -125,6 +125,18 @@ export class BotPolicy {
         if (troops > 0) {
           actions.push({ type: "attack", targetId: FREE_LAND_TARGET, ratio: ratioOf(troops), troops });
         }
+      }
+    }
+
+    // 7.5 Navy freeze: a 1-troop land pin on the boat-richest bordering
+    // Nation — nations hold their boat launches while under attack
+    // (Medium: half of decisions; Hard/Impossible: always), so the pin
+    // is the cheapest boat defense there is. Skipped when that target
+    // is already attacked this tick (main attack / counters).
+    if (p.navyFreeze) {
+      const freeze = freezeTarget(view, p);
+      if (freeze && !actions.some((a) => a.type === "attack" && a.targetId === freeze.id)) {
+        if (spend(1) > 0) actions.push({ type: "attack", targetId: freeze.id, ratio: ratioOf(1), troops: 1 });
       }
     }
 

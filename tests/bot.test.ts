@@ -248,3 +248,38 @@ describe("commitment / chain cadence / no-attack-ally gates", () => {
     assert.ok(decideDiplomacy(v, mergeParams({ ally: 1, allyNoAttack: 0 })).some((a) => a.type === "allyRequest" && a.targetId === "fighting"));
   });
 });
+
+describe("grab + navyFreeze (wired knobs)", () => {
+  it("grab: early structure grabs bypass trigger/commit, sized grabK x troops (spare-capped)", () => {
+    const v = view({
+      minute: 3,
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "coast", troops: 4000, effectiveTroops: 4000, structuresNearBorder: 2 })],
+    });
+    const p = mergeParams({ grab: 1, grabUntil: 10, grabRel: 0.8, grabK: 1, trigger: 0.55 });
+    const t = pickTarget(v, p);
+    assert.equal(t?.target.id, "coast");
+    assert.deepEqual(t?.reasons, ["grab"]);
+    assert.equal(t?.troops, 1000); // min(spare 1000, grabK x 4000)
+    // window closed: the commit gate blocks the plain attack (spare 1000 < 1.2 x 4000)
+    assert.equal(pickTarget(v, mergeParams({ grab: 1, grabUntil: 2, trigger: 0.55 })), null);
+    // grab 0: same blocked outcome
+    assert.equal(pickTarget(v, mergeParams({ grab: 0, trigger: 0.55 })), null);
+  });
+  it("navyFreeze: 1-troop pin on the boat-richest bordering Nation; off by default", () => {
+    const coast = player({ id: "coasty", troops: 20000, effectiveTroops: 20000, coastalStructures: 2, borderTiles: 4 });
+    const small = player({ id: "smallcoast", troops: 5000, effectiveTroops: 5000, coastalStructures: 1, borderTiles: 4 });
+    const v = view({ players: [coast, small] });
+    // coasty is too strong for the main attack (ratio 0.5 < trigger; commit 24000 > spare)
+    const acts = new BotPolicy(mergeParams({ navyFreeze: 1 })).decide(v);
+    assert.ok(acts.some((a) => a.type === "attack" && a.targetId === "coasty" && a.troops === 1));
+    const off = new BotPolicy(mergeParams({ navyFreeze: 0 })).decide(v);
+    assert.ok(!off.some((a) => a.type === "attack" && a.targetId === "coasty"));
+  });
+  it("navyFreeze: no pin on inland nations or non-Nations", () => {
+    const inland = player({ id: "inland", troops: 20000, effectiveTroops: 20000, coastalStructures: 0, borderTiles: 4 });
+    const tribe = player({ id: "tribe", type: "tribes", troops: 20000, effectiveTroops: 20000, coastalStructures: 3, borderTiles: 4 });
+    const acts = new BotPolicy(mergeParams({ navyFreeze: 1 })).decide(view({ players: [inland, tribe] }));
+    assert.ok(!acts.some((a) => a.type === "attack" && (a.targetId === "inland" || a.targetId === "tribe") && a.troops === 1));
+  });
+});
