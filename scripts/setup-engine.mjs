@@ -30,9 +30,9 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_COMMIT = "v0.38.2";
 const ENGINE_URL = "https://github.com/openfrontio/OpenFrontIO.git";
-const BOT_FILES = ["BotExecution.ts", "params.ts", "policy.ts", "types.ts", "spawn.ts", "attack.ts", "economy.ts", "diplomacy.ts", "navy.ts", "nukes.ts"];
+const BOT_FILES = ["BotExecution.ts", "params.ts", "policy.ts", "types.ts", "events.ts", "spawn.ts", "attack.ts", "economy.ts", "diplomacy.ts", "navy.ts", "nukes.ts"];
 const BRAIN_FILES = BOT_FILES.slice(1); // policy imports every concern file
-const HARNESS_FILES = ["BotGame.ts", "mockEngine.ts", "Eval.mjs", "Tune.mjs", "stats.mjs"];
+const HARNESS_FILES = ["BotGame.ts", "mockEngine.ts", "Eval.mjs", "Tune.mjs", "stats.mjs", "log.mjs", "log.d.mts", "live.mjs", "eventLog.ts"];
 
 function parseArgs(argv) {
   const out = { commit: DEFAULT_COMMIT, dryRun: false, help: false };

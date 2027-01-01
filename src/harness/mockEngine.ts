@@ -20,6 +20,8 @@
  */
 import fs from "node:fs";
 import { BotPolicy } from "../bot/policy.js";
+import { eventForAction, NULL_SINK, type EventSink } from "../bot/events.js";
+import { log } from "./log.mjs";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, type BotParams } from "../bot/params.js";
 import type { Action, GameView, PlayerView } from "../bot/types.js";
 
@@ -90,7 +92,7 @@ export class MockEngine {
   constructor(
     private seed: string,
     private params: BotParams,
-    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean } = {},
+    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink } = {},
   ) {
     this.rng = mulberry32(hashSeed(seed));
     this.owner = new Int32Array(W * H).fill(-1);
@@ -99,7 +101,7 @@ export class MockEngine {
     const requested = opts.players ?? 12;
     const n = Math.max(2, Math.min(MAX_MOCK_PLAYERS, requested));
     if (requested > MAX_MOCK_PLAYERS) {
-      console.error(`[mock] players ${requested} clamped to ${MAX_MOCK_PLAYERS} (mock cap; use the real engine for full lobbies)`);
+      log.warn(`players ${requested} clamped to ${MAX_MOCK_PLAYERS} (mock cap; use the real engine for full lobbies)`, { scope: "mock" });
     }
     // Player 0 = our bot (human slot), rest = nations/tribes.
     for (let i = 0; i < n; i++) {
@@ -254,8 +256,21 @@ export class MockEngine {
     return out;
   }
 
+  private sink(): EventSink { return this.opts.events ?? NULL_SINK; }
+
+  private emitAction(a: Action) {
+    try {
+      this.sink().record(eventForAction(a, {
+        tick: this.tickCount,
+        minute: this.tickCount / (TICKS_PER_SEC * 60),
+        myTroops: this.bot.troops, myShare: this.share(this.bot),
+      }));
+    } catch { /* sink failures must never break the sim */ }
+  }
+
   private applyActions(actions: Action[]) {
     for (const a of actions) {
+      this.emitAction(a);
       if (a.type === "attack") {
         const t = this.players.find((p) => p.id === a.targetId);
         if (t && t.alive && !t.isAlly) {
@@ -322,6 +337,9 @@ export class MockEngine {
     const weakest = others[0];
     if (weakest && p.troops > weakest.troops * 1.5) {
       const dmg = p.troops * 0.05;
+      if (weakest === this.bot) {
+        try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "opponent.attack", actor: p.id, targetId: weakest.id, troops: Math.round(dmg) }); } catch { /* see emitAction */ }
+      }
       weakest.troops = Math.max(0, weakest.troops - dmg);
       p.troops = Math.max(0, p.troops - dmg * 0.5);
       if (weakest.troops <= 0 && weakest.tiles > 0) {
@@ -370,6 +388,7 @@ export class MockEngine {
   }
 
   run(maxMin: number, opts: { hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string } = {}): MockResult {
+    try { this.sink().record({ minute: 0, tick: 0, type: "game.start", actor: "system", details: { seed: this.seed, players: this.players.length, map: this.opts.map ?? "World", difficulty: this.opts.difficulty ?? "Impossible" } }); } catch { /* sink optional */ }
     const maxTicks = Math.floor(maxMin * 60 * TICKS_PER_SEC);
     const rate = Math.max(1, this.params.rate);
     let outcome: MockResult["outcome"] = "timeout";
@@ -431,6 +450,7 @@ export class MockEngine {
     if (outcome === "snap" && opts.snapOut) {
       fs.writeFileSync(opts.snapOut, JSON.stringify({ seed: this.seed, tick: this.tickCount, bot: this.bot, players: this.players }));
     }
+    try { this.sink().record({ minute: this.tickCount / (TICKS_PER_SEC * 60), tick: this.tickCount, type: "game.end", actor: "system", details: { outcome, finalShare: this.share(this.bot), maxShare: this.maxShare, deathMin: this.deathMin } }); } catch { /* sink optional */ }
     return {
       seed: this.seed, outcome, finalShare: this.share(this.bot), maxShare: this.maxShare,
       finalRank: this.rank(this.bot), minutes: this.tickCount / (TICKS_PER_SEC * 60),
@@ -441,7 +461,7 @@ export class MockEngine {
   }
 }
 
-export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string } = {}): MockResult {
+export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string; events?: EventSink } = {}): MockResult {
   const engine = new MockEngine(seed, params, opts);
   return engine.run(maxMin, opts);
 }

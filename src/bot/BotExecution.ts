@@ -32,6 +32,7 @@ import { Nation } from "@openfront/engine-api/game/GameTypes";
 import { NationExecution } from "../NationExecution";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, validateParams, type BotParams } from "./params.js";
 import { BotPolicy } from "./policy.js";
+import { eventForAction, NULL_SINK, type EventSink } from "./events.js";
 import type { Action, GameView, PlayerView, SpawnCandidate } from "./types.js";
 
 export { AUTOPLAY_PARAMS, DEFAULT_PARAMS };
@@ -147,11 +148,15 @@ export function buildGameView(game: Game, me: Player): GameView {
 export class BotExecution extends NationExecution {
   private policy: BotPolicy;
   private params: BotParams;
+  private events: EventSink;
 
-  constructor(gameID: string, nation: Nation, params: BotParams = AUTOPLAY_PARAMS) {
+  constructor(gameID: string, nation: Nation, params: BotParams = AUTOPLAY_PARAMS, opts: { events?: EventSink } = {}) {
     super(gameID, nation);
     this.params = validateParams({ ...params });
     this.policy = new BotPolicy(this.params);
+    // Optional event sink (harness attaches file/memory sinks for debug
+    // logging; production play defaults to discarding). See events.ts.
+    this.events = opts.events ?? NULL_SINK;
   }
 
   init(mg: Game) {
@@ -172,13 +177,20 @@ export class BotExecution extends NationExecution {
     const now = mg.ticks();
     if (now < this.nextDecisionTick) return;
     this.nextDecisionTick = now + Math.max(1, Math.round(this.params.rate));
+    let view: GameView;
     let actions: Action[];
     try {
-      actions = this.policy.decide(buildGameView(mg, me));
+      view = buildGameView(mg, me);
+      actions = this.policy.decide(view);
     } catch {
       return; // one bad tick ≠ dead bot; next decision retries with fresh state
     }
-    for (const a of actions) this.execute(mg, me, a);
+    for (const a of actions) {
+      try {
+        this.events.record(eventForAction(a, { tick: now, minute: view.minute, myTroops: view.me.troops, myShare: view.me.share }));
+      } catch { /* a broken sink must never kill the bot */ }
+      this.execute(mg, me, a);
+    }
   }
 
   private target(mg: Game, id: string): Player | undefined {

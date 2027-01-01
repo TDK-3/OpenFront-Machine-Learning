@@ -7,13 +7,16 @@
 - [x] Training loop: `BotGame` / `Eval` (paired, racing, cache,
       branching, hopeless audit) / `Tune` (evolutionary) / `stats`
       (bootstrap CI + sign test) / `StandIn`.
-- [x] Mock engine for CI/smoke; 66 unit tests (time-budgeted runner,
+- [x] Mock engine for CI/smoke; 79 unit tests (time-budgeted runner,
       fails on overrun); `tsc` clean.
 - [x] PR standard (`docs/10-pr-standard.md`): functional/safe/efficient
       gates for every PR, enforced by CI + the test time budget.
 - [x] Windows-first platform layer (`docs/11-platforms.md`): single
       `src/platform/` seam, PowerShell/cmd wrappers over shared Node
       cores, Linux/macOS `.sh` wrappers, Windows+Ubuntu CI matrix.
+- [x] QoL/debugging: leveled logging, per-game event streams +
+      aggression/win-loss analysis (`src/bot/events.ts`), live tracking
+      dashboard (`src/dashboard/`, docs/12); near-term queue in `TODO.md`.
 - [x] Browser skeleton: userscript panel + log export + page snippets.
 - [x] Analysis: `proxy_fit.py`, `analyze_runs.py`, `spawn_analysis.py`.
 - [x] Docs + research (`docs/`, `docs/research/`), reference index,

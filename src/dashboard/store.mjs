@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * Dashboard data aggregation (read-only over results/).
+ *
+ * Sources, in priority order:
+ *   1. results/logs/*.summary.json — per-game records with aggression +
+ *      win/loss analysis (written by BotGame when event logging is on).
+ *   2. results/eval_*.jsonl / tune_*.jsonl game rows — fallback totals
+ *      when summaries are absent (bulk Eval/Tune runs).
+ *   3. results/live/status.json — the currently-running tool's status.
+ * Torn/partial JSONL lines (a writer appending right now) are skipped.
+ * Everything is bounded: newest files, capped tails, capped summaries.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { readLiveStatus } from "../harness/live.mjs";
+
+const MAX_FILES = 6;
+const MAX_TAIL_LINES = 400;
+const MAX_SUMMARIES = 200;
+
+function newestFiles(dir, suffix, limit = MAX_FILES) {
+  try {
+    return fs.readdirSync(dir)
+      .filter((f) => f.endsWith(suffix))
+      .map((f) => path.join(dir, f))
+      .map((p) => ({ p, m: fs.statSync(p).mtimeMs }))
+      .sort((a, b) => b.m - a.m)
+      .slice(0, limit)
+      .map((x) => x.p);
+  } catch {
+    return [];
+  }
+}
+
+function tailJsonl(file, maxLines = MAX_TAIL_LINES) {
+  let text;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch {
+    return [];
+  }
+  const lines = text.split("\n").filter((l) => l.trim());
+  const out = [];
+  for (const line of lines.slice(-maxLines)) {
+    try { out.push(JSON.parse(line)); } catch { /* torn line from a concurrent append */ }
+  }
+  return out;
+}
+
+function readSummaries(logsDir) {
+  const out = [];
+  for (const file of newestFiles(logsDir, ".summary.json", MAX_SUMMARIES)) {
+    try {
+      const s = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (s && typeof s === "object" && s.result) out.push(s);
+    } catch { /* skip unreadable */ }
+  }
+  return out.sort((a, b) => String(b.generatedAt ?? "").localeCompare(String(a.generatedAt ?? "")));
+}
+
+function outcomeOf(row) {
+  return row?.outcome ?? row?.result?.outcome ?? "unknown";
+}
+
+export function getDashboardStatus(resultsDir, { now = new Date() } = {}) {
+  const summaries = readSummaries(path.join(resultsDir, "logs"));
+  const evalRows = newestFiles(resultsDir, ".jsonl")
+    .filter((f) => path.basename(f).startsWith("eval_"))
+    .flatMap((f) => tailJsonl(f))
+    .filter((r) => r && typeof r === "object" && "seed" in r);
+
+  const useSummaries = summaries.length > 0;
+  const games = useSummaries
+    ? summaries.map((s) => ({
+        seed: s.seed, outcome: s.outcome, finalShare: s.result.finalShare ?? 0,
+        finalRank: s.result.finalRank ?? null, minutes: s.result.minutes ?? null,
+        at: s.generatedAt, primaryReason: s.analysis?.primaryReason ?? null,
+        aggressionIndex: s.analysis?.aggression?.index ?? null,
+        source: "summary",
+      }))
+    : evalRows.map((r) => ({
+        seed: r.seed, outcome: outcomeOf(r), finalShare: r.finalShare ?? 0,
+        finalRank: r.finalRank ?? null, minutes: r.minutes ?? null,
+        at: null, primaryReason: null, aggressionIndex: null, source: "eval",
+      }));
+
+  const count = (o) => games.filter((g) => g.outcome === o).length;
+  const wins = count("win");
+  const live = readLiveStatus(resultsDir);
+  const recentEvents = summaries
+    .flatMap((s) => (s.recentEvents ?? []).map((e) => ({ ...e, seed: s.seed })))
+    .slice(0, 60);
+
+  return {
+    generatedAt: now.toISOString(),
+    resultsDir,
+    live,
+    totals: {
+      games: games.length,
+      wins,
+      deaths: count("dead"),
+      timeouts: count("timeout"),
+      lost: count("lost"),
+      errors: count("error"),
+      winRate: games.length ? +(wins / games.length).toFixed(3) : 0,
+      avgFinalShare: games.length ? +(games.reduce((s, g) => s + g.finalShare, 0) / games.length).toFixed(3) : 0,
+      avgAggression: useSummaries && games.some((g) => g.aggressionIndex !== null)
+        ? +(games.filter((g) => g.aggressionIndex !== null).reduce((s, g) => s + g.aggressionIndex, 0) /
+            Math.max(1, games.filter((g) => g.aggressionIndex !== null).length)).toFixed(3)
+        : null,
+      summaries: summaries.length,
+      evalRows: evalRows.length,
+    },
+    recentGames: games.slice(0, 30),
+    recentEvents,
+    tune: (() => {
+      const gensFile = newestFiles(resultsDir, "_gens.jsonl", 1)[0];
+      if (!gensFile) return null;
+      const rows = tailJsonl(gensFile, 50).filter((r) => r && "gen" in r && "best" in r);
+      return rows.length ? { file: path.basename(gensFile), generations: rows.slice(-10) } : null;
+    })(),
+  };
+}

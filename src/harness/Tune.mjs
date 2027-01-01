@@ -17,6 +17,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { childSpawnOptions, defaultJobs, killChild } from "../platform/platform.mjs";
+import { createLogger, parseLevel } from "./log.mjs";
+import { writeLiveStatus } from "./live.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BOTGAME = path.join(HERE, "BotGame.ts");
@@ -26,6 +28,32 @@ const arg = (n, d) => {
   return i >= 0 ? process.argv[i + 1] : d;
 };
 const fail = (msg) => { console.error(`[Tune] ${msg}`); process.exit(2); };
+{
+  const lvl = arg("logLevel", "") || (process.argv.includes("--verbose") ? "debug" : process.argv.includes("--quiet") ? "warn" : "");
+  if (lvl) process.env.OFML_LOG_LEVEL = parseLevel(lvl);
+}
+const tlog = createLogger({ prefix: "tune" });
+const LIVE = process.argv.includes("--live") || process.env.OFML_LIVE === "1";
+const EVENTS = process.argv.includes("--events");
+const EVENT_ARGS = EVENTS ? [] : ["--noEventLog"];
+const RESULTS_DIR = path.resolve(HERE, "../../results");
+const liveState = { played: 0, wins: 0, deaths: 0, timeouts: 0, errors: 0, recent: [] };
+let liveLastWrite = 0;
+function noteLive(r) {
+  liveState.played++;
+  if (r.outcome === "win") liveState.wins++;
+  else if (r.outcome === "dead") liveState.deaths++;
+  else if (r.outcome === "timeout") liveState.timeouts++;
+  else if (r.outcome === "error") liveState.errors++;
+  liveState.recent.push({ seed: r.seed, outcome: r.outcome, finalShare: r.finalShare ?? 0, finalRank: r.finalRank ?? null, minutes: r.minutes ?? null });
+  if (liveState.recent.length > 50) liveState.recent.shift();
+  if (!LIVE) return;
+  const now = Date.now();
+  if (now - liveLastWrite < 500) return;
+  liveLastWrite = now;
+  writeLiveStatus(RESULTS_DIR, { tool: "tune", name: NAME, difficulty: DIFF, maxMin: MAXMIN, ...liveState, recent: [...liveState.recent] },
+    { onError: (e) => tlog.debug(`live status write failed: ${e.message}`) });
+}
 const intArg = (n, d, min) => {
   const v = +arg(n, String(d));
   if (!Number.isInteger(v) || v < min) fail(`--${n} must be an integer >= ${min}, got ${arg(n, String(d))}`);
@@ -127,13 +155,13 @@ if (fs.existsSync(OUT)) {
 
 function play(p, seed) {
   const k = gameKey(p, seed);
-  if (cache.has(k)) return Promise.resolve(cache.get(k));
+  if (cache.has(k)) { const hit = cache.get(k); noteLive(hit); return Promise.resolve(hit); }
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
       ["--import", "tsx", BOTGAME, "--seed", seed, "--difficulty", DIFF,
         "--maxMin", String(MAXMIN), "--params", JSON.stringify({ ...p, ...FIXED }), "--fast",
-        "--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01"), ...EXTRA],
+        "--earlyMin", arg("earlyMin", "0"), "--earlyShare", arg("earlyShare", "0.01"), ...EXTRA, ...EVENT_ARGS],
       childSpawnOptions({ stdio: ["ignore", "pipe", "pipe"] }),
     );
     let out = "", settled = false;
@@ -155,6 +183,7 @@ function play(p, seed) {
       } catch {
         r = { seed, outcome: "error", finalShare: 0, maxShare: 0, checkpoints: {} };
       }
+      if (r.outcome === "error") tlog.warn(`game seed=${seed} failed (infra error, will retry on resume)`);
       r.tuned = round(p);
       r.fixed = FIXED;
       // Never cache/append infrastructure failures: a transient error must
@@ -164,6 +193,7 @@ function play(p, seed) {
         fs.appendFileSync(OUT, JSON.stringify(r) + "\n");
         cache.set(k, r);
       }
+      noteLive(r);
       done(r);
     });
   });
@@ -220,6 +250,7 @@ for (let gen = 0; gen < GENS; gen++) {
     top: scored.slice(0, 4).map((s) => ({ fit: +s.fit.toFixed(3), wins: s.wins, deaths: s.deaths, share: s.share })),
   };
   console.log(JSON.stringify(summary));
+  tlog.info(`gen ${gen} best fit=${scored[0].fit.toFixed(3)} wins=${scored[0].wins} deaths=${scored[0].deaths}`);
   fs.appendFileSync(path.resolve(HERE, "../../results", `tune_${NAME}_gens.jsonl`), JSON.stringify(summary) + "\n");
   const elite = scored.slice(0, Math.max(2, Math.floor(POP / 3))).map((s) => s.p);
   const sigma = Math.max(0.04, 0.15 * (1 - gen / GENS));
