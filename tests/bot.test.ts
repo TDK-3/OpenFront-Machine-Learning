@@ -6,6 +6,8 @@ import { chooseSpawn, chooseTeamSpawn, scoreSpawn } from "../src/bot/spawn.js";
 import { defenseFloor, pickTarget, spareTroops } from "../src/bot/attack.js";
 import { decideBuild } from "../src/bot/economy.js";
 import { decideDiplomacy } from "../src/bot/diplomacy.js";
+import { decideBoats } from "../src/bot/navy.js";
+import { decideNukes } from "../src/bot/nukes.js";
 import { BotPolicy } from "../src/bot/policy.js";
 import type { GameView, PlayerView } from "../src/bot/types.js";
 
@@ -199,5 +201,117 @@ describe("team mode (kin / focus / ring spawn)", () => {
     assert.equal(chooseTeamSpawn(v, mergeParams({ teamSpawn: 0, teamAnchor: "anchor" })), null);
     const noAnchor = view({ players: [player({ id: "anchor", alive: false })], spawnCandidates: cands });
     assert.equal(chooseTeamSpawn(noAnchor, mergeParams({ teamSpawn: 1, teamAnchor: "anchor" })), null);
+  });
+});
+
+describe("commitment / chain cadence / no-attack-ally gates", () => {
+  it("commit gate: no undercommitted attacks on nations, tribes unaffected", () => {
+    // spare = troopsHome (defense floor 0 with defaults) = 1000 < 1.2 x 1000
+    const v = view({
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "weak", troops: 1000, effectiveTroops: 1000 })],
+    });
+    assert.equal(pickTarget(v, mergeParams({ trigger: 0.55 })), null);
+    // commit 0 disables the gate (legacy behavior: attack fires)
+    const legacy = mergeParams({ trigger: 0.55, commit: 0 });
+    assert.equal(pickTarget(v, legacy)?.target.id, "weak");
+  });
+  it("commit gate relaxes x0.6 when others already hit the target", () => {
+    // need = 0.6 x 1.2 x 1000 = 720 <= spare 1000 -> attack fires
+    const v = view({
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "busy", troops: 1000, effectiveTroops: 1000, underAttackByOthers: true })],
+    });
+    assert.equal(pickTarget(v, mergeParams({ trigger: 0.55 }))?.target.id, "busy");
+  });
+  it("boatChain cadence: chainEvery>0 caps launches and outstanding waves", () => {
+    const coast = player({ id: "coast", troops: 1000, effectiveTroops: 1000, borderTiles: 5, boatReachable: true });
+    const v = view({ me: { ...view().me, troops: 100000, troopsOut: 20000 }, players: [coast] });
+    // due window (600 % 100 = 0 < rate 40): wave launches
+    const due = decideBoats(v, mergeParams({ boatChain: 1, chainEvery: 100 }));
+    assert.ok(due.some((b) => b.kind === "chain"));
+    // same tick, but the target already receives a comparable wave -> none
+    const stacked = view({
+      me: { ...view().me, troops: 100000, troopsOut: 20000 },
+      players: [player({ id: "coast", troops: 1000, effectiveTroops: 1000, borderTiles: 5, boatReachable: true, incomingBoatTroops: 20000 })],
+    });
+    assert.ok(!decideBoats(stacked, mergeParams({ boatChain: 1, chainEvery: 100 })).some((b) => b.kind === "chain"));
+    // legacy (chainEvery 0): launches regardless of the outstanding wave
+    assert.ok(decideBoats(stacked, mergeParams({ boatChain: 1, chainEvery: 0 })).some((b) => b.kind === "chain"));
+    // cadence: outside the due window no launch either
+    const late = view({ tick: 670, me: { ...view().me, troops: 100000, troopsOut: 20000 }, players: [coast] });
+    assert.ok(!decideBoats(late, mergeParams({ boatChain: 1, chainEvery: 100, rate: 30 })).some((b) => b.kind === "chain"));
+  });
+  it("allyNoAttack: no alliance requests to nations we are attacking", () => {
+    const fighting = player({ id: "fighting", troops: 50000, outgoingTroops: 4000 });
+    const v = view({ players: [fighting] });
+    assert.ok(!decideDiplomacy(v, mergeParams({ ally: 1 })).some((a) => a.type === "allyRequest" && a.targetId === "fighting"));
+    assert.ok(decideDiplomacy(v, mergeParams({ ally: 1, allyNoAttack: 0 })).some((a) => a.type === "allyRequest" && a.targetId === "fighting"));
+  });
+});
+
+describe("grab + navyFreeze (wired knobs)", () => {
+  it("grab: early structure grabs bypass trigger/commit, sized grabK x troops (spare-capped)", () => {
+    const v = view({
+      minute: 3,
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "coast", troops: 4000, effectiveTroops: 4000, structuresNearBorder: 2 })],
+    });
+    const p = mergeParams({ grab: 1, grabUntil: 10, grabRel: 0.8, grabK: 1, trigger: 0.55 });
+    const t = pickTarget(v, p);
+    assert.equal(t?.target.id, "coast");
+    assert.deepEqual(t?.reasons, ["grab"]);
+    assert.equal(t?.troops, 1000); // min(spare 1000, grabK x 4000)
+    // window closed: the commit gate blocks the plain attack (spare 1000 < 1.2 x 4000)
+    assert.equal(pickTarget(v, mergeParams({ grab: 1, grabUntil: 2, trigger: 0.55 })), null);
+    // grab 0: same blocked outcome
+    assert.equal(pickTarget(v, mergeParams({ grab: 0, trigger: 0.55 })), null);
+  });
+  it("navyFreeze: 1-troop pin on the boat-richest bordering Nation; off by default", () => {
+    const coast = player({ id: "coasty", troops: 20000, effectiveTroops: 20000, coastalStructures: 2, borderTiles: 4 });
+    const small = player({ id: "smallcoast", troops: 5000, effectiveTroops: 5000, coastalStructures: 1, borderTiles: 4 });
+    const v = view({ players: [coast, small] });
+    // coasty is too strong for the main attack (ratio 0.5 < trigger; commit 24000 > spare)
+    const acts = new BotPolicy(mergeParams({ navyFreeze: 1 })).decide(v);
+    assert.ok(acts.some((a) => a.type === "attack" && a.targetId === "coasty" && a.troops === 1));
+    const off = new BotPolicy(mergeParams({ navyFreeze: 0 })).decide(v);
+    assert.ok(!off.some((a) => a.type === "attack" && a.targetId === "coasty"));
+  });
+  it("navyFreeze: no pin on inland nations or non-Nations", () => {
+    const inland = player({ id: "inland", troops: 20000, effectiveTroops: 20000, coastalStructures: 0, borderTiles: 4 });
+    const tribe = player({ id: "tribe", type: "tribes", troops: 20000, effectiveTroops: 20000, coastalStructures: 3, borderTiles: 4 });
+    const acts = new BotPolicy(mergeParams({ navyFreeze: 1 })).decide(view({ players: [inland, tribe] }));
+    assert.ok(!acts.some((a) => a.type === "attack" && (a.targetId === "inland" || a.targetId === "tribe") && a.troops === 1));
+  });
+});
+
+describe("atomPush (offensive atoms when stalled)", () => {
+  const siloed = (gold: number, free = 0) =>
+    view({
+      me: { ...view().me, gold, silos: 2 },
+      freeLandBorderTiles: free,
+      players: [
+        player({ id: "big", tiles: 9000, troops: 30000, effectiveTroops: 30000, borderTiles: 6 }),
+        player({ id: "allybig", tiles: 9500, troops: 30000, effectiveTroops: 30000, borderTiles: 6, isAlly: true }),
+      ],
+    });
+  it("fires at the biggest bordering non-ally when stalled and flush", () => {
+    const out = decideNukes(siloed(500_000), mergeParams({ atomPush: 2 }));
+    assert.equal(out.length, 1);
+    assert.equal(out[0].kind, "atom");
+    assert.equal(out[0].targetId, "big"); // allybig excluded
+    assert.equal(out[0].reason, "atomPush");
+  });
+  it("stays home when gold is short or the knob is off; fires even with free land", () => {
+    assert.equal(decideNukes(siloed(300_000), mergeParams({ atomPush: 2 })).length, 0); // < 2x cost
+    assert.equal(decideNukes(siloed(500_000), mergeParams({ atomPush: 0 })).length, 0); // off
+    // no free-land gate: flush gold fires regardless (the gate variant tied all 16 seeds)
+    assert.equal(decideNukes(siloed(500_000, 40), mergeParams({ atomPush: 2 })).length, 1);
+    assert.equal(decideNukes(siloed(500_000), mergeParams({ atomPush: 2 })).length, 1);
+  });
+  it("no silo, no atoms (existing gate unchanged)", () => {
+    const v = siloed(500_000);
+    v.me.silos = 0;
+    assert.equal(decideNukes(v, mergeParams({ atomPush: 2 })).length, 0);
   });
 });

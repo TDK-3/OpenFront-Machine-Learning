@@ -11,6 +11,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | Param | Default | Range | Meaning |
 |---|---|---|---|
 | `trigger` | 0.55 | 0.3–0.95 | Troop/max ratio needed to start an attack (the tuned 30% floor) |
+| `commit` | 1.2 | 0–3 | Attack a Nation only when spare ≥ commit × its effective troops (relaxed ×0.6 when others hit it); send floor = commit × eff. 0 = off (old hardcoded 1.2 send floor, no gate) |
 | `reserve` | 0.35 | 0.05–0.6 | Ratio kept home when attacking players |
 | `expand` | 0.15 | 0–0.45 | Ratio kept home when expanding into neutral/tribes |
 | `rate` | 40 | 5–60 | Ticks between decisions (Impossible: 30–50) |
@@ -57,6 +58,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `allyRange` | 250 | Request alliances with nations spawning within this range (+ all bordering) |
 | `betray` | 1 | 1 = allow betrayal when "safe", 0 = never |
 | `allyHumans` | 0 | 1 = also request alliances with nearby Humans |
+| `allyNoAttack` | 1 | 1 = never request an alliance from a Nation we are currently attacking (hostile relation ⇒ the engine rejects every request; 0 = old behavior) |
 | `allySelect` | 0 | 1 = choosy: ally threats, keep weak neighbors as food |
 | `allyStrong` | 0.8 | Troops ≥ allyStrong × ours = threat: always accept/renew/ask |
 | `betrayOk` / `betrayMin` | 0 / 5 | Situational betrayal: victim troops < betrayOk × ours, from betrayMin |
@@ -71,6 +73,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `pirate` / `pirateMax` / `pirateRange` / `pirateMin` / `pirateKeep` / `pirateEvery` | 0 / 3 / 300 / 3 / 0.5 / 100 | Warships patrol enemy trade lanes, capture trade ships (gold) |
 | `boatStrike` | 0 | 1 = overseas strike at traitors/disconnected, 2 = at any player (risky) |
 | `boatChain` | 0 | 1 = 10–30 s after a land attack, boat 10–20% to a reachable coast |
+| `chainEvery` | 100 | 0–600 | Ticks between boatChain launches; >0 also caps one outstanding wave per target (0 = legacy every-decision-tick launches) |
 | `sailMax` | 0 | >0 = no boat whose water path exceeds this many tiles (0 = off) |
 
 ## Nukes
@@ -82,6 +85,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `mirvBank` | 0 | 1 = bank gold for a MIRV, then MIRV the rival + land-attack within 10 s |
 | `earlySilo` | 0 | >0 = first missile silo from this minute |
 | `counterNuke` | 0 | 1 = enemy nuke aimed near our land gets a nuke back within 30 s |
+| `atomPush` | 0 | 0–5 | >0 = offensive atoms: with gold ≥ atomBomb × atomPush, bomb the biggest bordering non-ally (garrison break + land push behind it); the multiple is the gold reserve, so income paces the fire rate. 0 = off |
 | `nukeRisk` | 0 | >0 = attacks on a nuke-armed player need a bigger edge |
 | `samSave` | 0 | >0 = while a SAM is due but gold is short, other builds wait |
 
@@ -90,14 +94,14 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | Param | Default | Meaning |
 |---|---|---|
 | `dump` / `dumpAt` / `dumpKeep` / `dumpRel` | 0 / 0.9 / 0.5 / 2 | At the troop cap, dump surplus on a neighbor |
-| `grab` / `grabUntil` / `grabRel` / `grabK` / `grabDist` | 0 / 10 / 0.8 / 1 / 40 | Land-attack weak bordering players with structures near our border |
+| `grab` / `grabUntil` / `grabRel` / `grabK` / `grabDist` | 0 / 10 / 0.8 / 1 / 40 | Wired (r4wire): early-game candidate bypassing trigger/commit — bordering Nation with border-adjacent structures and troops ≤ grabRel × ours (×2 when others hit it), sends grabK × its troops (spare-capped). **Kept 0**: 16-seed paired eval rejected it (multi-front provocation; see `research/real-engine-r4wire.md`) |
 | `defPost` / `defPostK` | 0 / 1 | Preemptive defense posts on threatened fronts |
 | `richTarget` / `richW` | 0 / 1 | From 5:00, score rich targets higher; veto ≥10M-gold silo owners |
 | `doomAware` | 0 | Doomsday lobbies: grab land with troops the drain would take anyway |
 | `holdWin` / `holdGap` | 0 / 5 | No new land attacks before holdWin minutes once within holdGap of the win line |
 | `capBot` / `capPush` | 0 | Stalled at the troop cap: barbarian sends / pvp ratio adjustments |
 | `medBreak` / `medR` | 0 / 0.3 | Easy/Medium lobbies: hit a Nation under medR × its max (can't retaliate) |
-| `navyFreeze` / `navyFreezeK` | 0 | Keep a 1-troop attack alive on the boat-richest Nation (holds its boats) |
+| `navyFreeze` / `navyFreezeK` | 0 | Wired (r4wire): 1-troop land pin each decision tick on the boat-richest bordering Nation (coastalStructures proxy; engine nations hold boat launches while under attack). **Kept 0**: rejected in the same eval — pins invite the defender's counter-push |
 | `teamSpawn` / `teamLead` / `teamSlot` / `teamAnchor` / `teamHot` / `teamIds` / `focus` | 0 / 10 / 0 / "" / 0 / "" / 0 | Team games: fixed ring spawn around the anchor; kin never attacked |
 
 ## How to change a param

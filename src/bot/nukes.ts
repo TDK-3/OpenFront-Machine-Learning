@@ -49,6 +49,25 @@ export function decideNukes(view: GameView, p: BotParams): NukeDecision[] {
     }
   }
 
+  // 1.5 Offensive atom push (atomPush): a flush treasury + a silo is the
+  // closing lever — an atom bomb on the biggest bordering non-ally breaks
+  // its garrison for the follow-up land push (measured: counter-nuke +
+  // 1.59M push ate a whole nation, share 0.031 -> 0.059 —
+  // docs/research/real-engine-r6atom.md). No free-land gate: on roulette
+  // lobbies unowned land keeps existing somewhere, which silently
+  // disabled the first gate variant (all 16 paired seeds tied). atomPush
+  // is the gold reserve multiple — fire at costs.atomBomb x atomPush so
+  // the treasury refills between bombs (income-paced, stateless).
+  if (p.atomPush > 0 && me.gold >= view.costs.atomBomb * p.atomPush) {
+    let t: PlayerView | null = null;
+    for (const x of view.players) {
+      if (x.alive && !x.isAlly && !kin.has(x.id) && x.borderTiles > 0) {
+        if (!t || x.tiles > t.tiles) t = x;
+      }
+    }
+    if (t) out.push({ targetId: t.id, kind: "atom", reason: "atomPush" });
+  }
+
   // 2. MIRV bank vs the runaway leader.
   const leader = view.leader ? view.players.find((x) => x.id === view.leader!.id) : null;
   // `banking` == shouldBankForMirv(view, p) evaluated with the leader

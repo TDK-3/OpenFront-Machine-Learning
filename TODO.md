@@ -72,25 +72,75 @@ worked top-down; each notes its blockers/feed-ins.
       paired eval `survadopt2` (mean +0.394, CI [+0.127, +0.684],
       W12/L7/T13; now `AUTOPLAY_PARAMS`). Long-corpus follow-up done
       (`long1/long2/oc1`, 30m caps; roulette draw defects fixed).
+      *Fix cycle `r3fix` (2027-01-01)*: event-log forensics on a full
+      Medium-roulette loss (died 8.6m with 1.17M troops) identified the
+      doom loop — undercommitted attacks that never break through but
+      provoke defenders (defender kills raise our own defense floor),
+      alliance requests aimed at nations we were attacking (101 to one
+      target, zero alliances — engine rejects hostile requestors), and
+      `boatChain` launching a 15% boat wave every decision tick. Three
+      policy knobs shipped and **adopted** via 32-seed paired eval
+      (mean +0.340, CI [+0.016, +0.676] > 0; alive@10m 16/32 vs 11/32,
+      deaths 15 vs 21, death minute 7.3 vs 5.1, share 2.9% vs 1.3%):
+      `commit` (skip attacks we cannot size to commit × eff),
+      `chainEvery` (boat-chain cadence + one outstanding wave per
+      target), `allyNoAttack` (never befriend a target we are
+      attacking). Record: `docs/research/real-engine-r3fix.md`.
+      *Fix cycle `r4wire` (2027-01-01)*: wired the inert `grab` /
+      `navyFreeze` knobs per documented semantics — **rejected** by
+      the 16-seed paired eval (inert arm better by 0.434 phaseFit,
+      CI [+0.128, +0.788], p = 0.039; wired died 9/16 vs 5/16 — grab
+      bypasses the commit gate and pecks many coastal nations at
+      once, provoking a seven-nation dogpile). Both knobs stay
+      implemented but explicitly 0; retry only with gate-compliant
+      semantics. Record: `docs/research/real-engine-r4wire.md`.
+      *Cycles `r5tune`/`r5cand`/`r6atom` (2027-01-01)*: expanded-range
+      Tune (incl. `commit`/`chainEvery`) gen-2 best (trigger .764,
+      rate 18) **rejected** by the 16-seed 30m paired eval (died
+      14/16 vs 10/16, share 1.7% vs 7.3%) — 2-seed tune fitness does
+      not transfer. The control arm recorded the **first real-engine
+      win** (`r5cand_5`, 16.3m, 80.1% share, rank 1/56, 56-player
+      lobby): post-15m, so **wins_alive = 1/3** toward the proxy-refit
+      floor. New knob `atomPush` (offensive atoms on a flush treasury
+      + silo): v1's `freeLandBorderTiles === 0` gate was dead logic
+      (all 16 seeds tied — unowned land keeps existing on roulette),
+      v2 (gold-only) gave +0.143 CI>0 at 16 seeds but washed out at
+      32 (+0.029, CI open, W5/L1/T26) → stays implemented, **off**
+      until atoms pair with a pushable force. Record:
+      `docs/research/real-engine-r5tune-r6atom.md`.
+      *Win accumulation* (record: `docs/research/winacc-smalllobby.md`):
+      `winacc1` 0/24, `winacc2` 0/24, `winsmall1` (40 small-lobby
+      seeds, 56/76p, 30m) 0/40, `winsmall60` (14 non-dead extended to
+      60m) 0/14 → 0 wins in 88 game-runs on the adopted set. The only
+      real-engine win remains `r5cand_5`. Sampling is not converging;
+      stopped. Needs a decision: change the refit floor/data source,
+      or first raise the late-game win rate (policy work).
+      Proxy refit dry-run on the current cache: games 221, alive@15m
+      44 (floor 10 ✓), **wins_alive 1** (floor 3), CV AUC 0.884/0.977.
       Proxy refit **still blocked, precisely**: two fresh
       Medium-roulette batches with the adopted params (`audit15`:
       16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10
       T1 L1) lifted fit-eligible alive@15m 8 → **12** (floor 10 ✓),
-      but **wins_alive = 0** (floor 3): all 5 cached wins are Oceania
+      but wins_alive is now **1** of the 3 needed (the `r5cand_5`
+      first real-engine win, 16.3m; previously wins_alive = 0 — all
+      5 cached wins were Oceania
       compact ending <15m, so the alive@15m class is all-negative
       (CV AUC 0.0). `pwin15` weights therefore stay unchanged — do
       not refit until wins_alive ≥ 3 in the fit-eligible cache
       (`python3 tools/analysis/proxy_fit.py results/games_cache.jsonl 15`).
       Views buckets remain preliminary (group-CV AUC 0.85–0.96,
       10–15m on 3 games). Binding blocker is now late-game closing on
-      roulette lobbies (survival to 15m improved post-`surv1`; wins
-      after 15m have not happened yet), not corpus length. Remaining,
-      in order: (a) a real-engine Tune cycle targeting roulette
-      survival/closing (`Tune.mjs --difficulty Medium --extra
+      roulette lobbies (survival to 15m improved post-`surv1`+`r3fix`;
+      wins after 15m have not happened yet), not corpus length.
+      Remaining, in order: (a) a real-engine Tune cycle over the
+      expanded ranges (now incl. `commit`, `chainEvery`) targeting
+      roulette survival/closing (`Tune.mjs --difficulty Medium --extra
       "--roulette --bot us" --maxMin 30`, jobs ≤ cores−1), (b)
       adoption-check paired eval for any candidate (CI>0 rule, never
       adopt on tune fitness alone), (c) accumulate ≥3 post-15m wins,
-      then (d) proxy refit. Records: `docs/research/real-engine-tune1.md`,
+      then (d) proxy refit. Records:
+      `docs/research/real-engine-tune1.md`,
+      `docs/research/real-engine-r3fix.md`,
       `docs/research/core-fidelity-audit-2027-01-01.md` §6.
 2. [x] **Adapter fidelity quick wins** (done 2027-01-01; feeds #1):
       real incoming-nuke ETA from `nukeSpeed(type)` (15s fallback) and
@@ -124,6 +174,12 @@ worked top-down; each notes its blockers/feed-ins.
       into per-minute value checkpoints (`pwin15` metric already
       consumed by Eval). Full RL/policy net only after params settle
       (roadmap non-goal: no net before tuning).
+      *Related, roadmap #5 first increment (done 2027-01-01):*
+      `tools/analysis/review_tools.py` mines `results/logs/*.events.jsonl`
+      into outcome-bucketed tactic checks (stall/idle-gold, dogpile,
+      multi-front provocation, nuke conversions, diplomacy waste, boat
+      cadence) — see `docs/research/review-tools1.md`. Grow its corpus
+      with `Eval.mjs --events` batches; spawn atlas next.
 6. [ ] **Local dev-server browser bots.** Run the local OpenFront dev
       server and drive 2+ browser tabs/userscripts (one param set per
       tab). Pros: exercises the real client path. Cons: slowest,

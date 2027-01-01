@@ -91,6 +91,19 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
     // Tribes are food: always take them when we have spare troops.
     return { target: t, score: 10 + t.tiles / 1000, troops: Math.min(spare, Math.max(100, t.troops * 1.5)), reasons: ["tribe"], ratio: null };
   }
+  // Grab (early game): a bordering nation with structures near our
+  // border and troops <= grabRel x ours (x2 when others hit them) is a
+  // cheap structure grab — buildings flip to us as their tiles fall.
+  // Small repeated waves by design (grabK x their troops, capped by
+  // spare), so the trigger/commit gates do not apply. Our view fact
+  // counts border-ADJACENT structures, so any grabDist >= 1 behaves
+  // the same; grabDist <= 0 disables.
+  if (p.grab > 0 && p.grabDist > 0 && view.minute < p.grabUntil && t.structuresNearBorder > 0) {
+    const rel = t.underAttackByOthers ? p.grabRel * 2 : p.grabRel;
+    if (t.troops <= rel * view.me.troops) {
+      return { target: t, score: 9.5, troops: Math.min(spare, Math.max(100, p.grabK * t.troops)), reasons: ["grab"], ratio: null };
+    }
+  }
   const eff = Math.max(1, t.effectiveTroops || t.troops);
   const ratio = view.me.troops / eff;
   // Ratio gate (trigger), relaxed if someone else already hits them.
@@ -102,6 +115,17 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
     const samCover = t.silos > 0 ? Math.min(1, view.me.sams / Math.max(1, t.silos)) : 0;
     const need = p.trigger * (1 + p.nukeRisk * arm * (1 - samCover));
     if (ratio < need && t.incomingTroops <= 0) return null;
+  }
+  // Commitment gate: a strike we cannot size up to commit x the defender's
+  // effective troops cannot break a defended border — it only grinds our
+  // spare down, feeds the defender kills (their troops grow, raising our own
+  // defense floor) and tanks their relation (dogpile fuel on crowded lobbies;
+  // the s1 loss shipped 6 minutes of such attacks into one neighbor and was
+  // finished by a five-nation pile-on). Relaxed like the trigger gate when
+  // others already hit them (their defense is split).
+  if (p.commit > 0) {
+    const need = p.commit * (t.underAttackByOthers ? 0.6 : 1) * eff;
+    if (spare < need) return null;
   }
   // Easy/Medium nations below their own trigger can't retaliate: free food.
   if (p.medBreak > 0 && t.type === "nation" && t.troops < p.medR * t.maxTroops) {
@@ -120,7 +144,10 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
   }
   score /= 1 + t.distance / 200; // closer = better
   // Send: enough to win the border fight with margin, never below the floor.
-  const send = Math.min(spare, Math.max(eff * 1.2, view.me.troops * p.reserve));
+  // commit x eff is the send floor (old hardcoded 1.2 is commit's default);
+  // the commitment gate above already ensured spare >= need, so min(spare, …)
+  // now sends a breakthrough-sized wave instead of a peck.
+  const send = Math.min(spare, Math.max(p.commit > 0 ? p.commit * eff : 1.2 * eff, view.me.troops * p.reserve));
   return { target: t, score, troops: send, reasons: null, ratio };
 }
 
@@ -179,4 +206,26 @@ export function counterTroops(view: GameView, p: BotParams, attacker: PlayerView
   let send = Math.min(want, cap, view.me.troopsHome - p.cFloor * view.me.maxTroops);
   if (send < want && p.cPart > 0) send = Math.min(attacker.incomingTroops * p.cPart, cap, view.me.troopsHome);
   return Math.max(0, send);
+}
+
+/**
+ * Freeze target (navyFreeze): the boat-richest bordering non-ally Nation.
+ * Engine fact (NationAttackBehavior.holdsBoatsUnderAttack): nations hold
+ * their boat launches while ANY incoming attack exists — Medium skips
+ * them half of the time, Hard/Impossible always. A 1-troop land attack
+ * per decision tick is the cheapest continuous pin. Boat-richness is
+ * proxied by coastalStructures (ports/cities on water = launch sites);
+ * navyFreezeK (x our troops) filters overly strong targets when > 0.
+ */
+export function freezeTarget(view: GameView, p: BotParams): PlayerView | null {
+  if (!p.navyFreeze) return null;
+  let best: PlayerView | null = null;
+  for (const t of borderingPlayers(view)) {
+    if (!t.alive || t.isAlly || t.type !== "nation") continue;
+    if (t.coastalStructures <= 0) continue; // cannot launch boats
+    if (t.troops < p.navyFreezeK * view.me.troops) continue;
+    if (!best || t.coastalStructures > best.coastalStructures ||
+      (t.coastalStructures === best.coastalStructures && t.troops > best.troops)) best = t;
+  }
+  return best;
 }
