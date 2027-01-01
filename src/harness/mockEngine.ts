@@ -28,6 +28,7 @@
 import fs from "node:fs";
 import { BotPolicy } from "../bot/policy.js";
 import { eventForAction, NULL_SINK, type EventSink } from "../bot/events.js";
+import { sampleViewFeatures, type ViewRecorder } from "../bot/recordViews.js";
 import { log } from "./log.mjs";
 import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, type BotParams } from "../bot/params.js";
 import type { Action, GameView, PlayerView } from "../bot/types.js";
@@ -121,7 +122,7 @@ export class MockEngine {
   constructor(
     private seed: string,
     private params: BotParams,
-    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink; league?: BotParams[] } = {},
+    private opts: { difficulty?: string; map?: string; players?: number; autoplay?: boolean; events?: EventSink; league?: BotParams[]; recordView?: ViewRecorder; recordEveryTicks?: number } = {},
   ) {
     this.rng = mulberry32(hashSeed(seed));
     this.owner = new Int32Array(W * H).fill(-1);
@@ -287,8 +288,12 @@ export class MockEngine {
       incomingNukes: [], spawnCandidates, doomsdaySeconds: Infinity,
       goldIncomePerSecond: 100 + me.tiles * 0.5 + me.ports * 50,
       costs: { mirv: 5_000_000, atomBomb: 200_000, hydrogenBomb: 1_000_000, city: 100_000, port: 50_000, factory: 75_000, silo: 250_000, sam: 500_000, warship: 1_000_000, defensePost: 25_000 },
-      allianceCap: { used: this.players.filter((p) => p.alliedBy === viewerIdx).length, max: 5 },
+      allianceCap: { used: this.players.filter((p) => p.alliedBy === viewerIdx).length, max: this.viewerParams(viewerIdx).allyMax },
     };
+  }
+
+  private viewerParams(viewerIdx: number): BotParams {
+    return this.leaguePolicies ? this.leaguePolicies[viewerIdx].getParams() : this.params;
   }
 
   /** Solo-view shorthand (viewer 0), kept for existing callers/tests. */
@@ -306,6 +311,19 @@ export class MockEngine {
   }
 
   private sink(): EventSink { return this.opts.events ?? NULL_SINK; }
+
+  /** Sampled-feature recording (BotGame --recordViews): per-bot interval
+   *  tracking; pure read of the decision view, no RNG consumed. */
+  private lastRecordByBot = new Map<number, number>();
+  private maybeRecord(idx: number, view: GameView) {
+    const rec = this.opts.recordView;
+    if (!rec) return;
+    const every = Math.max(1, Math.floor(this.opts.recordEveryTicks ?? 600));
+    const last = this.lastRecordByBot.get(idx) ?? -Infinity;
+    if (this.tickCount - last < every) return;
+    this.lastRecordByBot.set(idx, this.tickCount);
+    try { rec(sampleViewFeatures(view), idx); } catch { /* recorder failures are never fatal */ }
+  }
 
   private emitAction(a: Action, actorIdx = 0) {
     const me = this.players[actorIdx];
@@ -469,7 +487,9 @@ export class MockEngine {
         // Bot decision every `rate` ticks (solo path unchanged).
         if (t % rate === 0) {
           this.updateBorders();
-          const actions = this.policy.decide(this.viewFor(0));
+          const view0 = this.viewFor(0);
+          this.maybeRecord(0, view0);
+          const actions = this.policy.decide(view0);
           this.applyActions(actions, 0);
           // Neutral expansion: spare troops slowly claim free land (the
           // `expand` reserve in the policy gates how much is spare).
@@ -483,7 +503,9 @@ export class MockEngine {
           if (!p.alive) continue;
           const brate = Math.max(1, this.leaguePolicies![idx].getParams().rate);
           if (t % brate !== 0) continue;
-          const actions = this.leaguePolicies![idx].decide(this.viewFor(idx));
+          const viewIdx = this.viewFor(idx);
+          this.maybeRecord(idx, viewIdx);
+          const actions = this.leaguePolicies![idx].decide(viewIdx);
           this.applyActions(actions, idx);
           if (p.alive && p.troops > 2000) p.tiles += 2;
         }
@@ -560,7 +582,7 @@ export class MockEngine {
   }
 }
 
-export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string; events?: EventSink } = {}): MockResult {
+export function runMockGame(seed: string, params: BotParams, maxMin: number, opts: { difficulty?: string; map?: string; players?: number; hopeless?: boolean; earlyMin?: number; earlyShare?: number; snapAt?: number; snapOut?: string; events?: EventSink; recordView?: ViewRecorder; recordEveryTicks?: number } = {}): MockResult {
   const engine = new MockEngine(seed, params, opts);
   return engine.run(maxMin, opts);
 }
@@ -570,7 +592,7 @@ export function runMockGame(seed: string, params: BotParams, maxMin: number, opt
  * bot i (players 0..k-1); the rest of the lobby is nation stubs.
  * Returns the bot-0 result shape plus per-bot `placements`.
  */
-export function runMockLeague(seed: string, paramSets: BotParams[], maxMin: number, opts: { difficulty?: string; map?: string; players?: number; events?: EventSink } = {}): MockResult {
+export function runMockLeague(seed: string, paramSets: BotParams[], maxMin: number, opts: { difficulty?: string; map?: string; players?: number; events?: EventSink; recordView?: ViewRecorder; recordEveryTicks?: number } = {}): MockResult {
   if (!paramSets.length) throw new Error("runMockLeague needs at least one param set");
   const engine = new MockEngine(seed, paramSets[0], { ...opts, league: paramSets });
   return engine.run(maxMin, {});

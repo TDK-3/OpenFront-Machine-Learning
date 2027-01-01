@@ -59,7 +59,83 @@ Options to evaluate, in the order we'd try them:
 - [x] Optional log shipping: `OFML_LOG_FILE` append mode (same level
       filtering/format as stderr; failures never break the tool).
 
-## Engine / training (from docs/09-roadmap.md, next priority order)
+## Remaining — sorted by importance (2027-01-01)
+
+Order rationale: expected impact on the core goal (a bot that wins real
+games) × feasibility with the infrastructure that now exists. Items are
+worked top-down; each notes its blockers/feed-ins.
+
+1. [ ] **Roadmap #4 remainder — real training runs + proxy refit.**
+      *Status 2027-01-01:* first bounded cycle done — 3-gen Medium
+      Tune (`realmed1`) + adoption-check paired eval (16 seeds): gen-2
+      candidate **rejected** (phaseFit −0.228, CI [−1.634, +0.733]);
+      the same eval is the StandIn roulette run (37% dead @10m both
+      sets). Proxy refit attempted and **blocked**: 0 alive@15m / 2
+      wins in cache, so `pwin15` weights unchanged. Remaining: longer
+      games (≥25m) to accumulate wins, then refit; larger tune cycles
+      once closing improves. Record: `docs/research/real-engine-tune1.md`.
+      Local real-engine eval/adoption is done; remaining: a bounded
+      real-engine **Tune cycle** (`Tune.mjs --extra` on the real runner,
+      Medium Oceania compact first for dense signal, then probe
+      Impossible), an adoption-check paired eval for any tuned set
+      (CI>0 rule, never adopt on tune fitness alone), a StandIn
+      online-FFA-style eval (`--roulette --bot us` on the real engine),
+      and a **proxy refit** (`proxy_fit.py` on `results/games_cache.jsonl`
+      — 117 real-engine games already cached). Record in
+      `docs/research/`. This attacks the known weaknesses directly:
+      Impossible dogpiles and late-game closing
+      (`timeout_below_win_line` is 35% of the logged corpus).
+2. [x] **Adapter fidelity quick wins** (done 2027-01-01; feeds #1):
+      real incoming-nuke ETA from `nukeSpeed(type)` (15s fallback) and
+      tunable `allyMax` param (default 5) wired in both adapters,
+      validated + unit-tested.
+3. [x] **Shadow-engine determinism core (roadmap #2, headless stage)**
+      — done 2027-01-01: `ShadowCheck.mjs` (3 seeds, all DIVERGED
+      0.006–0.027 final-share, outcomes match; leader diverges too).
+      Findings + desync tolerance in `docs/research/real-engine-tune1.md`.
+      Browser-side port remains under items 6–7.
+      Measure snap→restore→continue vs uninterrupted runs (same seed/
+      params): outcome/share divergence quantifies what the browser
+      shadow engine must tolerate (adapter ephemeral state — alliance
+      cooldowns, seen-attacker sets — legitimately diverges). Deliver
+      a `shadow-check` harness run + findings in `docs/research/`.
+      Prerequisite for items 4–5; the userscript-side port still needs
+      a browser to validate against the live page API.
+4. [x] **Online-FFA roulette mix (roadmap #3)** — done 2027-01-01:
+      `config/ffa_cells.json` generated from the engine map list
+      (154 maps, 1,232 cells, labelled synthetic; generator:
+      `scripts/generate-ffa-cells.mjs`); shared `src/harness/roulette.ts`
+      draw with inline fallback, applied in both runners (mock-verified
+      + real smoke). Real v0.35 playlist weights remain unavailable.
+5. [x] **Value-net instrumentation (roadmap #6, first increment)** —
+      done 2027-01-01: `--recordViews` sampled-feature JSONL on both
+      engines (`src/bot/recordViews.ts`, pure-read) +
+      `proxy_fit.py --views` per-minute-bucket fits with sufficiency
+      floors. Full RL/policy net still gated on params settling.
+      Record sampled `GameView` features + outcomes during BotGame runs
+      (`--recordViews`) into a JSONL dataset; extend `proxy_fit.py`
+      into per-minute value checkpoints (`pwin15` metric already
+      consumed by Eval). Full RL/policy net only after params settle
+      (roadmap non-goal: no net before tuning).
+6. [ ] **Local dev-server browser bots.** Run the local OpenFront dev
+      server and drive 2+ browser tabs/userscripts (one param set per
+      tab). Pros: exercises the real client path. Cons: slowest,
+      flakiest, hardest to automate — only worth it to validate the
+      userscript/shadow-engine path. Deferred until #3 lands and a
+      browser-test environment exists.
+7. [ ] **Tampermonkey script playing solo games on the real
+      openfront.io site with the trained model.** Consume the loaded
+      params (bridge+params prototype shipped 2027-01-01; eventually
+      the value net, #5) through the shadow engine (#3) and play
+      **solo** games on the actual openfront.io website — the same
+      `BotPolicy` seam, fed by a live page-side view, actions through
+      the game's own execution path. Scope guards (non-negotiable, see
+      `docs/08-browser-automation.md` + AGENTS.md ethics): solo/private
+      games only, never undisclosed public games, no fake human input,
+      clean stop on shadow desync. Blocked on the browser-side port
+      of #3 (headless stage done; needs a live page to validate).
+
+## Engine / training (from docs/09-roadmap.md, status)
 
 - [x] Verify the real-engine adapter against `tools/game` (`tsc` + one
       headless game + hash sync) — roadmap #1. Done 2027-01-01.
@@ -68,32 +144,10 @@ Options to evaluate, in the order we'd try them:
       `--fromSnap` branching exercised end-to-end after registering
       `BotExecutionSnapshot` in the engine patch — snapshots previously
       threw "not registered for snapshots").
-      Unblocks the real-engine option for bot-vs-bot above.
 - [x] **Tampermonkey bridge+params prototype (shipped 2027-01-01).**
       The userscript loads a trained param set (URL fetch or paste,
       validated + summarized in-panel, persisted in localStorage,
       published as `window.__OFML_PARAMS__`, recorded in the game log).
-- [ ] **Tampermonkey script playing solo games on the real
-      openfront.io site with the trained model.** Consume the loaded
-      params (and eventually the value net, roadmap #6) through the
-      shadow engine (roadmap #2) and play **solo** games on the actual
-      openfront.io website — the same `BotPolicy` seam, fed by a live
-      page-side view, with actions dispatched through the game's own
-      execution path. Scope guards (non-negotiable, see
-      `docs/08-browser-automation.md` + AGENTS.md ethics): solo/private
-      games only, never undisclosed public games, no fake human input,
-      and it stops cleanly (shadow-engine desync check) if the live
-      game diverges from the local sim. Blocked on roadmap #2.
-- [ ] Full shadow engine in the userscript (re-simulate + hash-compare,
-      stop on desync) — roadmap #2. Prerequisite for the Tampermonkey
-      trained-model item above.
-- [ ] Full online-FFA mix (`ffa_cells_v035.json`) for `--roulette` —
-      roadmap #3.
-- [ ] First real training runs (local Impossible eval → tune → online
-      eval → refit proxy) — roadmap #4. Progress: local real-engine
-      eval + adoption recorded (`docs/research/real-engine-eval.md`),
-      mock tune loop exercised end-to-end; remaining: a real-engine
-      Tune cycle, online eval, proxy refit.
 - [x] Finish `teamSpawn` ring logic in the adapter — roadmap #7.
       Done 2027-01-01: `resolveTeamRingTile` (anchor spawn + N/E/S/W
       slot offset, expanding legal-tile search), anchor-wait +
@@ -101,5 +155,3 @@ Options to evaluate, in the order we'd try them:
       the policy seam decides; kin (`teamIds`) never attacked/betrayed
       and auto-allied across attack/diplomacy/navy/nukes/counters;
       `focus` anchor override in `pickTarget`.
-- [ ] Value net / RL over the `GameView` seam (after params settle) —
-      roadmap #6.

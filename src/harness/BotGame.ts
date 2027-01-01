@@ -44,6 +44,7 @@ import { AUTOPLAY_PARAMS, DEFAULT_PARAMS, mergeParams, type BotParams } from "..
 import { runMockGame, runMockLeague } from "./mockEngine.js";
 import { DemuxEventSink, FileEventSink, gameLogStem, writeGameSummary } from "./eventLog.js";
 import { log, parseLevel } from "./log.mjs";
+import { rouletteLobby } from "./roulette.js";
 
 const arg = (name: string, def = ""): string => {
   const i = process.argv.indexOf(`--${name}`);
@@ -88,6 +89,12 @@ if (!Number.isFinite(earlyShare) || earlyShare < 0 || earlyShare > 1) {
   console.error(`[BotGame] --earlyShare must be in [0,1], got ${arg("earlyShare", "0.01")}`);
   process.exit(2);
 }
+const recordViewsPath = arg("recordViews", "");
+const recordEveryMin = Number(arg("recordEveryMin", "1"));
+if (!Number.isFinite(recordEveryMin) || recordEveryMin <= 0) {
+  console.error(`[BotGame] --recordEveryMin must be a finite number > 0, got ${arg("recordEveryMin", "1")}`);
+  process.exit(2);
+}
 const snapAt = Number(arg("snapAt", "0"));
 if (!Number.isFinite(snapAt) || snapAt < 0 || snapAt >= maxMin) {
   console.error(`[BotGame] --snapAt must be in [0, maxMin), got ${arg("snapAt", "0")}`);
@@ -96,21 +103,17 @@ if (!Number.isFinite(snapAt) || snapAt < 0 || snapAt >= maxMin) {
 const snapOut = arg("snapOut", "");
 const fromSnap = arg("fromSnap", "");
 
-// Roulette: draw (map, players) from the online FFA mix by seed.
-function rouletteLobby(seedStr: string): { map: string; players: number } {
-  let h = 0;
-  for (const ch of seedStr) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
-  const maps = ["World", "Europe", "Asia", "Africa", "North America", "South America", "Oceania", "Middle East"];
-  const counts = [30, 50, 100, 200, 500];
-  return { map: maps[h % maps.length], players: counts[Math.floor(h / maps.length) % counts.length] };
-}
-
+// Roulette: draw (map, players, compact) from config/ffa_cells.json
+// (synthetic engine-map mix, scripts/generate-ffa-cells.mjs) by seed;
+// inline-table fallback inside src/harness/roulette.ts.
 let lobbyMap = map;
 let lobbyPlayers = players;
+let lobbyCompact = has("compact");
 if (roulette) {
   const r = rouletteLobby(seed);
   lobbyMap = r.map;
   lobbyPlayers = r.players;
+  lobbyCompact = lobbyCompact || r.compact;
 }
 
 // --league: bot-vs-bot param sets. The real runner seats real
@@ -176,8 +179,8 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
   const fwd = [
     "--seed", seed, "--difficulty", difficulty, "--maxMin", String(maxMin),
     "--map", lobbyMap,
-    ...(players !== undefined ? ["--players", String(players)] : []),
-    ...(has("compact") ? ["--compact"] : []),
+    ...(lobbyPlayers !== undefined ? ["--players", String(lobbyPlayers)] : []),
+    ...(lobbyCompact ? ["--compact"] : []),
     ...(has("nationFallback") ? ["--nationFallback"] : []),
     ...(leagueJson ? ["--league", leagueJson] : []),
     ...(has("bots") ? ["--bots", arg("bots", "25")] : []),
@@ -185,12 +188,14 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
     "--logDir", path.resolve(here, "../../results/logs"),
     ...(has("noEventLog") ? ["--noEventLog"] : []),
     "--fast",
-    ...(roulette ? ["--roulette"] : []),
+    // --roulette is resolved above into --map/--players/--compact and
+    // deliberately NOT forwarded: one draw, no double-divergence risk.
     ...(botUs ? ["--bot", "us"] : []),
     ...(autoplay ? ["--autoplay"] : []),
     ...(hopeless ? ["--hopeless"] : []),
     ...(earlyMin ? ["--earlyMin", String(earlyMin)] : []),
     ...(earlyShare !== 0.01 ? ["--earlyShare", String(earlyShare)] : []),
+    ...(recordViewsPath ? ["--recordViews", path.resolve(recordViewsPath), "--recordEveryMin", String(recordEveryMin)] : []),
     ...(snapAt > 0 ? ["--snapAt", String(snapAt)] : []),
     ...(snapOut ? ["--snapOut", snapOut] : []),
     ...(fromSnap ? ["--fromSnap", fromSnap] : []),
@@ -202,6 +207,21 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
   });
   process.exit(r.status ?? 1);
 }
+
+// Sampled-view recorder (--recordViews): appends one flat JSONL row per
+// sample ({seed, engine, bot?, ...features}); outcomes join by seed in
+// tools/analysis/proxy_fit.py --views. Append failures are never fatal.
+if (recordViewsPath) {
+  try { fs.mkdirSync(path.dirname(path.resolve(recordViewsPath)), { recursive: true }); } catch { /* optional instrumentation */ }
+}
+const mockRecordView = recordViewsPath
+  ? (f: import("../bot/recordViews.js").ViewFeatures, botIndex?: number) => {
+      try {
+        fs.appendFileSync(recordViewsPath, JSON.stringify({ seed, engine: "mock", ...(botIndex !== undefined ? { bot: botIndex } : {}), ...f }) + "\n");
+      } catch { /* recording is optional instrumentation */ }
+    }
+  : undefined;
+const mockRecordEveryTicks = Math.max(1, Math.round(recordEveryMin * 600));
 
 // Mock-engine league (no real runner installed): N policy bots in one
 // mock game, per-bot event files + summaries, placements in the result.
@@ -228,6 +248,7 @@ if (leagueSets.length > 1) {
   blog.info(`league start seed=${seed} diff=${difficulty} maxMin=${maxMin} bots=${leagueParams.length} engine=mock events=${lgEnabled}`);
   const lgResult = runMockLeague(seed, leagueParams, maxMin, {
     difficulty, map: lobbyMap, players: lobbyPlayers, events: lgEvents,
+    recordView: mockRecordView, recordEveryTicks: mockRecordEveryTicks,
   });
   if (lgEnabled && lgResult.placements) {
     for (const pl of lgResult.placements) {
@@ -259,7 +280,7 @@ if (eventLogEnabled) {
 blog.info(`start seed=${seed} diff=${difficulty} maxMin=${maxMin} players=${lobbyPlayers ?? "default"} roulette=${roulette} autoplay=${autoplay} events=${eventLogEnabled}`);
 blog.debug("params", params);
 const result = runMockGame(seed, params, maxMin, {
-  difficulty, map: lobbyMap, players: lobbyPlayers,
+  difficulty, map: lobbyMap, players: lobbyPlayers, recordView: mockRecordView, recordEveryTicks: mockRecordEveryTicks,
   hopeless, earlyMin, earlyShare,
   snapAt: snapAt > 0 ? snapAt : undefined, snapOut: snapOut || undefined,
   events: sink,

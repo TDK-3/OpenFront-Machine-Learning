@@ -20,7 +20,8 @@
     "tune": "node src/harness/Tune.mjs",
     "dashboard": "node src/dashboard/server.mjs",
     "analyze": "node scripts/run-python.mjs tools/analysis/analyze_runs.py",
-    "proxy-fit": "node scripts/run-python.mjs tools/analysis/proxy_fit.py"
+    "proxy-fit": "node scripts/run-python.mjs tools/analysis/proxy_fit.py",
+    "shadow-check": "node src/harness/ShadowCheck.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

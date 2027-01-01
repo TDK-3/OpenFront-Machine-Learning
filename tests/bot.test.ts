@@ -49,6 +49,13 @@ describe("params", () => {
   it("rejects bad trigger", () => {
     assert.throws(() => mergeParams({ trigger: 2 }), /trigger/);
   });
+  it("allyMax must be an integer in [0,50] and defaults to 5", () => {
+    assert.equal(mergeParams({}).allyMax, 5);
+    assert.equal(mergeParams({ allyMax: 0 }).allyMax, 0);
+    assert.throws(() => mergeParams({ allyMax: -1 }), /allyMax/);
+    assert.throws(() => mergeParams({ allyMax: 51 }), /allyMax/);
+    assert.throws(() => mergeParams({ allyMax: 2.5 }), /integer/);
+  });
 });
 
 describe("spawn", () => {
