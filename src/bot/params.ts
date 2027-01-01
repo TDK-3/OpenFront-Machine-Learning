@@ -91,6 +91,11 @@ export interface BotParams {
   atomPush: number; // >0 = offensive atoms: with no free land and gold >= atomBomb x atomPush, bomb the biggest bordering non-ally (0 = off)
   nukeRisk: number; // >0 = AI attacks on a nuke-armed player need a bigger edge
   samSave: number; // >0 = while a SAM is due but gold is short, other builds wait (max samSave min/SAM)
+  // --- stall / front control (overtime failure modes) ----------------------------
+  freeStall: number; // 1 = no free-land attacks while tiles gained in the last 2 min < freeStallMin x land
+  freeStallMin: number; // recent tile gain (share of land per 2 min) below which free-land stalls
+  frontCap: number; // >0 = at most this many player fronts in flight (in-flight targets only) from frontMin
+  frontMin: number; // minute from which frontCap applies
   // --- endgame / misc ------------------------------------------------------------
   dump: number; // 1 = at troop cap, dump surplus on a neighbor (engine send cap stalls small players)
   dumpAt: number; // troops/max ratio that triggers a dump
@@ -137,6 +142,7 @@ export const DEFAULT_PARAMS: BotParams = {
   pirateKeep: 0.5, pirateEvery: 100, boatStrike: 0, boatChain: 0, chainEvery: 100, sailMax: 0,
   mirvSave: 0, mirvRich: 0, mirvBank: 0, earlySilo: 0, counterNuke: 0, atomPush: 0, nukeRisk: 0, samSave: 0,
   dump: 0, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2,
+  freeStall: 0, freeStallMin: 0.002, frontCap: 0, frontMin: 10,
   grab: 0, grabUntil: 10, grabRel: 0.8, grabK: 1, grabDist: 40,
   defPost: 0, defPostK: 1, richTarget: 0, richW: 1,
   doomAware: 0, holdWin: 0, holdGap: 5, capBot: 0, capPush: 0,
@@ -194,12 +200,13 @@ export const PARAM_RANGES: Partial<Record<keyof BotParams, [number, number]>> = 
   cExtra: [0, 1.5], counterMax: [0.3, 0.9], cFloor: [0.1, 0.6], cPart: [0, 1.5],
   dumpAt: [0.6, 1], dumpKeep: [0.2, 0.7], dumpRel: [0.3, 4],
   chainEvery: [0, 600], atomPush: [0, 5],
+  freeStall: [0, 1], freeStallMin: [0, 0.05], frontCap: [0, 8], frontMin: [0, 60],
 };
 
 /** String-valued keys (everything else must be a finite number). */
 const STRING_KEYS = new Set(["teamAnchor", "teamIds"]);
 /** Integer-valued keys (tick/sample counts — fractional values break tick gating). */
-const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot", "allyMax", "chainEvery"]);
+const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot", "allyMax", "chainEvery", "frontCap"]);
 /** Keys that are fractions of a max/troop ratio and must stay in [0,1]. */
 const UNIT_INTERVAL_KEYS = [
   "defCap", "defMin", "openCap", "counterMax", "cFloor",

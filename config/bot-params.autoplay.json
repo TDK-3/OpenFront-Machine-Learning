@@ -97,5 +97,10 @@
   "teamAnchor": "",
   "teamHot": 0,
   "teamIds": "",
-  "focus": 0
+  "focus": 0,
+  "atomPush": 0,
+  "freeStall": 0,
+  "freeStallMin": 0.002,
+  "frontCap": 0,
+  "frontMin": 10
 }

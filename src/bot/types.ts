@@ -113,6 +113,9 @@ export interface GameView {
   players: PlayerView[]; // everyone else, alive or not
   /** neutral / tribe tiles bordering us (free expansion front) */
   freeLandBorderTiles: number;
+  /** tiles we gained over the last 2 min, as a share of land (negative = lost);
+   *  undefined until 2 min of history exist (adapter-provided; mock omits it). */
+  recentGainShare?: number;
   /** leader (max share, excluding us) */
   leader: { id: string; share: number; tiles: number } | null;
   /** incoming nukes aimed at our land: {ownerId, secondsToImpact} */
