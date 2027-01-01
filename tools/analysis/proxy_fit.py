@@ -20,6 +20,11 @@ import os
 import random
 import sys
 
+def sigmoid(z):
+    z = max(-30.0, min(30.0, z))  # clip: exp() overflows on extreme logits
+    return 1 / (1 + math.exp(-z))
+
+
 def fit(D, l2=0.01, it=None, lr=0.1):
     if it is None:  # env override lets tests run a shortened fit (default 3000)
         try:
@@ -121,24 +126,33 @@ if "--views" in sys.argv:
             _s = max(float(_row.get("share") or 0), 1e-4)
             _sl = max(float(_row.get("shareOfLeader") or 0), 1e-4)
             _x = [1.0, math.log(_s), math.log(_sl), math.log(max(float(_row.get("playerCount") or 50), 2) / 50)]
-            _buckets.setdefault(_bucket(float(_row.get("minute") or 0)), []).append((_x, 1 if _r.get("outcome") == "win" else 0))
+            _buckets.setdefault(_bucket(float(_row.get("minute") or 0)), []).append((_x, 1 if _r.get("outcome") == "win" else 0, _row.get("seed")))
     print(f"joined view samples: {_joined} (outcomes by seed from {_cache_path})")
     random.seed(1)
     for _label in ["0-5m", "5-10m", "10-15m", "15-20m", "20m+"]:
         _D = _buckets.get(_label, [])
-        _wins = sum(_y for _, _y in _D)
+        _wins = sum(_y for _, _y, _s in _D)
         print(f"bucket {_label}: n={len(_D)} wins={_wins}")
         if len(_D) < 30 or _wins < 3 or len(_D) - _wins < 3:
             print("  insufficient data (need >=30 samples and >=3 wins/losses)")
             continue
-        _idx = list(range(len(_D)))
-        random.shuffle(_idx)
+        # Group CV by seed: samples from one game are correlated, so
+        # row-wise folds leak (seen AUC 1.0). Fold = polynomial hash of
+        # the seed mod 5 — deterministic across runs/machines.
+        def _fold(seed):
+            _h = 0
+            for _ch in str(seed):
+                _h = (_h * 31 + ord(_ch)) & 0xFFFFFFFF
+            return _h % 5
         _out = []
         for _k in range(5):
-            _te = set(_idx[_k::5])
-            _w = fit([_D[i] for i in _idx if i not in _te])
-            _out += [(pred(_w, _D[i][0]), _D[i][1]) for i in _te]
-        _w = fit(_D)
+            _tr = [(x, y) for x, y, s in _D if _fold(s) != _k]
+            _te = [(x, y) for x, y, s in _D if _fold(s) == _k]
+            if not _tr or not _te:
+                continue
+            _w = fit(_tr)
+            _out += [(pred(_w, x), y) for x, y in _te]
+        _w = fit([(x, y) for x, y, _s in _D])
         print("  cv AUC", round(auc(_out), 3), "w =", [round(v, 4) for v in _w], "(bias, log share, log share/leader, log players/50)")
     sys.exit(0)
 
@@ -148,9 +162,6 @@ M = sys.argv[2] if len(sys.argv) > 2 else "20"
 MAXMIN_FILTER = sys.argv[3] if len(sys.argv) > 3 else ""
 
 
-def sigmoid(z):
-    z = max(-30.0, min(30.0, z))  # clip: exp() overflows on extreme logits
-    return 1 / (1 + math.exp(-z))
 
 
 rows = []

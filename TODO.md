@@ -70,10 +70,17 @@ worked top-down; each notes its blockers/feed-ins.
       Tune (`realmed1`) + adoption-check paired eval (16 seeds): gen-2
       candidate **rejected** (phaseFit −0.228, CI [−1.634, +0.733]);
       the same eval is the StandIn roulette run (37% dead @10m both
-      sets). Proxy refit attempted and **blocked**: 0 alive@15m / 2
-      wins in cache, so `pwin15` weights unchanged. Remaining: longer
-      games (≥25m) to accumulate wins, then refit; larger tune cycles
-      once closing improves. Record: `docs/research/real-engine-tune1.md`.
+      sets). Long-corpus follow-up done (`long1/long2/oc1`, 30m caps):
+      fixed roulette draw defects (seed-hash clustering onto 5 maps,
+      tournament maps, unscaled 500p tiers). Proxy refit **still
+      blocked, precisely**: alive@15m = 8 (floor 10), wins_alive = 0
+      (all 3 genuine wins are Oceania compact, ending <15m), so
+      `pwin15` weights unchanged; views buckets fit preliminarily
+      (group-CV AUC 0.85–0.96, 10–15m on 3 games). Root blocker is
+      roulette early survival (half dead by ~3–5m), not corpus
+      length. Remaining: tune spawn/early-defense for roulette
+      survival → wins accumulate → refit. Record:
+      `docs/research/real-engine-tune1.md`.
       Local real-engine eval/adoption is done; remaining: a bounded
       real-engine **Tune cycle** (`Tune.mjs --extra` on the real runner,
       Medium Oceania compact first for dense signal, then probe
@@ -121,7 +128,12 @@ worked top-down; each notes its blockers/feed-ins.
       server and drive 2+ browser tabs/userscripts (one param set per
       tab). Pros: exercises the real client path. Cons: slowest,
       flakiest, hardest to automate — only worth it to validate the
-      userscript/shadow-engine path. Deferred until #3 lands and a
+      userscript/shadow-engine path. *Blocker precisely identified
+      2027-01-01:* no browser binary in this environment and
+      browser CDNs are off the network allowlist; dev topology is
+      client :9000 / server :3000 and a step-by-step validation
+      runbook (incl. ShadowCheck-derived 0.05 desync hard-stop) is
+      in `docs/08-browser-automation.md`. Unblocked the moment a
       browser-test environment exists.
 7. [ ] **Tampermonkey script playing solo games on the real
       openfront.io site with the trained model.** Consume the loaded

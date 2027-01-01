@@ -30,8 +30,8 @@ setting), so the stand-in sees the game through a view whose
 
 `--roulette` draws (map, players, compact) by seed from
 `config/ffa_cells.json` — a **synthetic** mix generated from the
-v0.38.2 engine's own map list (154 maps × player tiers × Normal/
-Compact = 1,232 cells; `scripts/generate-ffa-cells.mjs`). It is a
+v0.38.2 engine's own map list (150 maps, land-scaled player tiers ×
+Normal/Compact = 1,193 cells; `scripts/generate-ffa-cells.mjs`). It is a
 coverage mix, not the reference v0.35 live-playlist weighting
 (`ffa_cells_v035.json` is absent from this repo). The draw lives in
 `src/harness/roulette.ts` (shared by mock + real runners; inline

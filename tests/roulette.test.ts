@@ -14,10 +14,11 @@ import {
 } from "../src/harness/roulette.js";
 
 describe("roulette lobby draw", () => {
-  test("inline fallback preserves the legacy 8-map table draw", () => {
-    // hash("s1") = 115*31 + 49 = 3614; 3614 % 8 = 6 -> "Oceania";
-    // floor(3614/8) % 5 = 1 -> 50 players.
-    assert.deepEqual(inlineRouletteLobby("s1"), { map: "Oceania", players: 50, compact: false });
+  test("inline fallback draws the legacy 8-map table (mixed hash)", () => {
+    // hash("s1") = 3614; mix32(3614) = 3734903491; % 8 = 3 -> "Africa";
+    // floor(mix/8) % 5 = 1 -> 50 players. (mix32 decorrelates sequential
+    // seeds; the raw polynomial hash clustered lg0..lg23 onto 5 maps.)
+    assert.deepEqual(inlineRouletteLobby("s1"), { map: "Africa", players: 50, compact: false });
   });
 
   test("drawFromCells is deterministic and seed-sensitive", () => {
@@ -26,7 +27,7 @@ describe("roulette lobby draw", () => {
       { map: "Oceania", players: 50, compact: true },
       { map: "Europe", players: 200, compact: false },
     ];
-    assert.deepEqual(drawFromCells("s1", cells), cells[2]); // 3614 % 3 = 2
+    assert.deepEqual(drawFromCells("s1", cells), cells[1]); // mix32(3614) % 3 = 1
     assert.deepEqual(drawFromCells("s1", cells), drawFromCells("s1", cells));
     const seen = new Set<string>();
     for (let i = 0; i < 60; i++) seen.add(drawFromCells(`seed-${i}`, cells).map);
@@ -43,6 +44,7 @@ describe("roulette lobby draw", () => {
     const maps = new Set(cells!.map((c) => c.map));
     assert.ok(maps.has("World") && maps.has("Oceania") && maps.has("Europe"));
     assert.ok(!maps.has("Tutorial"));
+    assert.ok(![...maps].some((m) => m.startsWith("Tourney")), "tournament maps excluded");
     for (const c of cells!) {
       assert.equal(typeof c.map, "string");
       assert.ok(c.map.length > 0);
@@ -50,6 +52,11 @@ describe("roulette lobby draw", () => {
       assert.equal(typeof c.compact, "boolean");
     }
     assert.ok(cells!.some((c) => c.compact), "mix should include compact cells");
+    // Sequential eval seeds must spread across the mix (regression:
+    // unmixed hash drew only 5 distinct maps for lg0..lg23).
+    const spread = new Set<string>();
+    for (let i = 0; i < 24; i++) spread.add(drawFromCells(`lg${i}`, cells!).map);
+    assert.ok(spread.size >= 15, `expected >=15 distinct maps for lg0..23, got ${spread.size}`);
     // The public draw uses the file and is stable per seed.
     const a = rouletteLobby("shadow-seed-1");
     assert.deepEqual(a, rouletteLobby("shadow-seed-1"));

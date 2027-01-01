@@ -36,15 +36,31 @@ export function hashSeed(seedStr: string): number {
   return h;
 }
 
+/**
+ * Murmur3-style finalizer. The raw polynomial hash clusters badly for
+ * sequential seeds ("lg0".."lg23" differ only in trailing digits), so
+ * `% cells.length` drew the same handful of maps for whole evals.
+ * Mixing decorrelates sequential seeds while staying deterministic.
+ */
+export function mix32(h: number): number {
+  let x = h >>> 0;
+  x ^= x >>> 16;
+  x = Math.imul(x, 0x7feb352d);
+  x ^= x >>> 15;
+  x = Math.imul(x, 0x846ca68b);
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+
 /** Draw from an explicit cell list (pure; used by tests + file mode). */
 export function drawFromCells(seedStr: string, cells: readonly FfaCell[]): FfaCell {
   if (!cells.length) throw new Error("drawFromCells: empty cell list");
-  return cells[hashSeed(seedStr) % cells.length];
+  return cells[mix32(hashSeed(seedStr)) % cells.length];
 }
 
 /** Legacy inline-table draw (fallback when no cell file is found). */
 export function inlineRouletteLobby(seedStr: string): FfaCell {
-  const h = hashSeed(seedStr);
+  const h = mix32(hashSeed(seedStr));
   return {
     map: INLINE_MAPS[h % INLINE_MAPS.length],
     players: INLINE_COUNTS[Math.floor(h / INLINE_MAPS.length) % INLINE_COUNTS.length],

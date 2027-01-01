@@ -154,6 +154,7 @@ const CODE_FILES = [
   ...fs.readdirSync(path.join(HERE, "../bot")).filter((f) => f.endsWith(".ts")).map((f) => path.join(HERE, "../bot", f)),
   path.join(HERE, "BotGame.ts"),
   path.join(HERE, "mockEngine.ts"),
+  path.join(HERE, "roulette.ts"),
   path.join(HERE, "StandIn.ts"),
 ];
 const CODE = crypto.createHash("sha1")

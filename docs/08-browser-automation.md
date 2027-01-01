@@ -17,7 +17,7 @@ driving a local dev server.
 | Piece | Reference file | Ours |
 |---|---|---|
 | Panel (Start bot, modes, aids) | `userscript-source/src/page.ts` (~107 kB) | `userscript/openfront-ml.user.js` (panel + trained-params loader prototype: URL/paste → validate → `window.__OFML_PARAMS__` + localStorage; consumption blocked on shadow engine) |
-| Shadow engine (re-sim + hash-compare) | `userscript-source/src/shadow.ts` (~52 kB) | stub — see roadmap |
+| Shadow engine (re-sim + hash-compare) | `userscript-source/src/shadow.ts` (~52 kB) | headless core done (`src/harness/ShadowCheck.mjs`); browser port pending a live page — see below |
 | Turn feed (server → bot) | `userscript-source/src/feed.ts` | stub |
 | Mirror (bot → engine) | `userscript-source/src/mirror.ts` | stub |
 | Farm plan (solo XP games) | `userscript-source/src/farm-plan.ts` + `farm-params.ts` | stub |
@@ -73,3 +73,31 @@ cd tools/game && npm run dev   # client + server, live reload
 Replay a production game locally: check out the same commit the game
 ran on (`gitCommit` via `https://api.openfront.io/game/[gameId]`);
 unfinished games cannot be replayed on localhost.
+
+### Runbook status (items 6–7 blockers, 2027-01-01)
+
+Dev topology (v0.38.2 `tools/game/package.json`): `npm run dev`
+starts Vite client on :9000 (strict port) + game server
+(`Master.ts`, port 3000) with dev env (`GAME_ENV=dev`,
+`DOMAIN=localhost`). Remaining blocker for items 6–7 is **only** a
+browser to drive it: the sandbox has no Chromium/Firefox/Playwright
+browsers, and browser-binary CDNs are outside this environment's
+network allowlist — so page.ts selectors and the shadow port cannot
+be validated here. When a browser exists, validate in this order:
+
+1. `node scripts/setup-engine.mjs`, then in `tools/game`:
+   `npm run dev` (client :9000, server :3000).
+2. Inject `src/browser/userscript/openfront-ml.user.js`; confirm the
+   panel loads params (`window.__OFML_PARAMS__`) and log export works.
+3. Shadow sync check: run solo autoplay; compare shadow vs live
+   share/rank at 5 s checkpoints (log format above). Headless
+   tolerance from `ShadowCheck` (snap→restore diverges 0.006–0.027
+   final share within minutes, outcomes match): **hard-stop the bot
+   if same-tick share divergence exceeds 0.05**; below that is
+   expected ephemeral-state noise (fresh bot instances lose
+   seen-attacker sets, alliance cooldowns, decision timers).
+4. Desync drill: perturb the shadow (wrong params) and confirm the
+   stop triggers and no further actions are sent.
+5. Only then: item 7 solo play on openfront.io under the scope
+   guards in `05-training-online.md` (solo/private only, no fake
+   input, stop on desync).
