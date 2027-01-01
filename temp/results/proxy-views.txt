@@ -1,0 +1,12 @@
+joined view samples: 447 (outcomes by seed from results/games_cache.jsonl)
+bucket 0-5m: n=191 wins=15
+  cv AUC 0.253 w = [-2.057, 0.0605, 1.0968, -0.709] (bias, log share, log share/leader, log players/50)
+bucket 5-10m: n=118 wins=15
+  cv AUC 0.7 w = [-0.8016, 0.5377, 2.1406, 0.2636] (bias, log share, log share/leader, log players/50)
+bucket 10-15m: n=54 wins=8
+  cv AUC 0.5 w = [0.6099, 0.2941, 2.1956, 1.0275] (bias, log share, log share/leader, log players/50)
+bucket 15-20m: n=35 wins=0
+  insufficient data (need >=30 samples and >=3 wins/losses)
+bucket 20m+: n=49 wins=0
+  insufficient data (need >=30 samples and >=3 wins/losses)
+

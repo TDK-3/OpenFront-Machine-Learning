@@ -1,0 +1,28 @@
+[setup] cloning https://github.com/openfrontio/OpenFrontIO.git → C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\tools\game
+Cloning into 'C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\tools\game'...
+Updating files:   7% (401/5270)Updating files:   8% (422/5270)Updating files:   9% (475/5270)Updating files:  10% (527/5270)Updating files:  11% (580/5270)Updating files:  12% (633/5270)Updating files:  13% (686/5270)Updating files:  14% (738/5270)Updating files:  15% (791/5270)Updating files:  15% (812/5270)Updating files:  16% (844/5270)Updating files:  17% (896/5270)Updating files:  18% (949/5270)Updating files:  19% (1002/5270)Updating files:  20% (1054/5270)Updating files:  21% (1107/5270)Updating files:  22% (1160/5270)Updating files:  23% (1213/5270)Updating files:  24% (1265/5270)Updating files:  25% (1318/5270)Updating files:  26% (1371/5270)Updating files:  27% (1423/5270)Updating files:  28% (1476/5270)Updating files:  29% (1529/5270)Updating files:  30% (1581/5270)Updating files:  31% (1634/5270)Updating files:  32% (1687/5270)Updating files:  33% (1740/5270)Updating files:  34% (1792/5270)Updating files:  35% (1845/5270)Updating files:  36% (1898/5270)Updating files:  37% (1950/5270)Updating files:  38% (2003/5270)Updating files:  39% (2056/5270)Updating files:  40% (2108/5270)Updating files:  41% (2161/5270)Updating files:  41% (2194/5270)Updating files:  42% (2214/5270)Updating files:  43% (2267/5270)Updating files:  44% (2319/5270)Updating files:  45% (2372/5270)Updating files:  45% (2376/5270)Updating files:  46% (2425/5270)Updating files:  47% (2477/5270)Updating files:  48% (2530/5270)Updating files:  48% (2565/5270)Updating files:  49% (2583/5270)Updating files:  50% (2635/5270)Updating files:  51% (2688/5270)Updating files:  52% (2741/5270)Updating files:  52% (2761/5270)Updating files:  53% (2794/5270)Updating files:  54% (2846/5270)Updating files:  55% (2899/5270)Updating files:  55% (2940/5270)Updating files:  56% (2952/5270)Updating files:  57% (3004/5270)Updating files:  58% (3057/5270)Updating files:  59% (3110/5270)Updating files:  60% (3162/5270)Updating files:  61% (3215/5270)Updating files:  61% (3248/5270)Updating files:  62% (3268/5270)Updating files:  63% (3321/5270)Updating files:  64% (3373/5270)Updating files:  65% (3426/5270)Updating files:  66% (3479/5270)Updating files:  67% (3531/5270)Updating files:  68% (3584/5270)Updating files:  69% (3637/5270)Updating files:  70% (3689/5270)Updating files:  71% (3742/5270)Updating files:  72% (3795/5270)Updating files:  73% (3848/5270)Updating files:  74% (3900/5270)Updating files:  75% (3953/5270)Updating files:  76% (4006/5270)Updating files:  77% (4058/5270)Updating files:  78% (4111/5270)Updating files:  79% (4164/5270)Updating files:  80% (4216/5270)Updating files:  81% (4269/5270)Updating files:  82% (4322/5270)Updating files:  83% (4375/5270)Updating files:  84% (4427/5270)Updating files:  85% (4480/5270)Updating files:  86% (4533/5270)Updating files:  87% (4585/5270)Updating files:  87% (4601/5270)Updating files:  88% (4638/5270)Updating files:  89% (4691/5270)Updating files:  90% (4743/5270)Updating files:  91% (4796/5270)Updating files:  92% (4849/5270)Updating files:  93% (4902/5270)Updating files:  94% (4954/5270)Updating files:  95% (5007/5270)Updating files:  96% (5060/5270)Updating files:  97% (5112/5270)Updating files:  98% (5165/5270)Updating files:  99% (5218/5270)Updating files: 100% (5270/5270)Updating files: 100% (5270/5270), done.
+Note: switching to 'v0.38.2'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at e836a9b05 Feat: Scenarios unlock right after buying Deluxe on Steam (#6886)
+[setup] applied autoplay.patch
+[setup] copied bot brain + harness into tools/game
+Done. Mock-engine headless game from this repo (no engine needed):
+  node --import tsx src/harness/BotGame.ts --seed s1 --maxMin 10 --fast
+Real-engine adapter installed at tools\game\packages\engine\src\execution\bot\BotExecution.ts
+  verify with:  cd tools\game; npx tsc --noEmit
+Or run the local dev server:  cd tools\game; npm run dev

@@ -1,0 +1,3438 @@
+{
+  "startedAt": "2027-01-01T05:36:31.145Z",
+  "baseUrl": "http://localhost:9000",
+  "steps": [
+    {
+      "name": "goto home",
+      "ok": true,
+      "detail": "http://localhost:9000/",
+      "at": "2027-01-01T05:36:37.304Z"
+    },
+    {
+      "name": "buttons:home",
+      "ok": true,
+      "detail": "",
+      "at": "2027-01-01T05:36:37.821Z",
+      "buttons": [
+        {
+          "tag": "button",
+          "text": "Play",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Store",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Inventory",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Leaderboard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Clans",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Scenarios",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "PLAY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "STORE",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "INVENTORY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "LEADERBOARD",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CLANS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SCENARIOS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Notifications",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Help",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Sign in",
+          "testid": "",
+          "labelKey": "",
+          "id": "nav-account-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "hamburger-btn",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "a",
+          "text": "Firefox-based browsers",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "a",
+          "text": "Chromium-based browser",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 1",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 2",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 3",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 4",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "TAG",
+          "testid": "",
+          "labelKey": "",
+          "id": "clan-tag-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Anonymous mode",
+          "testid": "",
+          "labelKey": "",
+          "id": "random-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Use verified",
+          "testid": "",
+          "labelKey": "",
+          "id": "verified-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SOLO",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "TUTORIAL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CREATE LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "RANKED",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "JOIN LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "2s\n0/45\n\nGULF OF GUINEA\n\nFREE FOR ALL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "2s\n0/38\n\nTOURNEY 8 TEAMS\n\nDUOS (19 TEAMS OF 2)",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "25M STARTING GOLD\n2s\n0/105\n\nGATEWAY TO THE ATLANTIC\n\n7 TEAMS OF 15",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "UPCOMING\nSEE ALL 24",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Sign in for achievements",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Saved games",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Start Game",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Private",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Public",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Waiting for players...",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Join Lobby",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Spectate",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Not logged in",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "input",
+          "text": "100",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "userscript panel + params",
+      "ok": true,
+      "detail": "{\"panel\":true,\"paramsType\":\"object\",\"paramsKeys\":[\"_comment\",\"trigger\",\"reserve\",\"expand\",\"rate\",\"spawnDelay\",\"spawnSamples\",\"wDist\",\"wLand\",\"wTribe\",\"wWater\",\"distCap\",\"defK\",\"defMin\",\"defCap\",\"defSum\",\"openCap\",\"counter\",\"cExtra\",\"counterMax\"],\"summaryText\":\"params: 95 keys · trigger=0.85 defK=1.1 defMin=0.25 defCap=0.75 cExtra=1 counterMax=0.75 reserve=0.35 rate=40 (saved)\"}",
+      "at": "2027-01-01T05:36:40.360Z"
+    },
+    {
+      "name": "open single-player",
+      "ok": false,
+      "detail": "no element matching /single\\s*player/i",
+      "at": "2027-01-01T05:36:42.489Z"
+    },
+    {
+      "name": "buttons:singleplayer-modal",
+      "ok": true,
+      "detail": "",
+      "at": "2027-01-01T05:36:44.813Z",
+      "buttons": [
+        {
+          "tag": "button",
+          "text": "Play",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Store",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Inventory",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Leaderboard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Clans",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Scenarios",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "PLAY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "STORE",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "INVENTORY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "LEADERBOARD",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CLANS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SCENARIOS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Notifications",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Help",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Sign in",
+          "testid": "",
+          "labelKey": "",
+          "id": "nav-account-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "hamburger-btn",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "a",
+          "text": "Clan Tournaments",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 1",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 2",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 3",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 4",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "TAG",
+          "testid": "",
+          "labelKey": "",
+          "id": "clan-tag-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Anonymous mode",
+          "testid": "",
+          "labelKey": "",
+          "id": "random-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Use verified",
+          "testid": "",
+          "labelKey": "",
+          "id": "verified-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SOLO",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "TUTORIAL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CREATE LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "RANKED",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "JOIN LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "COMPACT MAP\n1s\n0/25\n\nHONG KONG\n\nFREE FOR ALL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "COMPACT MAP\n1s\n0/20\n\nGULF OF MEXICO\n\nDUOS (10 TEAMS OF 2)",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "1M STARTING GOLD\nRANDOM SPAWN\n1s\n0/60\n\nCHINA\n\nFREE FOR ALL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "UPCOMING\nSEE ALL 36",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Sign in for achievements",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Saved games",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Start Game",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Private",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Public",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Waiting for players...",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Join Lobby",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Spectate",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Not logged in",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "input",
+          "text": "100",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "$5.00",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "enable bot_autoplay toggle (text fallback)",
+      "ok": true,
+      "detail": "clicked \"Start bot\"",
+      "at": "2027-01-01T05:36:46.227Z"
+    },
+    {
+      "name": "click start/play",
+      "ok": true,
+      "detail": "clicked \"PLAY\"",
+      "at": "2027-01-01T05:37:17.797Z"
+    },
+    {
+      "name": "game canvas present",
+      "ok": false,
+      "detail": "page.waitForSelector: Timeout 45000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('canvas') to be visible\u001b[22m\n",
+      "at": "2027-01-01T05:38:02.811Z"
+    },
+    {
+      "name": "buttons:game",
+      "ok": true,
+      "detail": "",
+      "at": "2027-01-01T05:38:03.127Z",
+      "buttons": [
+        {
+          "tag": "button",
+          "text": "Play",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Store",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Inventory",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Leaderboard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Clans",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Scenarios",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "PLAY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "STORE",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "INVENTORY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "LEADERBOARD",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CLANS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SCENARIOS",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Notifications",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Help",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Sign in",
+          "testid": "",
+          "labelKey": "",
+          "id": "nav-account-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "hamburger-btn",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "a",
+          "text": "Upcoming: Spring Clan Tournament",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 1",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 2",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 3",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Go to item 4",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "TAG",
+          "testid": "",
+          "labelKey": "",
+          "id": "clan-tag-button",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Anonymous mode",
+          "testid": "",
+          "labelKey": "",
+          "id": "random-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "Use verified",
+          "testid": "",
+          "labelKey": "",
+          "id": "verified-name-toggle",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "SOLO",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "TUTORIAL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "CREATE LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "RANKED",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "JOIN LOBBY",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "STARTING…\n0/95\n\nUNITED STATES\n\nFREE FOR ALL",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "STARTING…\n0/39\n\nBENELUX\n\n3 TEAMS OF 13",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "5M STARTING GOLD\nSTARTING…\n0/90\n\nEUROPE\n\n6 TEAMS OF 15",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "UPCOMING\nSEE ALL 36",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": true
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Sign in for achievements",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Saved games",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Start Game",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Private",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Public",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Presets",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Featured",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Atlas",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Favourites",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World\n        \n        \n  ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          World 4000\n        \n      ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Europe\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          North America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          South America\n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Asia\n        \n        \n   ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "div",
+          "text": "Loading...\n              \n        \n        \n          Africa\n        \n        \n ",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "?",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Random",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Easy",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Medium",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Hard",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Impossible",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Free for All",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Teams",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Advanced settings",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Waiting for players...",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Join Lobby",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Spectate",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "Not logged in",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "input",
+          "text": "100",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        },
+        {
+          "tag": "button",
+          "text": "$5.00",
+          "testid": "",
+          "labelKey": "",
+          "id": "",
+          "visible": false
+        }
+      ]
+    },
+    {
+      "name": "window globals scan",
+      "ok": true,
+      "detail": "{\"interesting\":[\"clientInformation\",\"ongamepadconnected\",\"ongamepaddisconnected\",\"_pwBotScore\",\"CrazyGames\",\"ContextualEngine\",\"__OFML_PARAMS__\"],\"totalWindowKeys\":652,\"canvasCount\":0,\"title\":\"OpenFront (ALPHA)\"}",
+      "at": "2027-01-01T05:38:03.130Z"
+    },
+    {
+      "name": "game sampling",
+      "ok": true,
+      "detail": "6 samples",
+      "at": "2027-01-01T05:39:04.921Z"
+    }
+  ],
+  "console": [
+    {
+      "type": "debug",
+      "text": "[PageOS]:[Confiant] initConfiant called {pwConfiantSettings: null, isEnabled: false}"
+    },
+    {
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "type": "warning",
+      "text": "fun-hooks: referenced 'targetingDone' but it was never created"
+    },
+    {
+      "type": "log",
+      "text": "No JWT found"
+    },
+    {
+      "type": "log",
+      "text": "Refreshing jwt"
+    },
+    {
+      "type": "warning",
+      "text": "Lit is in dev mode. Not recommended for production! See https://lit.dev/msg/dev-mode for more information."
+    },
+    {
+      "type": "log",
+      "text": "No JWT found"
+    },
+    {
+      "type": "log",
+      "text": "No JWT found"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Server list API unreachable, using known values TypeError: Failed to fetch\n    at fetchServerList (http://localhost:9000/src/client/ServerList.ts:298:15)\n    at fetchOnce (http://localhost:9000/src/client/ServerList.ts:345:13)\n    at runPoll (http://localhost:9000/src/client/ServerList.ts:397:7)\n    at startServerListPolling (http://localhost:9000/src/client/ServerList.ts:384:2)\n    at Client.initialize (http://localhost:9000/src/client/Main.ts:325:3)\n    at bootstrap (http://localhost:9000/src/"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Refresh failed TypeError: Failed to fetch\n    at doRefreshJwt (http://localhost:9000/src/client/Auth.ts:710:26)\n    at refreshJwt (http://localhost:9000/src/client/Auth.ts:660:21)\n    at userAuth (http://localhost:9000/src/client/Auth.ts:579:10)\n    at Client.initialize (http://localhost:9000/src/client/Main.ts:338:9)\n    at bootstrap (http://localhost:9000/src/client/Main.ts:2057:20)\n    at http://localhost:9000/src/client/Main.ts:2076:2"
+    },
+    {
+      "type": "warning",
+      "text": "No JWT found and shouldRefresh is false"
+    },
+    {
+      "type": "warning",
+      "text": "No JWT found and shouldRefresh is false"
+    },
+    {
+      "type": "warning",
+      "text": "No JWT found and shouldRefresh is false"
+    },
+    {
+      "type": "log",
+      "text": "showing homepage ads"
+    },
+    {
+      "type": "log",
+      "text": "loading ramp gutter rails and header ad"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "streams.json: request failed, using fallback TypeError: Failed to fetch\n    at getServedConfig (http://localhost:9000/src/client/Api.ts:2595:21)\n    at Object.getStreams [as fetch] (http://localhost:9000/src/client/Api.ts:2620:9)\n    at FeedPoller.tick (http://localhost:9000/src/client/FeedPoller.ts:93:33)\n    at FeedPoller.resume (http://localhost:9000/src/client/FeedPoller.ts:77:13)\n    at FeedPoller.subscribe (http://localhost:9000/src/client/FeedPoller.ts:34:8)\n    at FeaturedStream.firstUpd"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "getNews: request failed, using fallback TypeError: Failed to fetch\n    at getNews (http://localhost:9000/src/client/Api.ts:2572:21)\n    at NewsBox.loadNews (http://localhost:9000/src/client/components/NewsBox.ts:198:58)\n    at NewsBox.connectedCallback (http://localhost:9000/src/client/components/NewsBox.ts:93:13)\n    at ChildPart._insert (http://localhost:9000/node_modules/.vite/deps/lit-html-BAhHO6Kq.js?v=97625eae:580:50)\n    at ChildPart._commitNode (http://localhost:9000/node_modules/.vite/d"
+    },
+    {
+      "type": "warning",
+      "text": "[GPT] PubAdsService.set is deprecated, use googletag.setConfig({adsenseAttributes: ...}) instead.\nhttps://goo.gle/gpt-message#170"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "log",
+      "text": "WebSocket connected: lobby updating"
+    },
+    {
+      "type": "error",
+      "text": "Access to XMLHttpRequest at 'https://cloudflareinsights.com/cdn-cgi/rum' from origin 'http://localhost:9000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: The 'Access-Control-Allow-Origin' header has a value 'http://localhost' that is not equal to the supplied origin."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "type": "error",
+      "text": "Access to XMLHttpRequest at 'https://id.hadronid.net/v1/hadron.json?_it=amazon&partner_id=403&sync=0&domain=localhost&url=http://localhost:9000/&v=06' from origin 'http://localhost:9000' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "type": "warning",
+      "text": "[Audigent] cannot find __gpp framework"
+    },
+    {
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Server list API still unreachable, treating as offline"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "log",
+      "text": "{id5id: Object}"
+    },
+    {
+      "type": "log",
+      "text": "prebid js processing time: 809 ms"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_SSL_UNRECOGNIZED_NAME_ALERT"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "streams.json: request failed, using fallback TypeError: Failed to fetch\n    at getServedConfig (http://localhost:9000/src/client/Api.ts:2595:21)\n    at Object.getStreams [as fetch] (http://localhost:9000/src/client/Api.ts:2620:9)\n    at FeedPoller.tick (http://localhost:9000/src/client/FeedPoller.ts:93:33)\n    at http://localhost:9000/src/client/FeedPoller.ts:113:15"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "streams.json: request failed, using fallback TypeError: Failed to fetch\n    at getServedConfig (http://localhost:9000/src/client/Api.ts:2595:21)\n    at Object.getStreams [as fetch] (http://localhost:9000/src/client/Api.ts:2620:9)\n    at FeedPoller.tick (http://localhost:9000/src/client/FeedPoller.ts:93:33)\n    at http://localhost:9000/src/client/FeedPoller.ts:113:15"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "type": "warning",
+      "text": "Error getting cosmetics: TypeError: Failed to fetch\n    at http://localhost:9000/src/client/Cosmetics.ts:1318:27"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": [
+    {
+      "url": "http://localhost:8787/cluster.json?site=localhost%3A9000",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/auth/refresh",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/streams.json",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/news.json",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "https://cloudflareinsights.com/cdn-cgi/rum",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "https://cdn.intergient.com/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72f2abbbf4a90d8",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "url": "https://idsync.rlcdn.com/712453.gif?partner_uid=user_dd58d232-6702-48ad-a5b7-d9d4f6cb7646_1798781794073",
+      "error": "net::ERR_BLOCKED_BY_ORB"
+    },
+    {
+      "url": "https://id.hadronid.net/v1/hadron.json?_it=amazon&partner_id=403&sync=0&domain=localhost&url=http://localhost:9000/&v=06",
+      "error": "net::ERR_FAILED"
+    },
+    {
+      "url": "blob:https://challenges.cloudflare.com/539140af-74e0-4838-b5b0-4f73da162060",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cluster.json?site=localhost%3A9000",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/events",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cluster.json?site=localhost%3A9000",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "https://static.aroa.io/sync/sync.php?eyeid=2C08b7IZCmFw9THtiIpX1Oyf23dPY-89P_Ut5twJSQRE",
+      "error": "net::ERR_SSL_UNRECOGNIZED_NAME_ALERT"
+    },
+    {
+      "url": "https://visitor.fiftyt.com/p.gif?ev=sync&bstep=2&p=ey&uid=2ljbs6o8TRgRTwrdIQLjgEQtKBx4zVU4gYk_cSzi7lCc",
+      "error": "net::ERR_NAME_NOT_RESOLVED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/events",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/streams.json",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cluster.json?site=localhost%3A9000",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/streams.json",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cosmetics.json?rail=web",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "url": "http://localhost:8787/cluster.json?site=localhost%3A9000",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    }
+  ],
+  "shots": {
+    "home": "temp\\results\\browser\\01-home.png",
+    "userscript": "temp\\results\\browser\\02-userscript.png",
+    "modal": "temp\\results\\browser\\03-singleplayer-modal.png",
+    "toggle": "temp\\results\\browser\\04-after-toggle.png",
+    "game": "temp\\results\\browser\\05-game-start.png",
+    "sample1": "temp\\results\\browser\\06-sample-1.png",
+    "sample2": "temp\\results\\browser\\06-sample-2.png",
+    "sample3": "temp\\results\\browser\\06-sample-3.png",
+    "sample4": "temp\\results\\browser\\06-sample-4.png",
+    "sample5": "temp\\results\\browser\\06-sample-5.png",
+    "sample6": "temp\\results\\browser\\06-sample-6.png"
+  },
+  "userscript": {
+    "panel": true,
+    "paramsType": "object",
+    "paramsKeys": [
+      "_comment",
+      "trigger",
+      "reserve",
+      "expand",
+      "rate",
+      "spawnDelay",
+      "spawnSamples",
+      "wDist",
+      "wLand",
+      "wTribe",
+      "wWater",
+      "distCap",
+      "defK",
+      "defMin",
+      "defCap",
+      "defSum",
+      "openCap",
+      "counter",
+      "cExtra",
+      "counterMax"
+    ],
+    "summaryText": "params: 95 keys · trigger=0.85 defK=1.1 defMin=0.25 defCap=0.75 cExtra=1 counterMax=0.75 reserve=0.35 rate=40 (saved)"
+  },
+  "globals": {
+    "interesting": [
+      "clientInformation",
+      "ongamepadconnected",
+      "ongamepaddisconnected",
+      "_pwBotScore",
+      "CrazyGames",
+      "ContextualEngine",
+      "__OFML_PARAMS__"
+    ],
+    "totalWindowKeys": 652,
+    "canvasCount": 0,
+    "title": "OpenFront (ALPHA)"
+  },
+  "samples": [
+    {
+      "at": "2027-01-01T05:38:03.136Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY STARTING… 0/95 UNITED STATES FREE FOR ALL STARTING… 0/39 BENELUX 3 TEAMS OF 13 5M STARTING GOLD STARTING… 0/90 EUROPE 6 TEAMS OF 15 UPCOMING SEE ALL 36 Terms of Service"
+    },
+    {
+      "at": "2027-01-01T05:38:13.437Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY COMPACT MAP 2s 0/7 ITALIA FREE FOR ALL 2s 0/28 PASSAGE QUADS (7 TEAMS OF 4) DOOMSDAY CLOCK: NORMAL X2 GOLD MULTIPLIER RANDOM SPAWN 2s 0/24 VALDÉS PENINSULA 2 TEAMS OF 1"
+    },
+    {
+      "at": "2027-01-01T05:38:23.742Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY 5s 0/20 HAWAII FREE FOR ALL 5s 0/90 GREAT LAKES 6 TEAMS OF 15 RANDOM SPAWN 5s 0/15 DANISH STRAITS FREE FOR ALL UPCOMING SEE ALL 33 Terms of Service © OpenFront™ and Con"
+    },
+    {
+      "at": "2027-01-01T05:38:34.043Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY COMPACT MAP STARTING… 0/42 MIDDLE EAST FREE FOR ALL COMPACT MAP STARTING… 0/10 GERMANY DUOS (5 TEAMS OF 2) 5M STARTING GOLD COMPACT MAP WATER NUKES STARTING… 0/6 EAST A"
+    },
+    {
+      "at": "2027-01-01T05:38:44.359Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY 1s 0/70 MADAGASCAR FREE FOR ALL 1s 0/10 OCEANIA DUOS (5 TEAMS OF 2) RANDOM SPAWN 4MIN PEACE 1s 0/120 BALKHASH FREE FOR ALL UPCOMING SEE ALL 36 Terms of Service © OpenFr"
+    },
+    {
+      "at": "2027-01-01T05:38:54.644Z",
+      "canvases": 0,
+      "bodyText": "vx.xx.xx PLAY STORE INVENTORY LEADERBOARD CLANS SCENARIOS NEW Sign in TAG Use verified SOLO TUTORIAL CREATE LOBBY RANKED JOIN LOBBY 3s 0/40 GALÁPAGOS ISLANDS FREE FOR ALL 3s 0/20 VALDÉS PENINSULA 4 TEAMS OF 5 DOOMSDAY CLOCK: SLOW X2 GOLD MULTIPLIER RANDOM SPAWN 3s 0/45 FINGER LAKES FREE FOR ALL UPCO"
+    }
+  ],
+  "finishedAt": "2027-01-01T05:39:05.031Z"
+}

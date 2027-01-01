@@ -1,0 +1,6 @@
+{
+  "node": "v22.20.0",
+  "npm": "10.9.3",
+  "git": "git version 2.52.0.windows.1",
+  "platform": "win32 x64 cpus=16"
+}

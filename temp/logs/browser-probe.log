@@ -1,0 +1,12 @@
+[probe] ok  goto home — http://localhost:9000/
+[probe] ok  userscript panel + params — {"panel":true,"paramsType":"object","paramsKeys":["_comment","trigger","reserve","expand","rate","spawnDelay","spawnSamples","wDist","wLand","wTribe","wWater","distCap","defK","defMin","defCap","defSu
+[probe] FAIL open single-player — no element matching /single\s*player/i
+[probe] ok  enable bot_autoplay toggle (text fallback) — clicked "Start bot"
+[probe] ok  click start/play — clicked "PLAY"
+[probe] FAIL game canvas present — page.waitForSelector: Timeout 45000ms exceeded.
+Call log:
+[2m  - waiting for locator('canvas') to be visible[22m
+
+[probe] ok  window globals scan — {"interesting":["clientInformation","ongamepadconnected","ongamepaddisconnected","_pwBotScore","CrazyGames","ContextualEngine","__OFML_PARAMS__"],"totalWindowKeys":652,"canvasCount":0,"title":"OpenFro
+[probe] ok  game sampling — 6 samples
+[probe] wrote C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\browser\probe.json — 9/11 steps ok

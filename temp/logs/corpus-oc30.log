@@ -1,0 +1,2 @@
+2027-01-01T05:33:28.841Z INFO  [eval] done: played=24 wins=3 deaths=12 timeouts=4 errors=0
+{"set":{},"n":24,"win":3,"dead":12,"timeout":4,"lost":5,"avgDeathMin":5.5,"share10":0.175,"finalShare":0.184,"maxShare":0.296,"avgRank":6.208,"rankPct":0.129,"phaseFit":2.32,"badCuts":0,"fit":0.409,"cached":0,"control":true}

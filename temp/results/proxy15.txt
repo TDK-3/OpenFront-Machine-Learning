@@ -1,0 +1,3 @@
+games 62 alive@15m 7 wins_alive 0 dead_before 55 (wins 3)
+not enough games with checkpoints � run longer evals first (>=10 alive games at the checkpoint minute)
+

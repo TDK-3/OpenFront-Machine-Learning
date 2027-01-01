@@ -1,0 +1,21 @@
+{
+  "trigger": 0.891,
+  "reserve": 0.221,
+  "expand": 0.161,
+  "rate": 30,
+  "wDist": 1.159,
+  "wLand": 0.538,
+  "wTribe": 0.412,
+  "distCap": 100,
+  "defK": 1.123,
+  "defMin": 0.179,
+  "allyRange": 248,
+  "defCap": 0.813,
+  "cExtra": 0.683,
+  "counterMax": 0.893,
+  "cFloor": 0.322,
+  "cPart": 0.073,
+  "dumpAt": 0.763,
+  "dumpKeep": 0.554,
+  "dumpRel": 2.649
+}

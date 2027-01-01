@@ -1,0 +1,162 @@
+[driver] temp kit — repo: C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning
+[driver] ok env — {"node":"v22.20.0","npm":"10.9.3","git":"git version 2.52.0.windows.1","platform":"win32 x64 cpus=16"}
+[driver] ▶ root-deps: npm install
+
+added 6 packages, and audited 7 packages in 5s
+
+found 0 vulnerabilities
+[driver] ■ root-deps exit=0 (8s)
+[driver] ok root-deps — installed
+[driver] ▶ setup-engine: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\scripts\setup-engine.mjs
+[setup] cloning https://github.com/openfrontio/OpenFrontIO.git → C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\tools\game
+Cloning into 'C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\tools\game'...
+Updating files: 100% (5270/5270), done.
+Note: switching to 'v0.38.2'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at e836a9b05 Feat: Scenarios unlock right after buying Deluxe on Steam (#6886)
+[setup] applied autoplay.patch
+[setup] copied bot brain + harness into tools/game
+Done. Mock-engine headless game from this repo (no engine needed):
+  node --import tsx src/harness/BotGame.ts --seed s1 --maxMin 10 --fast
+Real-engine adapter installed at tools\game\packages\engine\src\execution\bot\BotExecution.ts
+  verify with:  cd tools\game; npx tsc --noEmit
+Or run the local dev server:  cd tools\game; npm run dev
+[driver] ■ setup-engine exit=0 (60s)
+[driver] ok setup-engine — engine ready
+[driver] ▶ tune-surv1: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\src\harness\Tune.mjs --name surv1 --difficulty Medium --gens 5 --pop 8 --seeds 3 --maxMin 10 --extra --roulette --bot us --autoplay --base config/bot-params.autoplay.json
+{"gen":0,"minutes":1.4,"best":{"p":{"trigger":0.95,"reserve":0.33,"expand":0.156,"rate":27,"wDist":0.815,"wLand":1.184,"wTribe":0.971,"distCap":100,"defK":1.039,"defMin":0.192,"allyRange":236,"defCap":0.831,"cExtra":1.166,"counterMax":0.709,"cFloor":0.227,"cPart":0.453,"dumpAt":0.889,"dumpKeep":0.528,"dumpRel":2.785},"fit":0.01313635076199654,"wins":0,"deaths":2,"share":0.085},"top":[{"fit":0.013,"wins":0,"deaths":2,"share":0.085},{"fit":-0.028,"wins":0,"deaths":1,"share":0.03},{"fit":-0.12,"wins":0,"deaths":2,"share":0.047},{"fit":-0.205,"wins":0,"deaths":2,"share":0.022}]}
+2027-01-01T05:18:58.524Z INFO  [tune] gen 0 best fit=0.013 wins=0 deaths=2
+{"gen":1,"minutes":3.6,"best":{"p":{"trigger":0.95,"reserve":0.336,"expand":0.122,"rate":41,"wDist":1.06,"wLand":0.725,"wTribe":0.666,"distCap":211,"defK":0.728,"defMin":0.149,"allyRange":286,"defCap":0.762,"cExtra":1.003,"counterMax":0.729,"cFloor":0.235,"cPart":0.155,"dumpAt":0.748,"dumpKeep":0.541,"dumpRel":2.755},"fit":0.02281754265863763,"wins":0,"deaths":0,"share":0.003},"top":[{"fit":0.023,"wins":0,"deaths":0,"share":0.003},{"fit":-0.145,"wins":0,"deaths":1,"share":0.003},{"fit":-0.286,"wins":0,"deaths":2,"share":0.011},{"fit":-0.314,"wins":0,"deaths":2,"share":0.003}]}
+2027-01-01T05:22:34.540Z INFO  [tune] gen 1 best fit=0.023 wins=0 deaths=0
+{"gen":2,"minutes":1.5,"best":{"p":{"trigger":0.95,"reserve":0.258,"expand":0.148,"rate":32,"wDist":1.062,"wLand":0.323,"wTribe":0.24,"distCap":130,"defK":1.011,"defMin":0.166,"allyRange":245,"defCap":0.732,"cExtra":0.866,"counterMax":0.82,"cFloor":0.275,"cPart":0,"dumpAt":0.795,"dumpKeep":0.534,"dumpRel":2.779},"fit":0.05984482826099805,"wins":0,"deaths":1,"share":0.056},"top":[{"fit":0.06,"wins":0,"deaths":1,"share":0.056},{"fit":0.046,"wins":0,"deaths":0,"share":0.011},{"fit":-0.103,"wins":0,"deaths":1,"share":0.015},{"fit":-0.223,"wins":0,"deaths":2,"share":0.027}]}
+2027-01-01T05:24:05.085Z INFO  [tune] gen 2 best fit=0.060 wins=0 deaths=1
+{"gen":3,"minutes":2.4,"best":{"p":{"trigger":0.95,"reserve":0.252,"expand":0.155,"rate":29,"wDist":1.096,"wLand":0.478,"wTribe":0.367,"distCap":122,"defK":1.007,"defMin":0.206,"allyRange":231,"defCap":0.769,"cExtra":0.668,"counterMax":0.873,"cFloor":0.318,"cPart":0,"dumpAt":0.807,"dumpKeep":0.585,"dumpRel":2.962},"fit":-0.050573017459438104,"wins":0,"deaths":1,"share":0.029},"top":[{"fit":-0.051,"wins":0,"deaths":1,"share":0.029},{"fit":-0.086,"wins":0,"deaths":1,"share":0.019},{"fit":-0.1,"wins":0,"deaths":1,"share":0.015},{"fit":-0.125,"wins":0,"deaths":1,"share":0.008}]}
+2027-01-01T05:26:32.002Z INFO  [tune] gen 3 best fit=-0.051 wins=0 deaths=1
+{"gen":4,"minutes":2.6,"best":{"p":{"trigger":0.891,"reserve":0.221,"expand":0.161,"rate":30,"wDist":1.159,"wLand":0.538,"wTribe":0.412,"distCap":100,"defK":1.123,"defMin":0.179,"allyRange":248,"defCap":0.813,"cExtra":0.683,"counterMax":0.893,"cFloor":0.322,"cPart":0.073,"dumpAt":0.763,"dumpKeep":0.554,"dumpRel":2.649},"fit":0.16812285204987984,"wins":0,"deaths":0,"share":0.04},"top":[{"fit":0.168,"wins":0,"deaths":0,"share":0.04},{"fit":-0.056,"wins":0,"deaths":1,"share":0.025},{"fit":-0.061,"wins":0,"deaths":1,"share":0.022},{"fit":-0.081,"wins":0,"deaths":1,"share":0.021}]}
+2027-01-01T05:29:05.884Z INFO  [tune] gen 4 best fit=0.168 wins=0 deaths=0
+[driver] ■ tune-surv1 exit=0 (692s)
+[driver] ok tune-surv1 — gen 4 best fit=0.168 wins=0 deaths=0
+[driver] ▶ adoption-eval: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\src\harness\Eval.mjs --tag survadopt --difficulty Medium --seeds 16 --seedPrefix sa --maxMin 10 --extra --roulette --bot us --autoplay --sets [{},{"trigger":0.891,"reserve":0.221,"expand":0.161,"rate":30,"wDist":1.159,"wLand":0.538,"wTribe":0.412,"distCap":100,"defK":1.123,"defMin":0.179,"allyRange":248,"defCap":0.813,"cExtra":0.683,"counterMax":0.893,"cFloor":0.322,"cPart":0.073,"dumpAt":0.763,"dumpKeep":0.554,"dumpRel":2.649}]
+2027-01-01T05:32:21.168Z INFO  [eval] done: played=32 wins=0 deaths=22 timeouts=10 errors=0
+{"set":{},"n":16,"win":0,"dead":13,"timeout":3,"lost":0,"avgDeathMin":4.9,"share10":0.005,"finalShare":0.005,"maxShare":0.031,"avgRank":49.5,"rankPct":0.421,"phaseFit":0.21,"badCuts":0,"fit":0.043,"cached":0,"control":true}
+{"set":{"trigger":0.891,"reserve":0.221,"expand":0.161,"rate":30,"wDist":1.159,"wLand":0.538,"wTribe":0.412,"distCap":100,"defK":1.123,"defMin":0.179,"allyRange":248,"defCap":0.813,"cExtra":0.683,"counterMax":0.893,"cFloor":0.322,"cPart":0.073,"dumpAt":0.763,"dumpKeep":0.554,"dumpRel":2.649},"n":16,"win":0,"dead":9,"timeout":7,"lost":0,"avgDeathMin":5.9,"share10":0.016,"finalShare":0.016,"maxShare":0.029,"avgRank":37.688,"rankPct":0.291,"phaseFit":0.523,"badCuts":0,"fit":0.103,"cached":0,"vsControl":{"metric":"phaseFit","n":16,"mean":0.314,"lo":-0.044,"hi":0.655,"W":6,"L":2,"T":8,"p":0.289,"verdict":"open"}}
+[driver] ■ adoption-eval exit=0 (195s)
+[driver] ok adoption-eval — mean=0.314 CI=[-0.044, 0.655] verdict=open W6/L2/T8
+[driver] ▶ corpus-oc30: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\src\harness\Eval.mjs --tag oc30 --difficulty Medium --seeds 24 --seedPrefix oc3 --maxMin 30 --extra --map Oceania --compact --bot us --autoplay --recordViews results/views-oc30.jsonl --recordEveryMin 1 --sets [{}]
+2027-01-01T05:33:28.841Z INFO  [eval] done: played=24 wins=3 deaths=12 timeouts=4 errors=0
+{"set":{},"n":24,"win":3,"dead":12,"timeout":4,"lost":5,"avgDeathMin":5.5,"share10":0.175,"finalShare":0.184,"maxShare":0.296,"avgRank":6.208,"rankPct":0.129,"phaseFit":2.32,"badCuts":0,"fit":0.409,"cached":0,"control":true}
+[driver] ■ corpus-oc30 exit=0 (68s)
+[driver] ok corpus-oc30 — win=3 dead=12 timeout=4 lost=5
+[driver] ▶ corpus-rou30: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\src\harness\Eval.mjs --tag rou30 --difficulty Medium --seeds 16 --seedPrefix ro3 --maxMin 30 --extra --roulette --bot us --autoplay --recordViews results/views-rou30.jsonl --recordEveryMin 1 --sets [{}]
+2027-01-01T05:35:39.805Z INFO  [eval] done: played=16 wins=0 deaths=15 timeouts=0 errors=0
+{"set":{},"n":16,"win":0,"dead":15,"timeout":0,"lost":1,"avgDeathMin":8,"share10":0.009,"finalShare":0.004,"maxShare":0.046,"avgRank":49.625,"rankPct":0.318,"phaseFit":0.096,"badCuts":0,"fit":0.016,"cached":0,"control":true}
+[driver] ■ corpus-rou30 exit=0 (131s)
+[driver] ok corpus-rou30 — win=0 dead=15 timeout=0 lost=1
+[driver] ▶ proxy15: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\scripts\run-python.mjs tools/analysis/proxy_fit.py results/games_cache.jsonl 15
+games 62 alive@15m 7 wins_alive 0 dead_before 55 (wins 3)
+not enough games with checkpoints � run longer evals first (>=10 alive games at the checkpoint minute)
+[driver] ■ proxy15 exit=0 (0s)
+[driver] ok proxy-refit — floors NOT cleared (alive@15m=7 wins_alive=0) — pwin15 unchanged
+[driver] ▶ proxy-views: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\scripts\run-python.mjs tools/analysis/proxy_fit.py --views C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\views-combined.jsonl
+joined view samples: 447 (outcomes by seed from results/games_cache.jsonl)
+bucket 0-5m: n=191 wins=15
+  cv AUC 0.253 w = [-2.057, 0.0605, 1.0968, -0.709] (bias, log share, log share/leader, log players/50)
+bucket 5-10m: n=118 wins=15
+  cv AUC 0.7 w = [-0.8016, 0.5377, 2.1406, 0.2636] (bias, log share, log share/leader, log players/50)
+bucket 10-15m: n=54 wins=8
+  cv AUC 0.5 w = [0.6099, 0.2941, 2.1956, 1.0275] (bias, log share, log share/leader, log players/50)
+bucket 15-20m: n=35 wins=0
+  insufficient data (need >=30 samples and >=3 wins/losses)
+bucket 20m+: n=49 wins=0
+  insufficient data (need >=30 samples and >=3 wins/losses)
+[driver] ■ proxy-views exit=0 (9s)
+ |   cv AUC 0.253 w = [-2.057, 0.0605, 1.0968, -0.709] (bias, log share, log share/leader, log players/50)
+[driver] ▶ browser-npm-install: npm install
+
+added 2 packages, and audited 3 packages in 3s
+
+found 0 vulnerabilities
+[driver] ■ browser-npm-install exit=0 (3s)
+[driver] ▶ playwright-install: npx playwright install chromium
+Downloading Chrome for Testing 161.0.8219.4 (playwright chromium v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/win64/chrome-win64.zip
+|                                                                                |   0% of 316.7 MiB
+|■■■■■■■■                                                                        |  10% of 316.7 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 316.7 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 316.7 MiB
+Chrome for Testing 161.0.8219.4 (playwright chromium v1260) downloaded to C:\Users\Nami\AppData\Local\ms-playwright\chromium-1260
+Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-win64.zip
+|                                                                                |   0% of 1.6 MiB
+|■■■■■■■■                                                                        |  10% of 1.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 1.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 1.6 MiB
+FFmpeg (playwright ffmpeg v1013) downloaded to C:\Users\Nami\AppData\Local\ms-playwright\ffmpeg-1013
+Downloading Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/win64/chrome-headless-shell-win64.zip
+|                                                                                |   0% of 138.9 MiB
+|■■■■■■■■                                                                        |  10% of 138.9 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 138.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 138.9 MiB
+Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) downloaded to C:\Users\Nami\AppData\Local\ms-playwright\chromium_headless_shell-1260
+[driver] ■ playwright-install exit=0 (22s)
+[driver] ok browser-install — chromium installed
+[driver] ok dev-server — client listening on :9000
+[driver] ▶ browser-probe: C:\Program Files\nodejs\node.exe C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\browser\probe.mjs --baseUrl http://localhost:9000 --out C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\browser\probe.json --shots C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\browser --userscript C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\src\browser\userscript\openfront-ml.user.js --params C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\config\bot-params.autoplay.json
+[probe] ok  goto home — http://localhost:9000/
+[probe] ok  userscript panel + params — {"panel":true,"paramsType":"object","paramsKeys":["_comment","trigger","reserve","expand","rate","spawnDelay","spawnSamples","wDist","wLand","wTribe","wWater","distCap","defK","defMin","defCap","defSu
+[probe] FAIL open single-player — no element matching /single\s*player/i
+[probe] ok  enable bot_autoplay toggle (text fallback) — clicked "Start bot"
+[probe] ok  click start/play — clicked "PLAY"
+[probe] FAIL game canvas present — page.waitForSelector: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('canvas') to be visible
+
+[probe] ok  window globals scan — {"interesting":["clientInformation","ongamepadconnected","ongamepaddisconnected","_pwBotScore","CrazyGames","ContextualEngine","__OFML_PARAMS__"],"totalWindowKeys":652,"canvasCount":0,"title":"OpenFro
+[probe] ok  game sampling — 6 samples
+[probe] wrote C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\browser\probe.json — 9/11 steps ok
+[driver] ■ browser-probe exit=0 (154s)
+[driver] ok browser-probe — 9/11 probe steps ok
+[driver] dev server stopped
+[driver] ok collect — 28 result files, 13 log files
+
+[driver] DONE. Summary: C:\Users\Nami\Desktop\Programming\!tmp\OpenFront-Machine-Learning\temp\results\SUMMARY.md
+[driver] Push back: temp/results/ + temp/logs/ (+ results/games_cache.jsonl, + src/harness/stats.mjs if weights applied).
+
+=== driver finished (exit 0) ===
+Push back temp\results and temp\logs (plus results\games_cache.jsonl
+and src\harness\stats.mjs if the summary says weights were applied).
+Press any key to continue . . .
