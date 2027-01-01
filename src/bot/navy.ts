@@ -77,8 +77,17 @@ export function decideBoats(view: GameView, p: BotParams): BoatDecision[] {
   }
 
   // --- chain: double pressure after a land attack ------------------------------
-  if (p.boatChain && me.troopsOut > 0) {
-    const t = view.players.find((x) => x.alive && !x.isAlly && x.borderTiles > 0 && x.boatReachable && x.troops <= 0.8 * me.troops);
+  // chainEvery gates the launch cadence (legacy 0 = every decision tick, i.e.
+  // a fresh 15% boat wave every ~3 s — the s1 loss shipped 5 x 175k troops
+  // into one defended coast in a single minute that way). chainEvery > 0 also
+  // refuses a target that already receives a comparable outstanding wave
+  // (t.incomingBoatTroops counts every transport attack aimed at them, ours
+  // included): one wave per target at a time instead of a naval meat grinder.
+  const chainDue = p.chainEvery <= 0 || view.tick % Math.max(1, Math.round(p.chainEvery)) < Math.max(1, p.rate);
+  if (p.boatChain && chainDue && me.troopsOut > 0) {
+    const t = view.players.find((x) => x.alive && !x.isAlly && x.borderTiles > 0 && x.boatReachable &&
+      x.troops <= 0.8 * me.troops &&
+      (p.chainEvery <= 0 || x.incomingBoatTroops < me.troops * 0.15));
     if (t) out.push({ targetId: t.id, troops: me.troops * 0.15, kind: "chain", reason: "doublePressure" });
   }
 

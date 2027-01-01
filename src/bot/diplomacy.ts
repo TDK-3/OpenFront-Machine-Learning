@@ -58,6 +58,11 @@ export function decideDiplomacy(view: GameView, p: BotParams): DiplomacyAction[]
     }
     // --- non-allies: ask threats, keep food ------------------------------
     if (t.type === "tribes") continue;
+    // allyNoAttack: a nation under our attack has a hostile relation to us —
+    // the engine's alliance decision rejects hostile requestors out of hand,
+    // so every request is a wasted 60 s cooldown (the s1 loss sent 101
+    // requests to the one neighbor it was grinding, zero alliances formed).
+    if (p.allyNoAttack && t.outgoingTroops > 0) continue;
     const threat = isThreat(view, p, t);
     if (p.allySelect && !threat && t.troops < 0.5 * view.me.troops) continue; // keep as food
     // Humans are only approached when allyHumans=1 (accepting a threat's

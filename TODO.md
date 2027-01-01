@@ -72,6 +72,20 @@ worked top-down; each notes its blockers/feed-ins.
       paired eval `survadopt2` (mean +0.394, CI [+0.127, +0.684],
       W12/L7/T13; now `AUTOPLAY_PARAMS`). Long-corpus follow-up done
       (`long1/long2/oc1`, 30m caps; roulette draw defects fixed).
+      *Fix cycle `r3fix` (2027-01-01)*: event-log forensics on a full
+      Medium-roulette loss (died 8.6m with 1.17M troops) identified the
+      doom loop — undercommitted attacks that never break through but
+      provoke defenders (defender kills raise our own defense floor),
+      alliance requests aimed at nations we were attacking (101 to one
+      target, zero alliances — engine rejects hostile requestors), and
+      `boatChain` launching a 15% boat wave every decision tick. Three
+      policy knobs shipped and **adopted** via 32-seed paired eval
+      (mean +0.340, CI [+0.016, +0.676] > 0; alive@10m 16/32 vs 11/32,
+      deaths 15 vs 21, death minute 7.3 vs 5.1, share 2.9% vs 1.3%):
+      `commit` (skip attacks we cannot size to commit × eff),
+      `chainEvery` (boat-chain cadence + one outstanding wave per
+      target), `allyNoAttack` (never befriend a target we are
+      attacking). Record: `docs/research/real-engine-r3fix.md`.
       Proxy refit **still blocked, precisely**: two fresh
       Medium-roulette batches with the adopted params (`audit15`:
       16×20m, W0 D12 T4, avg death 9.8m; `audit30`: 12×30m, W0 D10
@@ -83,14 +97,17 @@ worked top-down; each notes its blockers/feed-ins.
       (`python3 tools/analysis/proxy_fit.py results/games_cache.jsonl 15`).
       Views buckets remain preliminary (group-CV AUC 0.85–0.96,
       10–15m on 3 games). Binding blocker is now late-game closing on
-      roulette lobbies (survival to 15m improved post-`surv1`; wins
-      after 15m have not happened yet), not corpus length. Remaining,
-      in order: (a) a real-engine Tune cycle targeting roulette
-      survival/closing (`Tune.mjs --difficulty Medium --extra
+      roulette lobbies (survival to 15m improved post-`surv1`+`r3fix`;
+      wins after 15m have not happened yet), not corpus length.
+      Remaining, in order: (a) a real-engine Tune cycle over the
+      expanded ranges (now incl. `commit`, `chainEvery`) targeting
+      roulette survival/closing (`Tune.mjs --difficulty Medium --extra
       "--roulette --bot us" --maxMin 30`, jobs ≤ cores−1), (b)
       adoption-check paired eval for any candidate (CI>0 rule, never
       adopt on tune fitness alone), (c) accumulate ≥3 post-15m wins,
-      then (d) proxy refit. Records: `docs/research/real-engine-tune1.md`,
+      then (d) proxy refit. Records:
+      `docs/research/real-engine-tune1.md`,
+      `docs/research/real-engine-r3fix.md`,
       `docs/research/core-fidelity-audit-2027-01-01.md` §6.
 2. [x] **Adapter fidelity quick wins** (done 2027-01-01; feeds #1):
       real incoming-nuke ETA from `nukeSpeed(type)` (15s fallback) and

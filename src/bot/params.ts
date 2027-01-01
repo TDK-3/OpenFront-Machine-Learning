@@ -16,6 +16,7 @@
 export interface BotParams {
   // --- core attack / expansion -------------------------------------------
   trigger: number; // troop/max ratio needed to start an attack
+  commit: number; // attack a nation only when spare >= commit x its effective troops (0 = off)
   reserve: number; // ratio kept home when attacking players
   expand: number; // ratio kept home when expanding into neutral land/tribes
   rate: number; // ticks between decisions (Impossible nations: 30-50)
@@ -56,6 +57,7 @@ export interface BotParams {
   allyRange: number; // request alliances with nations spawning within this range (+ all bordering)
   betray: number; // 1 = allow betrayal when "safe", 0 = never
   allyHumans: number; // 1 = also request alliances with nearby Human players
+  allyNoAttack: number; // 1 = never request an alliance from a nation we are currently attacking
   allySelect: number; // 1 = choosy diplomacy: ally threats, keep weak neighbors as food
   allyStrong: number; // a player with troops >= allyStrong x ours is a threat: always accept/renew/ask
   betrayOk: number; // >0 = situational betrayal: victim troops < betrayOk x ours (needs betray 0)
@@ -78,6 +80,7 @@ export interface BotParams {
   pirateEvery: number; // ticks between pirate decisions
   boatStrike: number; // 1 = overseas strike at traitors/disconnected players, 2 = at any player
   boatChain: number; // 1 = 10-30 s after opening a land attack, boat 10-20% to a reachable coast
+  chainEvery: number; // ticks between boatChain launches; >0 also caps one outstanding wave per target (0 = every decision tick)
   sailMax: number; // >0 = no boat whose water path is longer than this many tiles (0 = off)
   // --- nukes -------------------------------------------------------------------
   mirvSave: number; // >0 = graded MIRV bank vs a runaway leader (see docs/02-strategy.md)
@@ -120,17 +123,17 @@ export interface BotParams {
 }
 
 export const DEFAULT_PARAMS: BotParams = {
-  trigger: 0.55, reserve: 0.35, expand: 0.15, rate: 40,
+  trigger: 0.55, commit: 1.2, reserve: 0.35, expand: 0.15, rate: 40,
   spawnDelay: 20, spawnSamples: 300, wDist: 1, wLand: 1, wTribe: 0.5, wWater: 0, distCap: 120,
   defK: 0, defMin: 0, defCap: 0.9, defSum: 0, openCap: 0,
   counter: 0, cExtra: 0.5, counterMax: 0.6, cFloor: 0, cPart: 0,
   econ: 0, factRatio: 0, portRatio: 0, earlyCity: 0, earlyCityMin: 0,
   cityPlace: 0, cityDepth: 30, cityDeepW: 1, cityShoreW: 0.5, cityRailW: 1, citySamples: 25,
-  ally: 0, allyMax: 5, allyRange: 250, betray: 1, allyHumans: 0, allySelect: 0, allyStrong: 0.8,
+  ally: 0, allyMax: 5, allyRange: 250, betray: 1, allyHumans: 0, allyNoAttack: 1, allySelect: 0, allyStrong: 0.8,
   betrayOk: 0, betrayMin: 5, lapseStrike: 0,
   boatPick: 0, snipe: 0, snipeK: 1, snipeMax: 0.3, snipeRange: 400, snipeEvery: 100,
   snipeHome: 0.5, snipeWeak: 1, pirate: 0, pirateMax: 3, pirateRange: 300, pirateMin: 3,
-  pirateKeep: 0.5, pirateEvery: 100, boatStrike: 0, boatChain: 0, sailMax: 0,
+  pirateKeep: 0.5, pirateEvery: 100, boatStrike: 0, boatChain: 0, chainEvery: 100, sailMax: 0,
   mirvSave: 0, mirvRich: 0, mirvBank: 0, earlySilo: 0, counterNuke: 0, nukeRisk: 0, samSave: 0,
   dump: 0, dumpAt: 0.9, dumpKeep: 0.5, dumpRel: 2,
   grab: 0, grabUntil: 10, grabRel: 0.8, grabK: 1, grabDist: 40,
@@ -159,21 +162,30 @@ export const AUTOPLAY_PARAMS: BotParams = {
   mirvSave: 1, mirvRich: 1, mirvBank: 1, earlySilo: 8, counterNuke: 1,
   grab: 1, defPost: 1, richTarget: 1, doomAware: 1, capBot: 0.5, capPush: 0.5,
   medBreak: 1, navyFreeze: 1, cityPlace: 1, earlyCity: 3, earlyCityMin: 5,
+  // Adopted 2027-01-01 (round 3 "r3fix") via paired REAL-engine eval on
+  // Medium roulette (10m cap, 32 seeds): anti-doom-loop gates beat the
+  // legacy behavior with phaseFit mean +0.340, bootstrap CI [+0.016,
+  // +0.676] > 0 (sign W14/L6/T12) — alive@10m 16/32 vs 11/32, deaths 15
+  // vs 21, avg death minute 7.3 vs 5.1, final share 2.9% vs 1.3%. See
+  // docs/research/real-engine-r3fix.md. Defaults also carried by
+  // DEFAULT_PARAMS; listed here to keep the adopted set explicit.
+  commit: 1.2, chainEvery: 100, allyNoAttack: 1,
 };
 
 /** Tunable ranges for Tune.mjs (same keys/ranges as the reference tuner). */
 export const PARAM_RANGES: Partial<Record<keyof BotParams, [number, number]>> = {
-  trigger: [0.3, 0.95], reserve: [0.05, 0.6], expand: [0.0, 0.45], rate: [5, 60],
+  trigger: [0.3, 0.95], commit: [0, 3], reserve: [0.05, 0.6], expand: [0.0, 0.45], rate: [5, 60],
   wDist: [0, 2], wLand: [0, 2], wTribe: [0, 2], distCap: [100, 600],
   defK: [0, 1.5], defMin: [0, 0.4], allyRange: [80, 500], defCap: [0.3, 0.9],
   cExtra: [0, 1.5], counterMax: [0.3, 0.9], cFloor: [0.1, 0.6], cPart: [0, 1.5],
   dumpAt: [0.6, 1], dumpKeep: [0.2, 0.7], dumpRel: [0.3, 4],
+  chainEvery: [0, 600],
 };
 
 /** String-valued keys (everything else must be a finite number). */
 const STRING_KEYS = new Set(["teamAnchor", "teamIds"]);
 /** Integer-valued keys (tick/sample counts — fractional values break tick gating). */
-const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot", "allyMax"]);
+const INT_KEYS = new Set(["rate", "spawnSamples", "citySamples", "teamSlot", "teamHot", "allyMax", "chainEvery"]);
 /** Keys that are fractions of a max/troop ratio and must stay in [0,1]. */
 const UNIT_INTERVAL_KEYS = [
   "defCap", "defMin", "openCap", "counterMax", "cFloor",

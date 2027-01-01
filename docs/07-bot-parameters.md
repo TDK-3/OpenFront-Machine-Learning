@@ -11,6 +11,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | Param | Default | Range | Meaning |
 |---|---|---|---|
 | `trigger` | 0.55 | 0.3–0.95 | Troop/max ratio needed to start an attack (the tuned 30% floor) |
+| `commit` | 1.2 | 0–3 | Attack a Nation only when spare ≥ commit × its effective troops (relaxed ×0.6 when others hit it); send floor = commit × eff. 0 = off (old hardcoded 1.2 send floor, no gate) |
 | `reserve` | 0.35 | 0.05–0.6 | Ratio kept home when attacking players |
 | `expand` | 0.15 | 0–0.45 | Ratio kept home when expanding into neutral/tribes |
 | `rate` | 40 | 5–60 | Ticks between decisions (Impossible: 30–50) |
@@ -57,6 +58,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `allyRange` | 250 | Request alliances with nations spawning within this range (+ all bordering) |
 | `betray` | 1 | 1 = allow betrayal when "safe", 0 = never |
 | `allyHumans` | 0 | 1 = also request alliances with nearby Humans |
+| `allyNoAttack` | 1 | 1 = never request an alliance from a Nation we are currently attacking (hostile relation ⇒ the engine rejects every request; 0 = old behavior) |
 | `allySelect` | 0 | 1 = choosy: ally threats, keep weak neighbors as food |
 | `allyStrong` | 0.8 | Troops ≥ allyStrong × ours = threat: always accept/renew/ask |
 | `betrayOk` / `betrayMin` | 0 / 5 | Situational betrayal: victim troops < betrayOk × ours, from betrayMin |
@@ -71,6 +73,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `pirate` / `pirateMax` / `pirateRange` / `pirateMin` / `pirateKeep` / `pirateEvery` | 0 / 3 / 300 / 3 / 0.5 / 100 | Warships patrol enemy trade lanes, capture trade ships (gold) |
 | `boatStrike` | 0 | 1 = overseas strike at traitors/disconnected, 2 = at any player (risky) |
 | `boatChain` | 0 | 1 = 10–30 s after a land attack, boat 10–20% to a reachable coast |
+| `chainEvery` | 100 | 0–600 | Ticks between boatChain launches; >0 also caps one outstanding wave per target (0 = legacy every-decision-tick launches) |
 | `sailMax` | 0 | >0 = no boat whose water path exceeds this many tiles (0 = off) |
 
 ## Nukes

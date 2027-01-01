@@ -6,6 +6,7 @@ import { chooseSpawn, chooseTeamSpawn, scoreSpawn } from "../src/bot/spawn.js";
 import { defenseFloor, pickTarget, spareTroops } from "../src/bot/attack.js";
 import { decideBuild } from "../src/bot/economy.js";
 import { decideDiplomacy } from "../src/bot/diplomacy.js";
+import { decideBoats } from "../src/bot/navy.js";
 import { BotPolicy } from "../src/bot/policy.js";
 import type { GameView, PlayerView } from "../src/bot/types.js";
 
@@ -199,5 +200,51 @@ describe("team mode (kin / focus / ring spawn)", () => {
     assert.equal(chooseTeamSpawn(v, mergeParams({ teamSpawn: 0, teamAnchor: "anchor" })), null);
     const noAnchor = view({ players: [player({ id: "anchor", alive: false })], spawnCandidates: cands });
     assert.equal(chooseTeamSpawn(noAnchor, mergeParams({ teamSpawn: 1, teamAnchor: "anchor" })), null);
+  });
+});
+
+describe("commitment / chain cadence / no-attack-ally gates", () => {
+  it("commit gate: no undercommitted attacks on nations, tribes unaffected", () => {
+    // spare = troopsHome (defense floor 0 with defaults) = 1000 < 1.2 x 1000
+    const v = view({
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "weak", troops: 1000, effectiveTroops: 1000 })],
+    });
+    assert.equal(pickTarget(v, mergeParams({ trigger: 0.55 })), null);
+    // commit 0 disables the gate (legacy behavior: attack fires)
+    const legacy = mergeParams({ trigger: 0.55, commit: 0 });
+    assert.equal(pickTarget(v, legacy)?.target.id, "weak");
+  });
+  it("commit gate relaxes x0.6 when others already hit the target", () => {
+    // need = 0.6 x 1.2 x 1000 = 720 <= spare 1000 -> attack fires
+    const v = view({
+      me: { ...view().me, troops: 10000, troopsHome: 1000 },
+      players: [player({ id: "busy", troops: 1000, effectiveTroops: 1000, underAttackByOthers: true })],
+    });
+    assert.equal(pickTarget(v, mergeParams({ trigger: 0.55 }))?.target.id, "busy");
+  });
+  it("boatChain cadence: chainEvery>0 caps launches and outstanding waves", () => {
+    const coast = player({ id: "coast", troops: 1000, effectiveTroops: 1000, borderTiles: 5, boatReachable: true });
+    const v = view({ me: { ...view().me, troops: 100000, troopsOut: 20000 }, players: [coast] });
+    // due window (600 % 100 = 0 < rate 40): wave launches
+    const due = decideBoats(v, mergeParams({ boatChain: 1, chainEvery: 100 }));
+    assert.ok(due.some((b) => b.kind === "chain"));
+    // same tick, but the target already receives a comparable wave -> none
+    const stacked = view({
+      me: { ...view().me, troops: 100000, troopsOut: 20000 },
+      players: [player({ id: "coast", troops: 1000, effectiveTroops: 1000, borderTiles: 5, boatReachable: true, incomingBoatTroops: 20000 })],
+    });
+    assert.ok(!decideBoats(stacked, mergeParams({ boatChain: 1, chainEvery: 100 })).some((b) => b.kind === "chain"));
+    // legacy (chainEvery 0): launches regardless of the outstanding wave
+    assert.ok(decideBoats(stacked, mergeParams({ boatChain: 1, chainEvery: 0 })).some((b) => b.kind === "chain"));
+    // cadence: outside the due window no launch either
+    const late = view({ tick: 670, me: { ...view().me, troops: 100000, troopsOut: 20000 }, players: [coast] });
+    assert.ok(!decideBoats(late, mergeParams({ boatChain: 1, chainEvery: 100, rate: 30 })).some((b) => b.kind === "chain"));
+  });
+  it("allyNoAttack: no alliance requests to nations we are attacking", () => {
+    const fighting = player({ id: "fighting", troops: 50000, outgoingTroops: 4000 });
+    const v = view({ players: [fighting] });
+    assert.ok(!decideDiplomacy(v, mergeParams({ ally: 1 })).some((a) => a.type === "allyRequest" && a.targetId === "fighting"));
+    assert.ok(decideDiplomacy(v, mergeParams({ ally: 1, allyNoAttack: 0 })).some((a) => a.type === "allyRequest" && a.targetId === "fighting"));
   });
 });

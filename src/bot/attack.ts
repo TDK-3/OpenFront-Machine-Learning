@@ -103,6 +103,17 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
     const need = p.trigger * (1 + p.nukeRisk * arm * (1 - samCover));
     if (ratio < need && t.incomingTroops <= 0) return null;
   }
+  // Commitment gate: a strike we cannot size up to commit x the defender's
+  // effective troops cannot break a defended border — it only grinds our
+  // spare down, feeds the defender kills (their troops grow, raising our own
+  // defense floor) and tanks their relation (dogpile fuel on crowded lobbies;
+  // the s1 loss shipped 6 minutes of such attacks into one neighbor and was
+  // finished by a five-nation pile-on). Relaxed like the trigger gate when
+  // others already hit them (their defense is split).
+  if (p.commit > 0) {
+    const need = p.commit * (t.underAttackByOthers ? 0.6 : 1) * eff;
+    if (spare < need) return null;
+  }
   // Easy/Medium nations below their own trigger can't retaliate: free food.
   if (p.medBreak > 0 && t.type === "nation" && t.troops < p.medR * t.maxTroops) {
     return { target: t, score: 9, troops: Math.min(spare, p.medBreak * t.troops), reasons: ["medBreak"], ratio };
@@ -120,7 +131,10 @@ function evaluateCandidate(view: GameView, p: BotParams, t: PlayerView, spare: n
   }
   score /= 1 + t.distance / 200; // closer = better
   // Send: enough to win the border fight with margin, never below the floor.
-  const send = Math.min(spare, Math.max(eff * 1.2, view.me.troops * p.reserve));
+  // commit x eff is the send floor (old hardcoded 1.2 is commit's default);
+  // the commitment gate above already ensured spare >= need, so min(spare, …)
+  // now sends a breakthrough-sized wave instead of a peck.
+  const send = Math.min(spare, Math.max(p.commit > 0 ? p.commit * eff : 1.2 * eff, view.me.troops * p.reserve));
   return { target: t, score, troops: send, reasons: null, ratio };
 }
 

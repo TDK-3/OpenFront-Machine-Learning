@@ -6,6 +6,7 @@ results/*.snap
 results/*.log
 results/logs/
 results/live/
+tools/results/
 !results/.gitkeep
 !results/README.md
 bot_runs/
