@@ -220,6 +220,11 @@ async function main(): Promise<void> {
       infiniteTroops: false,
       instantBuild: false,
       randomSpawn: false,
+      // --overtime: the public FFA playlist default (MapPlaylist: overtime
+      // enabled from 25 min). The win bar (80% of non-fallout land) then
+      // drops 2 points/min, so a smaller leader can win late. Opt-in so
+      // existing evals keep the engine default (bar never drops).
+      ...(has("overtime") ? { overtime: { enabled: true, startMinutes: Number(arg("overtimeStart", "25")) } } : {}),
     },
     players: botParamSets.map((_, i) => ({
       username: `OFML-${i + 1}`,
