@@ -126,6 +126,12 @@ worked top-down; each notes its blockers/feed-ins.
       freeStall rejected (losses 7 vs 4 at 32 seeds); frontCap not adopted
       (CI lower bound 0 at 64 seeds, 2 better / 0 worse, no win change).
       Both default 0. Binding constraint = survival in the first ~10 min.
+      *Survival (2027-01-01, `docs/research/survival-early-dogpile.md`)*:
+      dogpile is universal (median 5 attackers in 10 min); lobby size is
+      the strongest structural factor (526p dead 6/6 at ~7 min); the
+      early-provocation hypothesis is NULL (`holdMin` 4/8: CI straddles 0,
+      avg death unchanged). Next: lobby-size-stratified evals and a
+      reserve floor that scales with incoming attackers.
       Proxy refit dry-run on the current cache: games 221, alive@15m
       44 (floor 10 ✓), **wins_alive 1** (floor 3), CV AUC 0.884/0.977.
       Proxy refit **still blocked, precisely**: two fresh

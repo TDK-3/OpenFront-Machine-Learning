@@ -32,7 +32,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `defK` | 0 | 0–1.5 | Keep troops ≥ defK × strongest bordering hostile |
 | `defMin` | 0 | 0–0.4 | Keep troops ≥ defMin × own max |
 | `defCap` | 0.9 | 0.3–0.9 | Max defense floor (ratio of own max) |
-| `defSum` | 0 | — | Multi-attacker waves: also count defSum × other hostiles |
+| `defSum` | 0 | open | Multi-attacker waves: also count defSum × other hostiles. def1 (32 seeds): defSum 0.5 +0.347 CI [−0.029, +0.776]; defSum 1 +0.203 CI [−0.047, +0.482]; both tie-heavy, not adopted. See docs/research/survival-reserve-floor.md |
 | `openCap` | 0 | — | While free land borders us, cap the floor here (land grab) |
 | `counter` | 0 | 0/1 | Counter incoming land attacks (opposing attacks cancel 1:1) |
 | `cExtra` | 0.5 | 0–1.5 | Counter sends incoming + cExtra × attacker's home troops |
@@ -90,6 +90,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `freeStallMin` | 0.002 | 0–0.05 | Recent tile gain (share of land per 2 min) below which free land counts as stalled. |
 | `frontCap` | 0 | 0–8 | >0 = from `frontMin`, once this many player fronts are in flight (`outgoingTroops > 0`), the main land attack may only continue one of them — no new front opens. Targets the multi-front dogpile. 0 = off. |
 | `frontMin` | 10 | 0–60 | Minute from which `frontCap` applies. |
+| `holdMin` | 0 | 0–30 | >0 = before this minute, player land attacks only retaliate (targets already attacking us); free-land expansion continues. Tests whether early self-initiated fights provoke the early dogpile. |
 | `nukeRisk` | 0 | >0 = attacks on a nuke-armed player need a bigger edge |
 | `samSave` | 0 | >0 = while a SAM is due but gold is short, other builds wait |
 
