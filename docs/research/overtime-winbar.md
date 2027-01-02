@@ -1,5 +1,8 @@
 # Overtime win bar: engine mechanics, harness fidelity gap, baseline
 
+> **Correction (2027-01-02):** the wrapper did not forward `--overtime`, so the ot1 runs below ran with overtime off. See `overtime-forwarding-bug.md`; the ot3 baseline replaces them.
+
+
 Question: how is a *win* decided in the real engine, and does our harness
 measure it the way a public FFA game does?
 

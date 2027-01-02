@@ -227,6 +227,11 @@ worked top-down; each notes its blockers/feed-ins.
       `docs/research/core-fidelity-audit-2027-01-01.md` §4.
 
 ## Engine / training (from docs/09-roadmap.md, status)
+- [x] **Overtime wrapper bug (2027-01-02):** `BotGame` did not forward
+      `--overtime`, so wrapper-launched overtime evals (ot1, ot2, bo1, and the
+      surv2/hold1/def1 arms that used `--overtime`) ran with overtime off.
+      Fixed and verified. Records corrected: `docs/research/overtime-forwarding-bug.md`.
+      Open: rerun freeStall/frontCap and betrayOk under overtime; ot3 baseline running.
 - [x] **Engine perf steps 1–2 (2027-01-02):** per-tick state digests
       (`--digestEvery`), and a bit-exact native `floodComponent`
       (`native/flood_kernel.cc`, `--native`, `engine-patch/native-flood.patch`).

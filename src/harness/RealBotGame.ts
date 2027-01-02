@@ -332,7 +332,7 @@ async function main(): Promise<void> {
     try { s.record({ minute: 0, tick: 0, type: "game.start", actor: "system", details: { seed, map: mapName, difficulty: difficultyName, engine: "real-v0.38.2", league: isLeague } }); } catch { /* optional */ }
   }
 
-  blog.info(`real engine start seed=${seed} map=${mapName} size=${compact ? "Compact" : "Normal"} diff=${difficultyName} bots=${botParamSets.length}${isLeague ? " (league)" : ""} nations=${players ?? "default"} maxMin=${maxMin}`);
+  blog.info(`real engine start seed=${seed} map=${mapName} size=${compact ? "Compact" : "Normal"} diff=${difficultyName} bots=${botParamSets.length}${isLeague ? " (league)" : ""} nations=${players ?? "default"} maxMin=${maxMin} overtime=${has("overtime") ? `on@${arg("overtimeStart", "25")}` : "off"}`);
 
   const maxTicks = Math.floor(maxMin * 600);
   const checkpoints: MockResult["checkpoints"] = {};

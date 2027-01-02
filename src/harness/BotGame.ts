@@ -191,6 +191,10 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
     ...(has("noEventLog") ? ["--noEventLog"] : []),
     "--fast",
     ...(has("native") ? ["--native"] : []),
+    // Without these the real runner keeps the engine default (overtime off), so
+    // every wrapper-launched --overtime eval silently ran with the 80% win bar.
+    ...(has("overtime") ? ["--overtime"] : []),
+    ...(arg("overtimeStart", "") !== "" ? ["--overtimeStart", arg("overtimeStart", "25")] : []),
     ...(arg("digestEvery", "0") !== "0" ? ["--digestEvery", arg("digestEvery", "0"), "--digestOut", path.resolve(arg("digestOut", "digest.jsonl"))] : []),
     // --roulette is resolved above into --map/--players/--compact and
     // deliberately NOT forwarded: one draw, no double-divergence risk.

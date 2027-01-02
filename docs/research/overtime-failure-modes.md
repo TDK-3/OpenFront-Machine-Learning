@@ -1,5 +1,8 @@
 # Overtime failure modes: event-log forensics and a null betrayal test
 
+> **Correction (2027-01-02):** ot2 ran through the wrapper without `--overtime` (see `overtime-forwarding-bug.md`). The stall and ally-lock observations are about plain 70-minute games; the win-bar reading is invalid and the freeStall/frontCap and betrayOk nulls need rerunning under overtime.
+
+
 Setup: adopted autoplay set, Medium roulette, `--overtime --maxMin 70`,
 `--events` for logs. Games: `ot2` (16 seeds, logs in `tools/results/logs/ot2_*`,
 review output `results/ot2-review.txt`), `bo1` (16 seeds, paired control vs
