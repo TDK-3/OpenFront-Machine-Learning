@@ -32,7 +32,7 @@ autoplay: `config/bot-params.autoplay.json`. Tunable subset:
 | `defK` | 0 | 0–1.5 | Keep troops ≥ defK × strongest bordering hostile |
 | `defMin` | 0 | 0–0.4 | Keep troops ≥ defMin × own max |
 | `defCap` | 0.9 | 0.3–0.9 | Max defense floor (ratio of own max) |
-| `defSum` | 0 | — | Multi-attacker waves: also count defSum × other hostiles |
+| `defSum` | 0 | open | Multi-attacker waves: also count defSum × other hostiles. def1 (32 seeds): defSum 0.5 +0.347 CI [−0.029, +0.776]; defSum 1 +0.203 CI [−0.047, +0.482]; both tie-heavy, not adopted. See docs/research/survival-reserve-floor.md |
 | `openCap` | 0 | — | While free land borders us, cap the floor here (land grab) |
 | `counter` | 0 | 0/1 | Counter incoming land attacks (opposing attacks cancel 1:1) |
 | `cExtra` | 0.5 | 0–1.5 | Counter sends incoming + cExtra × attacker's home troops |
