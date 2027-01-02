@@ -29,6 +29,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { simpleHash } from "@openfront/engine-lib/Util";
 import { createGameRunner, createGameRunnerFromSnapshot } from "@openfront/engine/GameRunner";
@@ -107,6 +109,14 @@ if (!Number.isFinite(recordEveryMin) || recordEveryMin <= 0) {
   console.error(`[RealBotGame] --recordEveryMin must be a finite number > 0, got ${arg("recordEveryMin", "1")}`);
   process.exit(2);
 }
+// --digestEvery N --digestOut f.jsonl: hash the full tile state and per-player
+// stats every N ticks (one JSON line each). Two runs whose digests match tick
+// for tick are bit-identical in the state that matters (see docs/research/engine-perf-profile.md).
+const digestEvery = Number(arg("digestEvery", "0"));
+const digestOut = arg("digestOut", "");
+// --native: install native/build/flood_kernel.node (bit-exact floodComponent).
+const useNative = has("native");
+let nativeCalls = 0;
 const snapAt = Number(arg("snapAt", "0"));
 const snapOut = arg("snapOut", "");
 const fromSnap = arg("fromSnap", "");
@@ -198,8 +208,40 @@ function errorResult(message: string): MockResult & { engine: string } {
   } as MockResult & { engine: string };
 }
 
+interface DigestSource {
+  tileStateBuffer(): Uint16Array;
+  ticks(): number;
+  players(): Array<{ smallID(): number; troops(): number; gold(): number; isAlive(): boolean; numTilesOwned(): number }>;
+}
+
+// SHA-256 over the raw tile-state buffer (owner, fallout, and every other bit)
+// plus each player's id, troops, gold, alive flag, and tile count.
+function stateDigest(game: DigestSource): string {
+  const h = createHash("sha256");
+  const buf = game.tileStateBuffer();
+  h.update(Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength));
+  for (const p of game.players()) {
+    h.update(`|${p.smallID()}:${p.troops()}:${p.gold()}:${p.isAlive() ? 1 : 0}:${p.numTilesOwned()}`);
+  }
+  return h.digest("hex");
+}
+
 async function main(): Promise<void> {
   const engineRoot = findEngineRoot();
+  if (useNative) {
+    const addon = path.resolve(engineRoot, "..", "..", "native", "build", "flood_kernel.node");
+    if (!fs.existsSync(addon)) throw new Error(`--native: ${addon} missing; run: node native/build.mjs`);
+    const nativeMod = createRequire(import.meta.url)(addon) as { floodComponent: (...a: unknown[]) => number };
+    // Count engine calls into the kernel so a run can prove it used the native path.
+    nativeCalls = 0;
+    (globalThis as { __OFML_NATIVE__?: unknown }).__OFML_NATIVE__ = {
+      floodComponent: (...a: unknown[]) => {
+        nativeCalls++;
+        return nativeMod.floodComponent(...a);
+      },
+    };
+  }
+  if (digestEvery > 0 && digestOut) fs.writeFileSync(digestOut, "");
   const mapFiles = loadMapFiles(engineRoot, mapName, compact ? GameMapSize.Compact : GameMapSize.Normal);
   const gameID = `ofml-${(simpleHash(seed) >>> 0).toString(36)}-${seed.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 32)}`;
   const gameStart: GameStartInfo = {
@@ -302,6 +344,10 @@ async function main(): Promise<void> {
   for (; ticks < maxTicks; ticks++) {
     game.executeNextTick();
     const t = game.ticks();
+    if (digestEvery > 0 && t % digestEvery === 0) {
+      const line = JSON.stringify({ tick: t, sha: stateDigest(game as unknown as DigestSource) });
+      if (digestOut) fs.appendFileSync(digestOut, line + "\n");
+    }
     const minute = t / 600;
     let allBotsDead = true;
     for (let i = 0; i < humans.length; i++) {
@@ -416,6 +462,7 @@ async function main(): Promise<void> {
       blog.warn(`summary write failed: ${(e as Error).message}`);
     }
   }
+  if (useNative) process.stderr.write(`[RealBotGame] native floodComponent calls=${nativeCalls}\n`);
   process.stdout.write(JSON.stringify(result) + "\n");
 }
 

@@ -190,6 +190,8 @@ if (fs.existsSync(realEngine) && fs.existsSync(realMarker) && process.env.OFML_U
     "--logDir", path.resolve(here, "../../results/logs"),
     ...(has("noEventLog") ? ["--noEventLog"] : []),
     "--fast",
+    ...(has("native") ? ["--native"] : []),
+    ...(arg("digestEvery", "0") !== "0" ? ["--digestEvery", arg("digestEvery", "0"), "--digestOut", path.resolve(arg("digestOut", "digest.jsonl"))] : []),
     // --roulette is resolved above into --map/--players/--compact and
     // deliberately NOT forwarded: one draw, no double-divergence risk.
     ...(botUs ? ["--bot", "us"] : []),

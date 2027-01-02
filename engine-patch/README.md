@@ -22,3 +22,13 @@ the hunks by hand (the `Schemas.ts` and `GameRunner.ts` hunks are the ones
 that usually need re-applying; `en.json` and `SinglePlayerModal.ts` tend to
 apply clean). Then update `DEFAULT_COMMIT` in `scripts/setup-engine.mjs` and the pin in
 `src/bot/BotExecution.ts`.
+
+## native-flood.patch
+
+`native-flood.patch` makes `PlayerExecution.floodComponent` call the native
+kernel in `native/flood_kernel.cc` when `globalThis.__OFML_NATIVE__` is set,
+which the harness does for `--native` runs only. The TypeScript path is the
+default and is unchanged. It applies after `autoplay.patch`; `setup-engine`
+applies both in order and skips any that are already applied. Equality is
+checked by per-tick digests and by `tests/native-flood.test.ts`. See
+`native/README.md`.

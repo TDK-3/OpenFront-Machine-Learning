@@ -227,6 +227,12 @@ worked top-down; each notes its blockers/feed-ins.
       `docs/research/core-fidelity-audit-2027-01-01.md` §4.
 
 ## Engine / training (from docs/09-roadmap.md, status)
+- [x] **Engine perf steps 1–2 (2027-01-02):** per-tick state digests
+      (`--digestEvery`), and a bit-exact native `floodComponent`
+      (`native/flood_kernel.cc`, `--native`, `engine-patch/native-flood.patch`).
+      Digests identical on 5- and 15-minute games; about 8% faster on a
+      15-minute game. Next kernels: `floodFillWithGen`, `AttackExecution`
+      neighbor expansion. Record: `docs/research/engine-native-flood.md`.
 
 - [x] Verify the real-engine adapter against `tools/game` (`tsc` + one
       headless game + hash sync) — roadmap #1. Done 2027-01-01.

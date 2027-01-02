@@ -7,7 +7,7 @@
  *   node scripts/setup-engine.mjs [--commit v0.38.2] [--dry-run]
  *
  * Downloads OpenFrontIO at the pinned version into tools/game/, applies
- * engine-patch/autoplay.patch, copies the bot brain + harness + platform
+ * engine-patch/autoplay.patch and native-flood.patch, copies the bot brain + harness + platform
  * layer in, and installs dependencies. Idempotent: re-running does not
  * fail on an already-applied patch, and refuses to continue if the patch
  * neither applies nor is already applied. `--dry-run` prints the plan
@@ -54,7 +54,7 @@ function printPlan(gameDir, commit, npmSpec) {
   console.log(`[setup] engine dir: ${gameDir}`);
   console.log(`[setup] commit/tag: ${commit}`);
   console.log(`[setup] npm invocation: ${npmSpec.command} ${npmSpec.args.join(" ")}`.trimEnd());
-  console.log("[setup] steps: clone (if needed) → fetch tag → checkout → apply/verify autoplay.patch");
+  console.log("[setup] steps: clone (if needed) → fetch tag → checkout → apply/verify autoplay.patch + native-flood.patch");
   console.log(`[setup]        → copy ${BOT_FILES.length} bot files to packages/engine/src/execution/bot/`);
   console.log(`[setup]        → copy harness (${HARNESS_FILES.join(", ")}) + platform layer to tests/`);
   console.log("[setup]        → npm ci (fallback: npm run inst)");
@@ -99,20 +99,24 @@ export function main(argv = process.argv.slice(2)) {
     if (fetched.status !== 0) console.log(`[setup] warning: fetch of ${args.commit} failed — using the local ref if present`);
     gitIn(["checkout", args.commit]);
 
-    const patch = path.join(ROOT, "engine-patch", "autoplay.patch");
-    const applies = spawnSync("git", ["apply", "--check", patch], { cwd: gameDir, ...childSpawnOptions({ stdio: "pipe" }) });
-    if (applies.status === 0) {
-      gitIn(["apply", patch]);
-      console.log("[setup] applied autoplay.patch");
-    } else {
+    // Engine patches apply in order. Each is idempotent: a re-run on an
+    // already-patched tree skips it instead of failing.
+    for (const name of ["autoplay.patch", "native-flood.patch"]) {
+      const patch = path.join(ROOT, "engine-patch", name);
+      const applies = spawnSync("git", ["apply", "--check", patch], { cwd: gameDir, ...childSpawnOptions({ stdio: "pipe" }) });
+      if (applies.status === 0) {
+        gitIn(["apply", patch]);
+        console.log(`[setup] applied ${name}`);
+        continue;
+      }
       const reverse = spawnSync("git", ["apply", "--reverse", "--check", patch], { cwd: gameDir, ...childSpawnOptions({ stdio: "pipe" }) });
       if (reverse.status === 0) {
-        console.log("[setup] autoplay.patch already applied — skipping");
-      } else {
-        console.error("[setup] ERROR: autoplay.patch neither applies cleanly nor is already applied.");
-        console.error("[setup] The engine tree may have local changes. See engine-patch/README.md.");
-        return 1;
+        console.log(`[setup] ${name} already applied — skipping`);
+        continue;
       }
+      console.error(`[setup] ERROR: ${name} neither applies cleanly nor is already applied.`);
+      console.error("[setup] The engine tree may have local changes. See engine-patch/README.md.");
+      return 1;
     }
 
     const copy = (src, destDir) => {

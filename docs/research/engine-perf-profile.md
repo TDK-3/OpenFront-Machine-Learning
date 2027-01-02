@@ -70,11 +70,11 @@ trade.
 ## Plan
 
 0. **Done.** Profile, determinism check, profile tooling.
-1. **Equivalence harness (next).** Per-tick digest of game state (tile
+1. **Equivalence harness (done, see engine-native-flood.md).** Per-tick digest of game state (tile
    owners, player troops and gold, unit lists) emitted from the real
    runner. Compare the original engine against any candidate tick by
    tick over several seeds. Without this, 1:1 cannot be claimed.
-2. **Native kernels (N-API C++).** Port the flood fill and cluster
+2. **Native kernels (N-API C++; `floodComponent` done, see engine-native-flood.md).** Port the flood fill and cluster
    recomputation in `PlayerExecution` first, then `addNeighbors` and the
    attack tick in `AttackExecution`. Gate behind an env flag. Require
    identical digests and measure wall time for each kernel.

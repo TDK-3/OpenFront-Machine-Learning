@@ -1,0 +1,56 @@
+--- a/packages/engine/src/execution/PlayerExecution.ts
++++ b/packages/engine/src/execution/PlayerExecution.ts
+@@ -26,6 +26,25 @@
+ 
+ const CLUSTER_SURROUNDED = 1;
+ 
++// Optional native kernels (see native/README.md). Undefined unless the harness
++// installs them, so the default path is the TypeScript implementation.
++type NativeFloodGlobal = {
++  __OFML_NATIVE__?: {
++    floodComponent(
++      state: Uint16Array,
++      visited: Uint32Array,
++      w: number,
++      h: number,
++      start: number,
++      tGen: number,
++      areaGen: number,
++      me: number,
++      ownerMask: number,
++      falloutMask: number,
++    ): number;
++  };
++};
++
+ export class PlayerExecution implements Execution {
+   private ticksPerClusterCalc = TICKS_PER_CLUSTER_CALC;
+ 
+@@ -326,6 +345,27 @@
+     tId: number,
+     territoryFallout: boolean[],
+   ): number {
++    // Native fast path: native/flood_kernel.cc, installed by the harness when
++    // run with --native. Bit-exact with the TypeScript below (same stamps,
++    // size and fallout). The packed result is size * 2 + fallout.
++    const nativeFlood = (globalThis as NativeFloodGlobal).__OFML_NATIVE__;
++    if (nativeFlood !== undefined) {
++      const m = this.map;
++      const packed = nativeFlood.floodComponent(
++        m.tileStateBuffer(),
++        this.traversalState().visited,
++        m.width(),
++        m.height(),
++        start,
++        tGen,
++        areaGen,
++        this.player.smallID(),
++        0xfff, // GameMapImpl.PLAYER_ID_MASK
++        1 << 13, // 1 << GameMapImpl.FALLOUT_BIT
++      );
++      territoryFallout[tId] = packed % 2 === 1;
++      return Math.floor(packed / 2);
++    }
+     const map = this.map;
+     const mySmallID = this.player.smallID();
+     const w = map.width();
